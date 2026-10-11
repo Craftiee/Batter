@@ -60,21 +60,23 @@ type StatusItem struct {
 type providerInfo struct {
 	needsKey bool
 	multi    bool // routes a mixture of models across agents (vs. one model)
+	free     bool // local, no spend cap
 	desc     string
 }
 
 var providerMeta = map[string]providerInfo{
 	// Multi-model / local modes lead — the two most powerful ways to run.
-	"together":   {true, true, "MULTI-MODEL — routes the best open models (GLM-5.3-Flash · Llama) per task for max impact"},
-	"openrouter": {true, true, "MULTI-MODEL gateway — 400+ models on one key; DeepSeek V4.1 Flash for bulk + GLM-5.3-Flash for exploitation, auto-fallback"},
-	"ollama":     {false, false, "LOCAL — fully on your box, no key, no cost, air-gapped"},
+	"together":   {true, true, false, "MULTI-MODEL — routes the best open models (GLM-5.3-Flash · Llama) per task for max impact"},
+	"openrouter": {true, true, false, "MULTI-MODEL gateway — 400+ models on one key; DeepSeek V4.1 Flash for bulk + GLM-5.3-Flash for exploitation, auto-fallback"},
+	"ollama":     {false, false, true, "LOCAL — fully on your box, no key, no cost, air-gapped"},
 	// Single-model cloud providers.
-	"claude":     {true, false, "single model — Anthropic Claude, frontier quality; needs an API key"},
-	"openai":     {true, false, "single model — OpenAI or any OpenAI-compatible endpoint; needs an API key"},
-	"gemini":     {true, false, "single model — Google Gemini; needs an API key"},
-	"lmstudio":   {false, false, "LOCAL — models via the LM Studio server, no key"},
-	"orcarouter": {true, false, "gateway — OrcaRouter fronts many frontier models; needs an API key"},
-	"musespark":  {true, false, "single model — Meta Muse Spark reasoning model (Meta Model API); needs an API key"},
+	"claude":     {true, false, false, "single model — Anthropic Claude, frontier quality; needs an API key"},
+	"openai":     {true, false, false, "single model — OpenAI or any OpenAI-compatible endpoint; needs an API key"},
+	"gemini":     {true, false, false, "single model — Google Gemini; needs an API key"},
+	"lmstudio":   {false, false, true, "LOCAL — models via the LM Studio server, no key"},
+	"orcarouter": {true, false, false, "gateway — OrcaRouter fronts many frontier models; needs an API key"},
+	"musespark":  {true, false, false, "single model — Meta Muse Spark reasoning model (Meta Model API); needs an API key"},
+	"bedrock":    {false, false, false, "AWS Bedrock — one Converse model (set --model, e.g. zai.glm-5) via an AWS profile or access keys, not an API key"},
 }
 
 // Live-view options: display labels + their canonical config values. The web
@@ -226,7 +228,7 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 	tiJev.EchoCharacter = '•'
 
 	if len(providers) == 0 {
-		providers = []string{"together", "openrouter", "ollama", "claude", "openai", "gemini", "lmstudio", "orcarouter"}
+		providers = []string{"together", "openrouter", "ollama", "claude", "openai", "gemini", "lmstudio", "orcarouter", "bedrock"}
 	}
 	modes := []string{"manual", "bugbounty", "ctf", "asm"}
 	labs := []string{"crapi", "juiceshop", "vampi", "dvga"}
@@ -337,8 +339,13 @@ func (m *launchModel) adjust(d int) {
 
 // budgetApplies reports whether a spend cap is meaningful for the chosen
 // provider — local models (ollama/lmstudio) are free, so it's shown as n/a.
+// Bedrock is paid but authenticates with AWS credentials, not an API key.
 func (m launchModel) budgetApplies() bool {
-	return providerNeedsKeyUI(m.providers[m.provIdx])
+	prov := m.providers[m.provIdx]
+	if info, ok := providerMeta[prov]; ok {
+		return !info.free
+	}
+	return true
 }
 
 func (m launchModel) updateActiveInput(msg tea.Msg) (tea.Model, tea.Cmd) {

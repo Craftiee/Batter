@@ -34,10 +34,12 @@ inherits from it unless a per-agent override says otherwise.
 
 ```yaml
 orchestrator:
-  provider: "together"        # together | claude | openai | gemini | orcarouter | ollama | lmstudio
+  provider: "together"        # together | claude | openai | gemini | orcarouter | ollama | lmstudio | bedrock
   model: ""                   # explicit model id; leave empty to use the provider default
-  api_key: ""                 # or set PENTESTSWARM_ORCHESTRATOR_API_KEY
+  api_key: ""                 # or set PENTESTSWARM_ORCHESTRATOR_API_KEY (not used by bedrock)
   endpoint: ""                # base URL — auto-configured for most providers
+  region: "us-east-1"         # Bedrock region
+  aws_profile: ""             # Bedrock shared-config profile
   context_window: 128000      # tokens
 ```
 
@@ -47,7 +49,11 @@ orchestrator:
 | `model` | Explicit model id. Leave empty to take the provider's default (and, for `together`, its automatic per-task routing). |
 | `api_key` | The key. Can also come from the `PENTESTSWARM_ORCHESTRATOR_API_KEY` env var or the launcher's key field. |
 | `endpoint` | Base URL. Auto-configured for most providers; set it for a custom OpenAI-compatible endpoint. |
+| `region` | AWS region for `bedrock`. Defaults to `us-east-1`. |
+| `aws_profile` | AWS shared-config profile for `bedrock`. Static keys (`aws_access_key_id`, `aws_secret_access_key`, optional `aws_session_token`) win when both are set. |
 | `context_window` | Context size in tokens. |
+
+For `bedrock`, `model` is required — set it with `--model` or `orchestrator.model` to a Bedrock model ID or inference profile (for example `zai.glm-5`). `bedrock` does not use `api_key`.
 
 ### Per-agent overrides (`agents`)
 

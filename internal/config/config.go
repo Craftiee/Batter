@@ -69,13 +69,24 @@ func (r RedisConfig) Addr() string {
 }
 
 type OrchestratorConfig struct {
-	Provider      string  `mapstructure:"provider"` // claude, openai, gemini, ollama, lmstudio, orcarouter, openrouter, together, musespark
+	Provider      string  `mapstructure:"provider"` // claude, openai, gemini, ollama, lmstudio, orcarouter, openrouter, together, musespark, bedrock
 	Model         string  `mapstructure:"model"`
 	APIKey        string  `mapstructure:"api_key"`
 	Endpoint      string  `mapstructure:"endpoint"`
 	ContextWindow int     `mapstructure:"context_window"`
 	MaxTokens     int     `mapstructure:"max_tokens"`
 	Temperature   float64 `mapstructure:"temperature"`
+
+	// Bedrock auth. region defaults to us-east-1. Credentials resolve in
+	// order: static access key + secret, then aws_profile, then the
+	// default AWS chain (AWS_PROFILE, env keys, SSO, instance role).
+	// Env: PENTESTSWARM_ORCHESTRATOR_REGION, _AWS_PROFILE,
+	// _AWS_ACCESS_KEY_ID, _AWS_SECRET_ACCESS_KEY, _AWS_SESSION_TOKEN.
+	Region             string `mapstructure:"region"`
+	AWSProfile         string `mapstructure:"aws_profile"`
+	AWSAccessKeyID     string `mapstructure:"aws_access_key_id"`
+	AWSSecretAccessKey string `mapstructure:"aws_secret_access_key"`
+	AWSSessionToken    string `mapstructure:"aws_session_token"`
 
 	// Fallback is an optional less-restrictive provider used when the
 	// primary refuses a request (e.g. Claude's safety filter triggering
@@ -96,10 +107,17 @@ type FallbackConfig struct {
 }
 
 type AgentModelConfig struct {
-	Provider string `mapstructure:"provider"` // claude, openai, ollama, lmstudio, orcarouter, openrouter — empty means inherit from orchestrator
+	Provider string `mapstructure:"provider"` // claude, openai, ollama, lmstudio, orcarouter, openrouter, bedrock — empty means inherit from orchestrator
 	Model    string `mapstructure:"model"`
 	APIKey   string `mapstructure:"api_key"` // empty means inherit from orchestrator
 	Endpoint string `mapstructure:"endpoint"`
+
+	// Bedrock overrides. Empty fields inherit from the orchestrator.
+	Region             string `mapstructure:"region"`
+	AWSProfile         string `mapstructure:"aws_profile"`
+	AWSAccessKeyID     string `mapstructure:"aws_access_key_id"`
+	AWSSecretAccessKey string `mapstructure:"aws_secret_access_key"`
+	AWSSessionToken    string `mapstructure:"aws_session_token"`
 }
 
 type AgentsConfig struct {
@@ -221,6 +239,7 @@ func newViper(path string) (*viper.Viper, error) {
 	v.SetDefault("redis.db", 0)
 	v.SetDefault("orchestrator.provider", "claude")
 	v.SetDefault("orchestrator.model", "claude-sonnet-4-6")
+	v.SetDefault("orchestrator.region", "us-east-1")
 	v.SetDefault("orchestrator.context_window", 200000)
 	v.SetDefault("orchestrator.max_tokens", 8192)
 	v.SetDefault("orchestrator.temperature", 0.1)
@@ -347,6 +366,12 @@ func Validate(cfg *Config) error {
 		if cfg.Orchestrator.APIKey == "" {
 			errs = append(errs, fmt.Sprintf("orchestrator.api_key is required when provider is '%s'", cfg.Orchestrator.Provider))
 		}
+	case "bedrock":
+		// Auth is an AWS profile or access keys, not an API key. The
+		// model must be an explicit Bedrock id (the Claude default is not one).
+		if cfg.Orchestrator.Model == "" || cfg.Orchestrator.Model == "claude-sonnet-4-6" {
+			errs = append(errs, "orchestrator.model must be a Bedrock model ID or inference profile when provider is 'bedrock' (for example zai.glm-5); pass --model or set orchestrator.model")
+		}
 	case "ollama", "lmstudio":
 		if cfg.Orchestrator.Endpoint == "" {
 			errs = append(errs, "orchestrator.endpoint is required when provider is 'ollama' or 'lmstudio'")
@@ -355,9 +380,9 @@ func Validate(cfg *Config) error {
 			errs = append(errs, fmt.Sprintf("orchestrator.endpoint is not a valid URL: %s", err))
 		}
 	case "":
-		errs = append(errs, "orchestrator.provider is required (claude, together, openrouter, openai, gemini, ollama, lmstudio, orcarouter, musespark)")
+		errs = append(errs, "orchestrator.provider is required (claude, together, openrouter, openai, gemini, ollama, lmstudio, orcarouter, musespark, bedrock)")
 	default:
-		errs = append(errs, fmt.Sprintf("orchestrator.provider '%s' is not valid — use claude, together, openrouter, openai, gemini, ollama, lmstudio, orcarouter, or musespark", cfg.Orchestrator.Provider))
+		errs = append(errs, fmt.Sprintf("orchestrator.provider '%s' is not valid — use claude, together, openrouter, openai, gemini, ollama, lmstudio, orcarouter, musespark, or bedrock", cfg.Orchestrator.Provider))
 	}
 
 	// Model name validation

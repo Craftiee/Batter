@@ -67,6 +67,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 	format, _ := cmd.Flags().GetString("format")
 	output, _ := cmd.Flags().GetString("output")
 	providerOverride, _ := cmd.Flags().GetString("provider")
+	modelOverride, _ := cmd.Flags().GetString("model")
+	awsProfile, _ := cmd.Flags().GetString("aws-profile")
+	awsRegion, _ := cmd.Flags().GetString("aws-region")
 	explorationBias, _ := cmd.Flags().GetString("exploration-bias")
 	publishUnverified, _ := cmd.Flags().GetBool("publish-unverified")
 	assist, _ := cmd.Flags().GetBool("assist")
@@ -102,6 +105,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		if cfg, err := config.Load(cfgFile); err == nil && cfg.Orchestrator.Model != "" {
 			modelName = cfg.Orchestrator.Model
 		}
+		if modelOverride != "" {
+			modelName = modelOverride
+		}
 		lo, hi := llm.PricingFor(modelName).EstimateUSD(targetClass)
 		fmt.Println()
 		fmt.Printf("  %s target class: %s\n", colorCyan("[estimate]"), fallback(targetClass, "medium"))
@@ -121,12 +127,22 @@ func runScan(cmd *cobra.Command, args []string) error {
 			err, colorCyan("pentestswarm init"))
 	}
 
-	// A --provider override takes effect for the pre-flight checks too, so
-	// e.g. `--lab --provider ollama` (fully local) doesn't demand a Claude key.
-	effectiveProvider := cfg.Orchestrator.Provider
+	// Flag overrides land on the loaded config so preflight and the runner
+	// (which reads cfg.Orchestrator) see the same provider, model, and
+	// AWS profile. For Bedrock the model comes from --model or config.
 	if providerOverride != "" {
-		effectiveProvider = providerOverride
+		cfg.Orchestrator.Provider = providerOverride
 	}
+	if modelOverride != "" {
+		cfg.Orchestrator.Model = modelOverride
+	}
+	if awsProfile != "" {
+		cfg.Orchestrator.AWSProfile = awsProfile
+	}
+	if awsRegion != "" {
+		cfg.Orchestrator.Region = awsRegion
+	}
+	effectiveProvider := cfg.Orchestrator.Provider
 
 	// --demo replays a canned crAPI campaign entirely offline (no network, no
 	// LLM, no key). Skip API-key resolution/prompting and target/scope
@@ -175,9 +191,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 	// findings, no budget spend.
 	if !demo {
 		orchCfg := cfg.Orchestrator
-		if providerOverride != "" {
-			orchCfg.Provider = providerOverride
-		}
 		if p, perr := llm.NewProvider(orchCfg); perr == nil {
 			hctx, hcancel := context.WithTimeout(context.Background(), 25*time.Second)
 			herr := p.HealthCheck(hctx)
@@ -258,6 +271,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		fmt.Printf("  Objective:  %s\n", objective)
 		fmt.Printf("  Mode:       %s %s\n", mode, colorDim("— "+modeSummary(mode)))
 		fmt.Printf("  Provider:   %s\n", providerOrDefault(providerOverride, cfg.Orchestrator.Provider))
+		if cfg.Orchestrator.Model != "" {
+			fmt.Printf("  Model:      %s\n", cfg.Orchestrator.Model)
+		}
 		if dryRun {
 			fmt.Printf("  %s\n", colorYellow("DRY RUN — no exploitation commands will execute"))
 		}
@@ -750,7 +766,10 @@ func init() {
 	scanCmd.Flags().String("lab-target", "juiceshop", "which bundled lab to run with --lab: juiceshop (single Node app) | crapi (multi-container API mesh)")
 	scanCmd.Flags().String("objective", "find all vulnerabilities", "what to find")
 	scanCmd.Flags().String("mode", "manual", "manual|bugbounty|asm|ctf")
-	scanCmd.Flags().String("provider", "", "claude|together|openrouter|openai|gemini|ollama|lmstudio|orcarouter|musespark (overrides config; 'together'/'openrouter' = per-role model mixture)")
+	scanCmd.Flags().String("provider", "", "claude|together|openrouter|openai|gemini|ollama|lmstudio|orcarouter|musespark|bedrock (overrides config; 'together'/'openrouter' = per-role model mixture; 'bedrock' = one Converse model, set with --model)")
+	scanCmd.Flags().String("model", "", "model id (overrides config; for bedrock, a required Bedrock model ID or inference profile, e.g. zai.glm-5)")
+	scanCmd.Flags().String("aws-profile", "", "AWS shared-config profile for --provider bedrock (overrides orchestrator.aws_profile)")
+	scanCmd.Flags().String("aws-region", "", "AWS region for --provider bedrock (overrides orchestrator.region; default us-east-1)")
 	scanCmd.Flags().String("nuclei-severity", "critical,high,medium", "comma-separated nuclei severity filter; add low,info to surface config findings (missing headers, exposed docs) at the cost of a longer scan")
 	scanCmd.Flags().Bool("active-scan", true, "for web targets, run the active attack tools (dalfox/sqlmap/nikto/ffuf) that probe for exploitable XSS/SQLi; set false for passive-only recon")
 	scanCmd.Flags().Bool("browser", false, "headless-browser recon: render JS frontends in a real browser and harvest the back-end API calls they make (reaches SPAs / past JS challenges; needs Chrome/Brave/Chromium)")

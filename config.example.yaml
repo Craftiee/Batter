@@ -37,10 +37,11 @@ redis:
 
 # --- Orchestrator (main AI) ---
 orchestrator:
-  provider: "claude"       # claude, together, openai, gemini, ollama, lmstudio, orcarouter
+  provider: "claude"       # claude, together, openai, gemini, ollama, lmstudio, orcarouter, bedrock
   model: "claude-sonnet-4-6" # Model to use for orchestration
   api_key: ""              # REQUIRED for Claude/Together/OpenAI/Gemini/OrcaRouter — set via
                            #   PENTESTSWARM_ORCHESTRATOR_API_KEY
+                           # Not used by bedrock (AWS profile or access keys instead).
   endpoint: ""             # Required for ollama/lmstudio (e.g. http://localhost:11434).
                            # For openai: optional override (Together AI / DeepSeek / Groq).
                            # For gemini: leave empty unless proxying.
@@ -48,6 +49,26 @@ orchestrator:
   context_window: 200000   # Max context window size in tokens
   max_tokens: 8192         # Max output tokens per completion
   temperature: 0.1         # Lower = more deterministic
+  region: "us-east-1"      # Bedrock region. Env: PENTESTSWARM_ORCHESTRATOR_REGION
+  aws_profile: ""          # Bedrock shared-config profile (e.g. rohit).
+                           # Env: PENTESTSWARM_ORCHESTRATOR_AWS_PROFILE
+  aws_access_key_id: ""    # Optional static key. Wins over aws_profile when set
+                           # with aws_secret_access_key.
+                           # Env: PENTESTSWARM_ORCHESTRATOR_AWS_ACCESS_KEY_ID
+  aws_secret_access_key: "" # Env: PENTESTSWARM_ORCHESTRATOR_AWS_SECRET_ACCESS_KEY
+  aws_session_token: ""    # Optional, for temporary credentials.
+                           # Env: PENTESTSWARM_ORCHESTRATOR_AWS_SESSION_TOKEN
+
+# --- AWS Bedrock example (any Converse-capable model ID or inference profile) ---
+# Credentials: static keys below, or aws_profile, or the default AWS chain
+# (AWS_PROFILE / AWS_ACCESS_KEY_ID / SSO). No api_key.
+# model is required — set a Bedrock model ID or inference profile (--model also works).
+# orchestrator:
+#   provider: "bedrock"
+#   model: "zai.glm-5"              # required; or e.g. us.anthropic.claude-sonnet-4-5-20250929-v1:0
+#   region: "us-east-1"
+#   aws_profile: "rohit"
+#   context_window: 200000
 
 # --- Together AI example (open cyber-benchmark leaders: GLM, Qwen, DeepSeek, Kimi) ---
 # Together is a first-class provider — just set provider "together" and a key;

@@ -68,7 +68,10 @@ pentestswarm scan example.com --scope example.com --swarm --follow
 | `--budget <usd>` | Hard per-run USD spend cap; the swarm winds down gracefully when it's reached. `0` = no cap. See [Cost & Safety](./cost-and-safety.md#spend-cap). |
 | `--safe-mode` | Block destructive command tokens (`rm`, `DROP`, `kill`, `chmod`, …) before execution. |
 | `--active-scan` | Toggle active exploitation tools. On by default except in `asm` mode; `--active-scan=true` forces them back on in ASM. |
-| `--provider <name>` | LLM provider: `together` · `claude` · `openai` · `gemini` · `orcarouter` · `ollama` · `lmstudio`. See [Providers](./providers.md). |
+| `--provider <name>` | LLM provider: `together` · `claude` · `openai` · `gemini` · `orcarouter` · `ollama` · `lmstudio` · `bedrock`. See [Providers](./providers.md). |
+| `--model <id>` | Model id. For `bedrock`, a required model ID or inference profile (for example `zai.glm-5`). |
+| `--aws-profile <name>` | AWS shared-config profile for `--provider bedrock`. |
+| `--aws-region <region>` | AWS region for `--provider bedrock` (default `us-east-1`). |
 | `--lab` / `--lab-target <lab>` | Attack a bundled, intentionally-vulnerable lab (`crapi`, `juiceshop`, `vampi`, `dvga`) that spins up and tears down in Docker. |
 | `--dry-run` | Plan the run and show what the swarm *would* do without executing tools or spending on the LLM. |
 | `--estimate` | Print a cost/scope estimate for the run and exit. |

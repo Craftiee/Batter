@@ -23,6 +23,7 @@ per-agent key wrangling. (You *can* override individual agents in
 | **`together`** | one key | ~\$1 / run baseline | **Multi-model** — routes several open models by task |
 | **`ollama`** / **`lmstudio`** | none | **free, air-gapped** | Local, one model |
 | **`claude`** / **`openai`** / **`gemini`** | one key | per vendor | Single model — every agent shares it |
+| **`bedrock`** | AWS profile or keys | per model | Single model — any Bedrock Converse model you set with `--model` |
 | **`orcarouter`** | one key | per gateway | Gateway fronting many frontier models |
 
 Every provider must support **native tool / function calling** — that's what
@@ -49,6 +50,7 @@ or in your config's `orchestrator.provider`.
 | OpenAI | `openai` | yes | OpenAI **and any OpenAI-compatible endpoint** |
 | Gemini | `gemini` | yes | Google; large context, free tier available |
 | OrcaRouter | `orcarouter` | yes | One gateway for Claude / GPT + other frontier models |
+| AWS Bedrock | `bedrock` | **no** (AWS credentials) | Any Converse model ID or inference profile; set it with `--model` |
 | Ollama | `ollama` | **no** | 100% local, air-gapped |
 | LM Studio | `lmstudio` | **no** | 100% local, GUI model management |
 
@@ -127,6 +129,37 @@ pentestswarm scan <target> --scope <target> --provider gemini --swarm
 
 Large context window and a free tier — get a key from
 [Google AI Studio](https://aistudio.google.com/apikey).
+
+### AWS Bedrock
+
+One model for every agent, invoked through Bedrock's Converse API, so the same
+config reaches GLM, Claude, Llama, Nova, and any other model the account can
+call. The model is **required** — pass `--model` or set `orchestrator.model` to
+a foundation-model ID or an inference profile (for example `zai.glm-5`).
+
+Bedrock does not take `api_key`. Credentials resolve in this order:
+
+1. `aws_access_key_id` + `aws_secret_access_key` (and optional `aws_session_token`)
+2. `aws_profile` (shared AWS config)
+3. The default AWS chain (`AWS_PROFILE`, `AWS_ACCESS_KEY_ID`, SSO, instance role)
+
+```yaml
+orchestrator:
+  provider: "bedrock"
+  model: "zai.glm-5"          # required; or e.g. us.anthropic.claude-sonnet-4-5-20250929-v1:0
+  region: "us-east-1"
+  aws_profile: "rohit"        # or set access keys / rely on AWS_PROFILE
+```
+
+```bash
+pentestswarm scan <target> --scope <target> --swarm \
+  --provider bedrock --model zai.glm-5 \
+  --aws-profile rohit --aws-region us-east-1
+```
+
+Access keys belong in config or `PENTESTSWARM_ORCHESTRATOR_AWS_ACCESS_KEY_ID` /
+`PENTESTSWARM_ORCHESTRATOR_AWS_SECRET_ACCESS_KEY`, not on the command line.
+The model must support Converse tool use so the swarm can operate tools.
 
 ### OrcaRouter
 

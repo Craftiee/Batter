@@ -10,7 +10,7 @@ import (
 
 // NewProvider creates the appropriate LLM provider based on configuration.
 func NewProvider(cfg config.OrchestratorConfig) (Provider, error) {
-	return newProviderFromParams(cfg.Provider, cfg.APIKey, cfg.Model, cfg.Endpoint, cfg.ContextWindow)
+	return newProviderFromParams(resolvedFromOrchestrator(cfg))
 }
 
 // NewAgentProvider creates an LLM provider for a specialist agent.
@@ -43,10 +43,66 @@ func NewAgentProvider(agentCfg config.AgentModelConfig, orchestratorCfg config.O
 		contextWindow = 200000
 	}
 
-	return newProviderFromParams(provider, apiKey, model, endpoint, contextWindow)
+	resolved := resolvedFromOrchestrator(orchestratorCfg)
+	resolved.Provider = provider
+	resolved.APIKey = apiKey
+	resolved.Model = model
+	resolved.Endpoint = endpoint
+	resolved.ContextWindow = contextWindow
+	// A specialist can point at a different Bedrock account. Empty fields
+	// stay inherited from the orchestrator copy above.
+	if agentCfg.Region != "" {
+		resolved.Region = agentCfg.Region
+	}
+	if agentCfg.AWSProfile != "" {
+		resolved.AWSProfile = agentCfg.AWSProfile
+	}
+	if agentCfg.AWSAccessKeyID != "" {
+		resolved.AWSAccessKeyID = agentCfg.AWSAccessKeyID
+		resolved.AWSSecretAccessKey = agentCfg.AWSSecretAccessKey
+		resolved.AWSSessionToken = agentCfg.AWSSessionToken
+	}
+
+	return newProviderFromParams(resolved)
 }
 
-func newProviderFromParams(provider, apiKey, model, endpoint string, contextWindow int) (Provider, error) {
+// resolvedProviderConfig is the flattened provider selection after agent
+// inheritance. Bedrock fields travel with it so NewAgentProvider does not
+// drop the orchestrator's profile or keys.
+type resolvedProviderConfig struct {
+	Provider           string
+	APIKey             string
+	Model              string
+	Endpoint           string
+	ContextWindow      int
+	Region             string
+	AWSProfile         string
+	AWSAccessKeyID     string
+	AWSSecretAccessKey string
+	AWSSessionToken    string
+}
+
+func resolvedFromOrchestrator(cfg config.OrchestratorConfig) resolvedProviderConfig {
+	return resolvedProviderConfig{
+		Provider:           cfg.Provider,
+		APIKey:             cfg.APIKey,
+		Model:              cfg.Model,
+		Endpoint:           cfg.Endpoint,
+		ContextWindow:      cfg.ContextWindow,
+		Region:             cfg.Region,
+		AWSProfile:         cfg.AWSProfile,
+		AWSAccessKeyID:     cfg.AWSAccessKeyID,
+		AWSSecretAccessKey: cfg.AWSSecretAccessKey,
+		AWSSessionToken:    cfg.AWSSessionToken,
+	}
+}
+
+func newProviderFromParams(cfg resolvedProviderConfig) (Provider, error) {
+	provider := cfg.Provider
+	apiKey := cfg.APIKey
+	model := cfg.Model
+	endpoint := cfg.Endpoint
+	contextWindow := cfg.ContextWindow
 	switch provider {
 	case "claude":
 		if apiKey == "" {
@@ -202,8 +258,30 @@ func newProviderFromParams(provider, apiKey, model, endpoint string, contextWind
 			ContextWindow: contextWindow,
 		}), nil
 
+	case "bedrock":
+		// AWS Bedrock via the model-agnostic Converse API. Any model ID
+		// or inference profile the account can invoke (GLM, Claude,
+		// Llama, Nova, …). Auth is an AWS profile or access keys, not
+		// an API key. The model must be an explicit Bedrock id, supplied
+		// via --model or orchestrator.model — the Claude default is not one.
+		if model == "" || strings.HasPrefix(model, "claude") {
+			return nil, fmt.Errorf("bedrock provider requires an explicit model — pass --model (for example --model zai.glm-5) or set orchestrator.model to a Bedrock model ID or inference profile")
+		}
+		if cfg.Region == "" {
+			cfg.Region = "us-east-1"
+		}
+		return NewBedrockProvider(BedrockProviderConfig{
+			Model:              model,
+			Region:             cfg.Region,
+			AWSProfile:         cfg.AWSProfile,
+			AWSAccessKeyID:     cfg.AWSAccessKeyID,
+			AWSSecretAccessKey: cfg.AWSSecretAccessKey,
+			AWSSessionToken:    cfg.AWSSessionToken,
+			ContextWindow:      contextWindow,
+		}), nil
+
 	default:
-		return nil, fmt.Errorf("unknown provider %q — use claude, together, openrouter, musespark, openai, gemini, ollama, lmstudio, or orcarouter", provider)
+		return nil, fmt.Errorf("unknown provider %q — use claude, together, openrouter, musespark, openai, gemini, ollama, lmstudio, orcarouter, or bedrock", provider)
 	}
 }
 

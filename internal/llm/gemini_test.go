@@ -306,7 +306,12 @@ func TestGeminiProvider_4xxNotRetried(t *testing.T) {
 // "gemini" and instantiates the right type. Belt-and-braces against
 // silently routing Gemini config to the wrong provider.
 func TestGeminiProvider_FactoryWiring(t *testing.T) {
-	p, err := newProviderFromParams("gemini", "test-key", "gemini-2.5-flash", "", 1_000_000)
+	p, err := newProviderFromParams(resolvedProviderConfig{
+		Provider:      "gemini",
+		APIKey:        "test-key",
+		Model:         "gemini-2.5-flash",
+		ContextWindow: 1_000_000,
+	})
 	if err != nil {
 		t.Fatalf("factory: %v", err)
 	}
