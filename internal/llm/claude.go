@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"net/http"
 	"strings"
 	"time"
 
@@ -13,9 +14,16 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/option"
 )
 
+// defaultClaudeTimeout bounds a single completion. Report generation is one
+// large completion, so this is generous; past it the connection is dead and
+// we would rather fail loudly than park the report stage forever. Matches the
+// budget the other HTTP-based providers in this package already use.
+const defaultClaudeTimeout = 10 * time.Minute
+
 // ClaudeProvider implements Provider using the Anthropic SDK.
 type ClaudeProvider struct {
 	client        anthropic.Client
+	httpClient    *http.Client
 	model         string
 	contextWindow int
 	maxRetries    int
@@ -27,6 +35,11 @@ type ClaudeProviderConfig struct {
 	Model         string
 	ContextWindow int
 	MaxRetries    int
+	// Timeout bounds a single request. Zero means defaultClaudeTimeout.
+	// The Anthropic SDK otherwise falls back to http.DefaultClient, which has
+	// no timeout, so a blackholed connection blocks indefinitely and the
+	// retry loop never sees an error to retry.
+	Timeout time.Duration
 }
 
 // NewClaudeProvider creates a new Claude provider.
@@ -40,11 +53,19 @@ func NewClaudeProvider(cfg ClaudeProviderConfig) *ClaudeProvider {
 	if cfg.Model == "" {
 		cfg.Model = "claude-sonnet-4-6"
 	}
+	if cfg.Timeout <= 0 {
+		cfg.Timeout = defaultClaudeTimeout
+	}
 
-	client := anthropic.NewClient(option.WithAPIKey(cfg.APIKey))
+	httpClient := &http.Client{Timeout: cfg.Timeout}
+	client := anthropic.NewClient(
+		option.WithAPIKey(cfg.APIKey),
+		option.WithHTTPClient(httpClient),
+	)
 
 	return &ClaudeProvider{
 		client:        client,
+		httpClient:    httpClient,
 		model:         cfg.Model,
 		contextWindow: cfg.ContextWindow,
 		maxRetries:    cfg.MaxRetries,
