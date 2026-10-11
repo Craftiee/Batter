@@ -102,6 +102,7 @@ func NewCoordinator() *Coordinator {
 		NewDroopescanTool(),
 		NewNiktoTool(),
 		NewWafw00fTool(),
+		NewWhatWebTool(),
 		NewDotDotPwnTool(),
 		NewCrackMapExecTool(),
 		NewBloodHoundTool(),

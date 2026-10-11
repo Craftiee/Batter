@@ -124,6 +124,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       nmap \
       sqlmap \
       gobuster \
+      whatweb \
       dnsutils \
       libpcap0.8 \
       testssl.sh \
