@@ -3,6 +3,8 @@ package attackgraph
 import (
 	"testing"
 
+	"strings"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
 )
@@ -72,5 +74,29 @@ func TestBuildFromFindings_SSRFCloudPath(t *testing.T) {
 	}
 	if g.Node("cap:cloud-creds") == nil {
 		t.Error("expected a cloud-credentials capability node")
+	}
+}
+
+// A verified finding yields verified, certain edges in the graph, and the JSON
+// export marks them.
+func TestBuildFromFindings_VerifiedEdgesMarked(t *testing.T) {
+	vf := f("IDOR (OOB-confirmed)", "idor", pipeline.SeverityHigh, 7.5)
+	vf.Verified = true
+	g := BuildFromFindings([]pipeline.ClassifiedFinding{vf}, "read another user's data")
+
+	var sawVerified bool
+	for _, e := range g.Edges() {
+		if e.Verified {
+			sawVerified = true
+			if e.Exploitability != 1.0 {
+				t.Errorf("verified edge exploitability = %.2f, want 1.0", e.Exploitability)
+			}
+		}
+	}
+	if !sawVerified {
+		t.Fatal("expected at least one verified edge")
+	}
+	if !strings.Contains(string(g.ToJSON()), `"verified": true`) {
+		t.Error("JSON export should mark verified edges")
 	}
 }

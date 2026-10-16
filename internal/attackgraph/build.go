@@ -36,10 +36,10 @@ func BuildFromFindings(findings []pipeline.ClassifiedFinding, objectiveLabel str
 			Meta: map[string]string{"class": k, "severity": string(f.Severity), "cves": strings.Join(f.CVEIDs, ",")}})
 		exp := exploitability(f)
 		// entry can attempt every finding directly
-		g.AddEdge(Edge{From: EntryID, To: id, Type: edgeTypeFor(k), Exploitability: exp, Detail: f.Title})
+		g.AddEdge(Edge{From: EntryID, To: id, Type: edgeTypeFor(k), Exploitability: exp, Detail: f.Title, Verified: f.Verified})
 		// impactful findings reach the objective
 		if grantsImpact(k) {
-			g.AddEdge(Edge{From: id, To: objectiveID, Type: EdgeEscalates, Exploitability: exp, Detail: f.Title})
+			g.AddEdge(Edge{From: id, To: objectiveID, Type: EdgeEscalates, Exploitability: exp, Detail: f.Title, Verified: f.Verified})
 		}
 		// SSRF → cloud metadata (IMDS) → stolen cloud credentials → objective:
 		// model the cloud-credential-theft chain as a shared capability node.

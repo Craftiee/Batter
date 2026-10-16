@@ -60,6 +60,7 @@ type nodeJSON struct {
 type edgeJSON struct {
 	From, To, Type, Detail string
 	Exploitability         float64
+	Verified               bool `json:"verified,omitempty"`
 	OnPath                 bool `json:"on_path"`
 }
 
@@ -73,7 +74,7 @@ func (g *Graph) ToJSON() []byte {
 		out.Nodes = append(out.Nodes, nodeJSON{ID: n.ID, Type: string(n.Type), Label: n.Label, OnPath: onNode[n.ID]})
 	}
 	for _, e := range g.Edges() {
-		out.Edges = append(out.Edges, edgeJSON{From: e.From, To: e.To, Type: string(e.Type), Detail: e.Detail, Exploitability: e.Exploitability, OnPath: onEdge[edgeKey(e)]})
+		out.Edges = append(out.Edges, edgeJSON{From: e.From, To: e.To, Type: string(e.Type), Detail: e.Detail, Exploitability: e.Exploitability, Verified: e.Verified, OnPath: onEdge[edgeKey(e)]})
 	}
 	if len(path) > 0 {
 		out.Path = append(out.Path, path[0].From)
@@ -179,6 +180,9 @@ func (g *Graph) RenderHTML(title string) []byte {
 		// label
 		lx, ly := (x1+x2)/2, (y1+y2)/2-8
 		lab := fmt.Sprintf("%s  %.0f%%", e.Type, e.Exploitability*100)
+		if e.Verified {
+			lab += " ✓verified"
+		}
 		tw := float64(len(lab))*6.4 + 16
 		lc := colMuted
 		if on {

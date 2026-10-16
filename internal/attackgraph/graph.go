@@ -53,6 +53,10 @@ type Edge struct {
 	Type           EdgeType
 	Exploitability float64
 	Detail         string
+	// Verified marks an edge whose finding an external oracle proved against
+	// the live target. Such an edge is certain (Exploitability 1.0); the flag
+	// lets the report and the attack map show WHY — ground truth, not a score.
+	Verified bool
 }
 
 // Graph is a directed multigraph of nodes + weighted edges.
