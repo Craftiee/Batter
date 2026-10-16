@@ -17,10 +17,11 @@ func DefaultClient() *http.Client {
 
 // Options tunes the live oracle set.
 type Options struct {
-	OOBWindow  time.Duration // listen window for a callback (default 15s)
-	Timing     TimingConfig  // statistical timing parameters
-	Similarity float64       // differential body-similarity threshold (0..1)
-	Guard      HostGuard     // optional scope guard; refuses out-of-scope probe hosts
+	OOBWindow    time.Duration // listen window for a callback (default 15s)
+	Timing       TimingConfig  // statistical timing parameters
+	Similarity   float64       // differential body-similarity threshold (0..1)
+	Guard        HostGuard     // optional scope guard; refuses out-of-scope probe hosts
+	ProbeTimeout time.Duration // per-probe deadline; 0 = no extra deadline
 }
 
 // BuildLive assembles the external oracles wired to a live target. Each oracle
@@ -64,6 +65,13 @@ func BuildLive(session OOBSession, doer HTTPDoer, opts Options) []verify.Oracle 
 			timeOpts = append(timeOpts, WithTimingConfig(opts.Timing))
 		}
 		oracles = append(oracles, NewTiming(LiveTimeProbe(doer), timeOpts...))
+	}
+
+	// Bound each probe so one slow target can't stall the campaign.
+	if opts.ProbeTimeout > 0 {
+		for i, o := range oracles {
+			oracles[i] = WithTimeout(o, opts.ProbeTimeout)
+		}
 	}
 
 	return oracles
