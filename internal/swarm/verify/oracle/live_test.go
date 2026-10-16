@@ -2,6 +2,7 @@ package oracle
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -136,5 +137,32 @@ func TestRequireSpec(t *testing.T) {
 	}
 	if applies(verify.Candidate{}) {
 		t.Error("no spec should not apply")
+	}
+}
+
+// A marker in the request BODY (JSON API param) is injected and sent — not just
+// markers in the URL/query.
+func TestLiveDiffProbe_InjectsBodyMarker(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	spec := &verify.ProbeSpec{
+		Class: verify.ProbeDifferential,
+		BaseRequest: "POST /api/order HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n\r\n" +
+			`{"order_id":"` + verify.DefaultMarker + `"}`,
+		AttackPayload:  "1337",
+		ControlPayload: "000",
+	}
+	_, _, err := LiveDiffProbe(srv.Client())(context.Background(), specCand(srv.URL, spec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != 2 || !strings.Contains(bodies[0], `"order_id":"1337"`) || !strings.Contains(bodies[1], `"order_id":"000"`) {
+		t.Errorf("body markers not injected: %v", bodies)
 	}
 }
