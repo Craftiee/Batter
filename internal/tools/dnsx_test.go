@@ -153,9 +153,12 @@ func TestDnsx_IsAvailableReflectsPATH(t *testing.T) {
 }
 
 func TestDnsx_IsAvailableFalseWithoutPATH(t *testing.T) {
-	t.Setenv("PATH", "")
+	if systemHasBinary("dnsx") {
+		t.Skip("dnsx is installed in a system prefix this test can't isolate")
+	}
+	isolateToolpath(t)
 	if NewDnsxTool().IsAvailable() {
-		t.Error("IsAvailable() = true when PATH is empty (should be false)")
+		t.Error("IsAvailable() = true when the tool is resolvable nowhere (should be false)")
 	}
 }
 
