@@ -31,6 +31,24 @@ func TestBuildFromFindings_PathToImpact(t *testing.T) {
 	}
 }
 
+// An oracle-verified finding gets a certain (1.0) edge, outranking an
+// unverified finding with a higher CVSS — proof beats the heuristic.
+func TestExploitability_VerifiedIsCertainAndBeatsCVSS(t *testing.T) {
+	verified := f("Blind SQLi (OOB-confirmed)", "injection", pipeline.SeverityMedium, 5.0)
+	verified.Verified = true
+	verified.VerifiedBy = "oob-callback: DNS interaction on a1b2.oast.fun"
+
+	unverifiedHigher := f("Critical RCE (unproven)", "rce", pipeline.SeverityCritical, 9.8)
+
+	if got := exploitability(verified); got != 1.0 {
+		t.Errorf("verified exploitability = %.3f, want 1.0", got)
+	}
+	if exploitability(verified) <= exploitability(unverifiedHigher) {
+		t.Errorf("a verified medium (%.3f) should outrank an unverified critical (%.3f)",
+			exploitability(verified), exploitability(unverifiedHigher))
+	}
+}
+
 func TestBuildFromFindings_NoImpactUnreachable(t *testing.T) {
 	// only low-value informational findings → no path to full compromise
 	findings := []pipeline.ClassifiedFinding{

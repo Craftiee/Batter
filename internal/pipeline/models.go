@@ -130,6 +130,15 @@ type ClassifiedFinding struct {
 	// adapters — not by the classifier. When present, the H1/Bugcrowd
 	// report templates drop this into the "Steps to Reproduce" block.
 	Reproduce *Reproduction `json:"reproduce,omitempty"`
+
+	// Verified is set when an EXTERNAL oracle (OOB callback, differential
+	// response, timing) proved this finding — ground truth from a signal
+	// outside any model. A verified finding earns maximal attack-graph edge
+	// exploitability and a VERIFIED badge in the report. VerifiedBy holds the
+	// oracle receipt (e.g. "oob-callback: DNS interaction on …"). These are not
+	// model judgments and are trusted over CVSS/confidence heuristics.
+	Verified   bool   `json:"verified,omitempty"`
+	VerifiedBy string `json:"verified_by,omitempty"`
 }
 
 // Reproduction describes exactly how to re-trigger a finding. One of

@@ -133,8 +133,14 @@ func enables(a, b string) bool {
 	return false
 }
 
-// exploitability derives an edge weight from CVSS + confidence.
+// exploitability derives an edge weight from CVSS + confidence — unless an
+// external oracle PROVED the finding, in which case the edge is certain (1.0).
+// Proof outranks every heuristic: the planner routes through a verified edge
+// ahead of any merely-scored one.
 func exploitability(f pipeline.ClassifiedFinding) float64 {
+	if f.Verified {
+		return 1.0
+	}
 	p := f.CVSSScore / 10.0
 	if p <= 0 {
 		p = 0.3 // unknown severity → modest prior

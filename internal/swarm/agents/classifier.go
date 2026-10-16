@@ -107,7 +107,7 @@ func (a *ClassifierAgent) Handle(ctx context.Context, f blackboard.Finding, boar
 		// verification only for a high-stakes uncorroborated cheap-model claim.
 		// A rejected phantom is dropped before the exploit agent sees it.
 		if a.corr != nil {
-			dec, w := a.corr.Decide(ctx, verify.Candidate{
+			dec, w, proof := a.corr.DecideWithProof(ctx, verify.Candidate{
 				Target:    c.Target,
 				Type:      t,
 				Severity:  c.Severity,
@@ -119,6 +119,13 @@ func (a *ClassifierAgent) Handle(ctx context.Context, f blackboard.Finding, boar
 				continue
 			}
 			pheromone = w
+			// An external oracle proved it: stamp VERIFIED + receipt so the
+			// attack graph weights this edge at 1.0 and the report trusts it
+			// over the model's own confidence. Rides through Finding.Data.
+			if proof.Proven() {
+				c.Verified = true
+				c.VerifiedBy = proof.Oracle + ": " + proof.Receipt
+			}
 		}
 
 		data, _ := json.Marshal(c)
