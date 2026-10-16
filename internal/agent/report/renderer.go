@@ -39,6 +39,14 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 	b.WriteString(fmt.Sprintf("| Low | %d |\n", report.RiskSummary.LowCount))
 	b.WriteString(fmt.Sprintf("| Info | %d |\n\n", report.RiskSummary.InfoCount))
 
+	// Verification summary: how many findings carry external, non-model proof.
+	// Only shown when at least one finding was externally verified, so a report
+	// from a run without --verify is unchanged.
+	if v := countVerified(report.Findings); v > 0 {
+		b.WriteString(fmt.Sprintf("**✅ %d of %d findings externally verified** (proven against the live target by a non-LLM oracle).\n\n",
+			v, len(report.Findings)))
+	}
+
 	// Findings
 	b.WriteString("## Findings\n\n")
 	for i, f := range report.Findings {
@@ -196,4 +204,15 @@ func (r *Renderer) ToHTML(report *pipeline.PentestReport) ([]byte, error) {
 </html>`, report.Target, string(md))
 
 	return []byte(html), nil
+}
+
+// countVerified returns how many findings an external oracle proved.
+func countVerified(fs []pipeline.ReportFinding) int {
+	n := 0
+	for _, f := range fs {
+		if f.Verified {
+			n++
+		}
+	}
+	return n
 }

@@ -56,9 +56,24 @@ func TestToMarkdown_RendersVerifiedBadge(t *testing.T) {
 	if !strings.Contains(out, "✅ **VERIFIED**") || !strings.Contains(out, "attack 200 vs control 403") {
 		t.Errorf("verified badge/receipt missing\n---\n%s", out)
 	}
-	// The low-severity unverified finding must not carry a badge.
+	// Exactly one per-finding badge (uppercase VERIFIED); the summary uses
+	// lowercase "externally verified" and is checked separately below.
 	if strings.Count(out, "VERIFIED") != 1 {
 		t.Errorf("expected exactly one VERIFIED badge, got %d\n---\n%s", strings.Count(out, "VERIFIED"), out)
+	}
+	if !strings.Contains(out, "1 of 2 findings externally verified") {
+		t.Errorf("verification summary line missing\n---\n%s", out)
+	}
+}
+
+// With no verified findings, the summary line is omitted entirely.
+func TestToMarkdown_NoVerificationSummaryWhenNone(t *testing.T) {
+	report := &pipeline.PentestReport{
+		Target:   "acme.corp",
+		Findings: []pipeline.ReportFinding{{Title: "Verbose errors", Severity: pipeline.SeverityLow}},
+	}
+	if strings.Contains(mustMarkdown(t, report), "externally verified") {
+		t.Error("summary line should be omitted when nothing is verified")
 	}
 }
 
