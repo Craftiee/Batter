@@ -195,7 +195,7 @@ func (c *Corroborator) spendProbe() bool {
 // stops trying. A probe error is treated as Inconclusive (an infrastructure
 // failure must not confirm or condemn a finding). ok is false when no oracle
 // was decisive, so the caller falls through to the model verifier.
-func (c *Corroborator) probeOracles(ctx context.Context, cand Candidate) (v OracleVerdict, conf float64, proof string, ok bool) {
+func (c *Corroborator) probeOracles(ctx context.Context, cand Candidate) (v OracleVerdict, conf float64, receipt, name string, ok bool) {
 	for _, o := range c.oracles {
 		if !o.Applies(cand) {
 			continue
@@ -203,65 +203,92 @@ func (c *Corroborator) probeOracles(ctx context.Context, cand Candidate) (v Orac
 		if !c.spendProbe() {
 			break // out of probe budget — fall through to the verifier
 		}
-		verdict, confidence, receipt, err := o.Probe(ctx, cand)
+		verdict, confidence, r, err := o.Probe(ctx, cand)
 		if err != nil || !verdict.Decisive() {
 			continue
 		}
-		return verdict, confidence, o.Name() + ": " + receipt, true
+		return verdict, confidence, r, o.Name(), true
 	}
-	return Inconclusive, 0, "", false
+	return Inconclusive, 0, "", "", false
 }
+
+// Proof records that an external oracle spoke decisively about a candidate — a
+// receipt the downstream report and attack graph can trust over any model
+// claim. The zero value (Verdict == Inconclusive) means no oracle proved or
+// refuted the candidate.
+type Proof struct {
+	Oracle     string        // the oracle that spoke (e.g. "oob-callback")
+	Verdict    OracleVerdict // Proven or Disproven
+	Confidence float64       // the oracle's confidence in [0,1]
+	Receipt    string        // short human-readable evidence
+}
+
+// Proven reports whether an oracle confirmed the candidate (vs. refuted it or
+// stayed silent).
+func (p Proof) Proven() bool { return p.Verdict == Proven }
 
 // Decide corroborates one candidate against the campaign's evidence and returns
 // the decision plus the weight to use if it is written (unchanged for Pass,
 // raised for Promote, 0 for Reject). ev may be nil (skips free corroboration).
+// It is DecideWithProof with the proof discarded.
 func (c *Corroborator) Decide(ctx context.Context, cand Candidate, ev Evidence) (Decision, float64) {
+	d, w, _ := c.DecideWithProof(ctx, cand, ev)
+	return d, w
+}
+
+// DecideWithProof is Decide, additionally returning the oracle Proof when an
+// external oracle was decisive (Proven → Promote, Disproven → Reject). For
+// every non-oracle outcome the Proof is the zero value. Callers that surface a
+// "VERIFIED" badge or set attack-graph edge exploitability use this form so the
+// external verdict is trusted over the model's own judgment.
+func (c *Corroborator) DecideWithProof(ctx context.Context, cand Candidate, ev Evidence) (Decision, float64, Proof) {
 	// 1. Frontier-sourced judgment: trust as-is, no spend.
 	if quality.TierFor(cand.Model).Factor >= c.policy.TrustTierAtOrAbove {
-		return Pass, cand.Pheromone
+		return Pass, cand.Pheromone, Proof{}
 	}
 
 	// 2. Free corroboration: a tool result grounds it, or independent signals
 	//    agree. Zero LLM cost — handles the common case.
 	if ev != nil {
 		if n, toolGrounded := ev.SupportingSignals(ctx, cand.Target); toolGrounded || n >= 2 {
-			return Promote, promote(cand.Pheromone, 0.85)
+			return Promote, promote(cand.Pheromone, 0.85), Proof{}
 		}
 	}
 
 	// 3. Low-stakes: never worth paying to verify — leave it to the passive gate.
 	if !c.policy.HighStakes(cand) {
-		return Pass, cand.Pheromone
+		return Pass, cand.Pheromone, Proof{}
 	}
 
 	// 4. High-stakes + uncorroborated: prefer EXTERNAL ground truth over a paid
 	//    model re-judgment. An oracle (OOB callback, differential, timing)
 	//    derives a verdict from a signal outside any model, so a decisive oracle
 	//    is trusted over the LLM verifier — the line between guessing and proof.
-	if v, conf, _, ok := c.probeOracles(ctx, cand); ok {
+	if v, conf, receipt, name, ok := c.probeOracles(ctx, cand); ok {
+		proof := Proof{Oracle: name, Verdict: v, Confidence: conf, Receipt: receipt}
 		switch v {
 		case Proven:
-			return Promote, promote(cand.Pheromone, max(conf, provenFloor))
+			return Promote, promote(cand.Pheromone, max(conf, provenFloor)), proof
 		case Disproven:
-			return Reject, 0
+			return Reject, 0, proof
 		}
 	}
 
 	// 5. No decisive oracle: one paid model verification, if the per-campaign
 	//    cap allows. Otherwise fall back to the passive gate.
 	if c.verifier == nil || !c.spend() {
-		return Pass, cand.Pheromone
+		return Pass, cand.Pheromone, Proof{}
 	}
 	real, conf, err := c.verifier.Verify(ctx, cand)
 	if err != nil {
 		// Verification failed (timeout, provider error) — don't punish the
 		// candidate for our failure; let the passive gate decide.
-		return Pass, cand.Pheromone
+		return Pass, cand.Pheromone, Proof{}
 	}
 	if !real {
-		return Reject, 0
+		return Reject, 0, Proof{}
 	}
-	return Promote, promote(cand.Pheromone, conf)
+	return Promote, promote(cand.Pheromone, conf), Proof{}
 }
 
 // promote raises a weight toward a corroborated floor without ever lowering it

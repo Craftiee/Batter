@@ -161,6 +161,45 @@ func TestDecide_FreeCorroborationStillPreemptsOracle(t *testing.T) {
 	}
 }
 
+// DecideWithProof carries the oracle receipt out when an oracle proves a
+// candidate, so downstream can mark it VERIFIED and set edge exploitability.
+func TestDecideWithProof_CarriesReceipt(t *testing.T) {
+	o := &fakeOracle{name: "oob-callback", applies: true, verdict: Proven, conf: 1.0, proof: "dns from 203.0.113.9"}
+	c := New(Policy{MaxOracleProbes: 10}, nil).WithOracles(o)
+
+	d, _, p := c.DecideWithProof(context.Background(), cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	if d != Promote {
+		t.Fatalf("decision = %v, want Promote", d)
+	}
+	if !p.Proven() || p.Oracle != "oob-callback" || p.Receipt != "dns from 203.0.113.9" || p.Confidence != 1.0 {
+		t.Errorf("proof = %+v, want proven oob-callback receipt", p)
+	}
+}
+
+// Disproven carries a proof too (so a report can explain the rejection).
+func TestDecideWithProof_DisprovenCarriesProof(t *testing.T) {
+	o := &fakeOracle{name: "differential-response", applies: true, verdict: Disproven, proof: "collapsed to control"}
+	c := New(Policy{MaxOracleProbes: 10}, nil).WithOracles(o)
+
+	d, _, p := c.DecideWithProof(context.Background(), cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	if d != Reject {
+		t.Fatalf("decision = %v, want Reject", d)
+	}
+	if p.Proven() || p.Verdict != Disproven || p.Oracle != "differential-response" {
+		t.Errorf("proof = %+v, want disproven differential-response", p)
+	}
+}
+
+// Non-oracle outcomes carry the zero Proof.
+func TestDecideWithProof_NoOracleZeroProof(t *testing.T) {
+	v := &fakeVerifier{real: true, conf: 0.9}
+	c := New(Policy{MaxVerifications: 10}, v) // no oracles
+	_, _, p := c.DecideWithProof(context.Background(), cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	if p.Proven() || p.Verdict != Inconclusive || p.Oracle != "" {
+		t.Errorf("proof = %+v, want zero value", p)
+	}
+}
+
 func TestOracleVerdict_String(t *testing.T) {
 	cases := map[OracleVerdict]string{Proven: "proven", Disproven: "disproven", Inconclusive: "inconclusive"}
 	for v, want := range cases {
