@@ -1,0 +1,107 @@
+# External verification oracles (`--verify`)
+
+The line between a scanner that *guesses* a vulnerability and an operator that
+*proves* one is a signal that lives **outside the model**. A stronger model
+re-reading a finding is still a model grading a model — useful for triage, but
+not proof, and a confident model is wrong in exactly the cases that cost the
+most downstream.
+
+Pentest Swarm AI's verification oracles close that gap. When a high-stakes
+finding carries a re-proof recipe, an oracle confirms it against the **live
+target** with a non-model signal, and that verdict is trusted over any model
+claim.
+
+```
+  model verifier   → "a stronger model also thinks it's real"   (judgment)
+  external oracle  → "the target called back / the responses diverged / it slept" (proof)
+```
+
+## The three oracles
+
+| Oracle | Signal (outside any model) | Proves | Refutes |
+|---|---|---|---|
+| **OOB callback** | the target makes an out-of-band request to infrastructure we control (interactsh) | ✅ a callback fired | ✗ silence ≠ safe (WAF/egress/slow all look silent) |
+| **Differential response** | an attack response diverges from a negative-control response | ✅ boundary crossed / indicator present / body diverges | ✅ attack collapses onto the control |
+| **Timing** | injected delay moves wall-clock latency beyond the target's noise floor | ✅ induced delay clears the noise floor (and, in ladder mode, *scales* with the payload) | ✅ delayed request ≈ baseline |
+
+Each oracle returns **Proven**, **Disproven**, or **Inconclusive**. A probe error
+(tool missing, network failure, out of scope) is always Inconclusive — an
+infrastructure failure can neither confirm nor condemn a finding.
+
+### Honesty rails
+
+- **OOB never disproves.** A missing callback is not evidence of safety.
+- **Proof outranks confidence.** A proven finding earns attack-graph edge
+  exploitability `1.0`, ahead of any higher-CVSS but unproven finding.
+- **Opt-in, never required.** A finding with no recipe is simply not
+  oracle-probed; it falls through to the model verifier. Nothing regresses.
+- **Non-weaponized.** Oracles send crafted but non-destructive requests
+  (an extra id, a `SLEEP`, a callback URL), scope-guarded and rate-bounded.
+
+## Using it
+
+```sh
+pentestswarm scan https://target --scope target.com --verify
+```
+
+`--verify` is opt-in and ignored under `--dry-run` / `--safe-mode` (it sends
+real requests). The OOB oracle additionally needs `interactsh-client` on PATH;
+without it, the differential and timing oracles still run. At the end of a run
+you'll see:
+
+```
+verify: external oracles: 7 probe(s) → 4 proven, 1 disproven
+```
+
+and each proven finding carries a badge in the report:
+
+```
+> ✅ VERIFIED — differential-response: attack 200 vs control 403
+```
+
+## How a verdict flows
+
+```
+finding (+ ProbeSpec)
+   │  classifier handoff
+   ▼
+Corroborator.DecideWithProof
+   │  high-stakes, uncorroborated
+   ▼
+oracle.Probe  ──►  Proven ─► promote to ≥0.95, stamp Verified + receipt ─► attack-graph edge = 1.0
+               ├►  Disproven ─► reject (dropped before the exploit agent)
+               └►  Inconclusive ─► fall through to the model verifier / passive gate
+```
+
+Scope and budget: every probe host is checked against the engagement scope
+before a request leaves the process; probes are capped per campaign
+(`MaxOracleProbes`) and each is bounded by a per-probe timeout.
+
+## The re-proof recipe: `ProbeSpec`
+
+An oracle needs a **parameterised** attack/control context — a single concrete
+request can't carry one. A `verify.ProbeSpec` is that recipe: a raw HTTP/1.1
+base request with an injection marker (`§PAYLOAD§`), plus per-class fields.
+
+| Class | Fields |
+|---|---|
+| `differential` | `AttackPayload`, `ControlPayload`, optional `Indicator` |
+| `oob` | `OOBTemplate` containing `§OOB§` (callback-URL slot) |
+| `timing` | `DelayTemplate` containing `§DELAY§` (delay-seconds slot) |
+
+Producers build one with the validated constructors
+(`verify.NewDifferentialSpec`, `NewOOBSpec`, `NewTimingSpec`), which reject a
+spec that could silently never fire.
+
+## Producer status
+
+The consumer side is complete: the oracle engine, the live HTTP probes, the
+scope guard, per-probe timeouts, metrics, the report badge, and the `--verify`
+wiring. An oracle fires whenever a candidate carries a valid `ProbeSpec`.
+
+**Producing specs** — attaching a recipe to the findings where injection
+context is known — is the remaining integration. The natural producer is the
+exploit agent (it knows the injection point and payload for a confirmed step)
+and tool adapters that report a parameter + payload (sqlmap, dalfox). Until that
+lands, `--verify` is a no-op on findings without a recipe. The producer API is
+ready; wiring it is tracked in the implementation plan under X2.
