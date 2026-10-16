@@ -27,6 +27,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/agents"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/quality"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/ratelimit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify/oracle"
@@ -587,8 +588,12 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 			return scope.Validate(host, *scopeDef)
 		}
+		// Politeness/blast-radius budget for active probes (the timing oracle
+		// fires several requests in a row): cap the probe rate.
+		probeLimiter := ratelimit.New(5, 5)
 		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{
 			Guard:        guard,
+			Gate:         probeLimiter.Take,
 			OOBWindow:    20 * time.Second, // long enough for a slow callback, short enough not to stall
 			ProbeTimeout: 60 * time.Second, // hard per-probe ceiling so one target can't hang the run
 		})
@@ -600,7 +605,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 
 		// The exploit agent re-proves BOLA hits it confirms at runtime with a
 		// differential oracle (it holds the victim id + session the oracle needs).
-		guardedDoer := oracle.Guarded(doer, guard)
+		guardedDoer := oracle.RateLimited(oracle.Guarded(doer, guard), probeLimiter.Take)
 		exploitSwarm.SetBOLAVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
 			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
 			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})

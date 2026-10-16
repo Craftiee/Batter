@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 )
@@ -34,4 +35,35 @@ func Guarded(doer HTTPDoer, guard HostGuard) HTTPDoer {
 		return doer
 	}
 	return guardedDoer{inner: doer, guard: guard}
+}
+
+// Gate blocks until the caller may send the next request, or returns the
+// context error. A *ratelimit.Limiter's Take satisfies it, so oracle probes
+// obey the campaign's politeness budget without the oracle package importing
+// the limiter.
+type Gate func(ctx context.Context) error
+
+// rateLimitedDoer takes a token from the gate before each request, so oracle
+// probes (the timing oracle fires several in a row) can't burst a target.
+type rateLimitedDoer struct {
+	inner HTTPDoer
+	gate  Gate
+}
+
+func (r rateLimitedDoer) Do(req *http.Request) (*http.Response, error) {
+	if r.gate != nil {
+		if err := r.gate(req.Context()); err != nil {
+			return nil, err
+		}
+	}
+	return r.inner.Do(req)
+}
+
+// RateLimited wraps doer so each probe waits on gate first. A nil gate or doer
+// returns the input unchanged.
+func RateLimited(doer HTTPDoer, gate Gate) HTTPDoer {
+	if doer == nil || gate == nil {
+		return doer
+	}
+	return rateLimitedDoer{inner: doer, gate: gate}
 }

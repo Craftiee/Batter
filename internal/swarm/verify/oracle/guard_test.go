@@ -95,3 +95,57 @@ func TestBuildLive_GuardApplied(t *testing.T) {
 		t.Error("guard must prevent any request from reaching the server")
 	}
 }
+
+func TestRateLimited_TakesTokenBeforeEachRequest(t *testing.T) {
+	var reqs, takes int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqs++
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	gate := func(ctx context.Context) error { takes++; return nil }
+	doer := RateLimited(srv.Client(), gate)
+	spec := &verify.ProbeSpec{
+		Class: verify.ProbeDifferential,
+		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		AttackPayload: "2", ControlPayload: "9",
+	}
+	_, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if takes != 2 || reqs != 2 {
+		t.Errorf("takes=%d reqs=%d, want 2 each (attack + control each gated)", takes, reqs)
+	}
+}
+
+func TestRateLimited_GateErrorBlocksRequest(t *testing.T) {
+	var reached bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
+	defer srv.Close()
+
+	gate := func(ctx context.Context) error { return context.Canceled }
+	doer := RateLimited(srv.Client(), gate)
+	spec := &verify.ProbeSpec{
+		Class: verify.ProbeDifferential,
+		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		AttackPayload: "2", ControlPayload: "9",
+	}
+	_, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))
+	if err == nil {
+		t.Fatal("gate error should abort the probe")
+	}
+	if reached {
+		t.Error("a gated-out request must not reach the server")
+	}
+}
+
+func TestRateLimited_NilPassThrough(t *testing.T) {
+	if RateLimited(nil, func(context.Context) error { return nil }) != nil {
+		t.Error("nil doer passes through")
+	}
+	if RateLimited(http.DefaultClient, nil) == nil {
+		t.Error("nil gate returns doer unchanged (non-nil)")
+	}
+}

@@ -22,6 +22,7 @@ type Options struct {
 	Similarity   float64       // differential body-similarity threshold (0..1)
 	Guard        HostGuard     // optional scope guard; refuses out-of-scope probe hosts
 	ProbeTimeout time.Duration // per-probe deadline; 0 = no extra deadline
+	Gate         Gate          // optional rate-limit gate; throttles probe requests
 }
 
 // BuildLive assembles the external oracles wired to a live target. Each oracle
@@ -37,10 +38,10 @@ type Options struct {
 func BuildLive(session OOBSession, doer HTTPDoer, opts Options) []verify.Oracle {
 	var oracles []verify.Oracle
 
-	// Scope-guard every probe request (differential, timing, and OOB delivery
-	// all go through the doer), so nothing leaves the process for an
-	// out-of-scope host.
-	doer = Guarded(doer, opts.Guard)
+	// Scope-guard then rate-limit every probe request (differential, timing,
+	// and OOB delivery all go through the doer): nothing leaves the process for
+	// an out-of-scope host, and probes obey the campaign's politeness budget.
+	doer = RateLimited(Guarded(doer, opts.Guard), opts.Gate)
 
 	if session != nil {
 		oob := NewOOB(session, LiveDelivery(doer),
