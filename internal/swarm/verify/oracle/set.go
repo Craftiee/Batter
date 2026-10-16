@@ -20,6 +20,7 @@ type Options struct {
 	OOBWindow  time.Duration // listen window for a callback (default 15s)
 	Timing     TimingConfig  // statistical timing parameters
 	Similarity float64       // differential body-similarity threshold (0..1)
+	Guard      HostGuard     // optional scope guard; refuses out-of-scope probe hosts
 }
 
 // BuildLive assembles the external oracles wired to a live target. Each oracle
@@ -34,6 +35,11 @@ type Options struct {
 // requests), timing (several requests).
 func BuildLive(session OOBSession, doer HTTPDoer, opts Options) []verify.Oracle {
 	var oracles []verify.Oracle
+
+	// Scope-guard every probe request (differential, timing, and OOB delivery
+	// all go through the doer), so nothing leaves the process for an
+	// out-of-scope host.
+	doer = Guarded(doer, opts.Guard)
 
 	if session != nil {
 		oob := NewOOB(session, LiveDelivery(doer),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	neturl "net/url"
 	"strings"
 	"sync"
@@ -578,7 +579,15 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 		}
 		doer := authSession.Wrap(oracle.DefaultClient())
-		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{})
+		// Blast-radius control: oracles send real requests, so refuse any host
+		// outside the engagement scope before it leaves the process.
+		guard := func(host string) error {
+			if h, _, e := net.SplitHostPort(host); e == nil {
+				host = h
+			}
+			return scope.Validate(host, *scopeDef)
+		}
+		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{Guard: guard})
 		if len(oracles) > 0 {
 			corroborator = corroborator.WithOracles(oracles...)
 			emit(pipeline.EventMilestone, "classifier",
