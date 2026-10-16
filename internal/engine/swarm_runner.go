@@ -597,6 +597,15 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			emit(pipeline.EventMilestone, "classifier",
 				fmt.Sprintf("external verification oracles enabled (%d)", len(oracles)))
 		}
+
+		// The exploit agent re-proves BOLA hits it confirms at runtime with a
+		// differential oracle (it holds the victim id + session the oracle needs).
+		guardedDoer := oracle.Guarded(doer, guard)
+		exploitSwarm.SetBOLAVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
+			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
 	}
 
 	swarmAgents := []swarm.Agent{
