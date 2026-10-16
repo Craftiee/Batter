@@ -1,0 +1,145 @@
+package oracle
+
+import (
+	"context"
+	"errors"
+	"math"
+	"testing"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
+)
+
+func idorCand() verify.Candidate {
+	return verify.Candidate{Target: "https://t/api/user/2", Type: blackboard.TypeCVEMatch, Detail: "possible IDOR on /user/{id}"}
+}
+
+func diffProbe(attack, control Response, err error) DiffProbe {
+	return func(context.Context, verify.Candidate) (Response, Response, error) { return attack, control, err }
+}
+
+func TestDifferential_Applies(t *testing.T) {
+	d := NewDifferential(diffProbe(Response{}, Response{}, nil))
+	cases := []struct {
+		c    verify.Candidate
+		want bool
+	}{
+		{idorCand(), true},
+		{verify.Candidate{Type: blackboard.TypePotentialSQLI}, true},
+		{verify.Candidate{Type: blackboard.TypeExploitChain, Detail: "BFLA on admin route"}, true},
+		{verify.Candidate{Type: blackboard.TypeMisconfig, Detail: "missing security headers"}, false},
+	}
+	for _, tc := range cases {
+		if got := d.Applies(tc.c); got != tc.want {
+			t.Errorf("Applies(%q) = %v, want %v", tc.c.Detail, got, tc.want)
+		}
+	}
+}
+
+func TestDifferential_NilProbeNeverApplies(t *testing.T) {
+	if NewDifferential(nil).Applies(idorCand()) {
+		t.Error("a nil-probe oracle must never apply")
+	}
+}
+
+// Success against a denied control = crossed authorization boundary = Proven.
+func TestDifferential_BoundaryCrossedIsProven(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: `{"user":"victim","ssn":"123"}`},
+		Response{Status: 403, Body: `{"error":"forbidden"}`},
+		nil,
+	))
+	v, conf, proof, err := d.Probe(context.Background(), idorCand())
+	if err != nil || v != verify.Proven {
+		t.Fatalf("verdict=%v err=%v, want proven", v, err)
+	}
+	if conf < 0.9 {
+		t.Errorf("conf = %.2f, want high", conf)
+	}
+	if proof == "" {
+		t.Error("expected a proof receipt")
+	}
+}
+
+// Attack response collapses onto the control = no divergence = Disproven.
+func TestDifferential_CollapseOntoControlIsDisproven(t *testing.T) {
+	body := `{"error":"forbidden"}`
+	d := NewDifferential(diffProbe(
+		Response{Status: 403, Body: body},
+		Response{Status: 403, Body: body},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCand())
+	if v != verify.Disproven {
+		t.Fatalf("verdict = %v, want disproven (attack == control)", v)
+	}
+}
+
+// Both 2xx but materially different bodies = differential response = Proven.
+func TestDifferential_BodyDivergenceIsProven(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: "alice bob carol dave erin frank grace heidi"},
+		Response{Status: 200, Body: "zoe yan xavier wendy victor ulysses tara sam"},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCand())
+	if v != verify.Proven {
+		t.Fatalf("verdict = %v, want proven (bodies diverge)", v)
+	}
+}
+
+// Both 2xx with near-identical bodies = equivalent = Disproven.
+func TestDifferential_EquivalentBodiesDisproven(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: "the same list of fields one two three four five"},
+		Response{Status: 200, Body: "the same list of fields one two three four five"},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCand())
+	if v != verify.Disproven {
+		t.Fatalf("verdict = %v, want disproven (equivalent)", v)
+	}
+}
+
+// A probe error is surfaced (→ Inconclusive at the corroborator).
+func TestDifferential_ProbeErrorSurfaced(t *testing.T) {
+	d := NewDifferential(diffProbe(Response{}, Response{}, errors.New("network")))
+	v, _, _, err := d.Probe(context.Background(), idorCand())
+	if err == nil || v != verify.Inconclusive {
+		t.Fatalf("verdict=%v err=%v, want inconclusive+err", v, err)
+	}
+}
+
+// An ambiguous pair (both denied, different reasons) is Inconclusive, not a guess.
+func TestDifferential_AmbiguousIsInconclusive(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 500, Body: "stacktrace A"},
+		Response{Status: 400, Body: "bad request B"},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCand())
+	if v != verify.Inconclusive {
+		t.Fatalf("verdict = %v, want inconclusive", v)
+	}
+}
+
+func TestBodySimilarity(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want float64
+	}{
+		{"", "", 1.0},
+		{"a b c", "a b c", 1.0},
+		{"a b c d", "", 0.0},
+		{"a b c d", "a b c e", 3.0 / 5.0}, // inter=3 {a,b,c}, union=5 {a,b,c,d,e}
+	}
+	for _, tc := range cases {
+		if got := bodySimilarity(tc.a, tc.b); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("bodySimilarity(%q,%q) = %.4f, want %.4f", tc.a, tc.b, got, tc.want)
+		}
+	}
+}
+
+func TestDifferential_ImplementsOracle(t *testing.T) {
+	var _ verify.Oracle = NewDifferential(diffProbe(Response{}, Response{}, nil))
+}
