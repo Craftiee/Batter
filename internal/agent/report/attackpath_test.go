@@ -25,3 +25,13 @@ func TestSummarizeAndRenderAttackPath(t *testing.T) {
 		t.Errorf("Attack Path section missing:\n%s", md)
 	}
 }
+
+// A verified finding on the path is marked "✅ verified" in the rendered steps.
+func TestSummarizeAttackPath_MarksVerifiedStep(t *testing.T) {
+	vf := pipeline.ClassifiedFinding{ID: uuid.New(), Title: "BFLA admin function", AttackCategory: "bfla", Severity: pipeline.SeverityCritical, CVSSScore: 9.5, Confidence: "high", Verified: true}
+	path := summarizeAttackPath([]pipeline.ClassifiedFinding{vf}, "admin takeover")
+	joined := strings.Join(path, "\n")
+	if !strings.Contains(joined, "✅ verified") {
+		t.Errorf("expected a verified step marker in the path:\n%s", joined)
+	}
+}

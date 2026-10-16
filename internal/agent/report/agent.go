@@ -128,7 +128,13 @@ func summarizeAttackPath(findings []pipeline.ClassifiedFinding, objective string
 		if n := g.Node(e.To); n != nil && n.Label != "" {
 			tl = n.Label
 		}
-		out = append(out, fmt.Sprintf("%d. %s → [%s] → %s", i+1, fl, e.Type, tl))
+		line := fmt.Sprintf("%d. %s → [%s] → %s", i+1, fl, e.Type, tl)
+		if e.Verified {
+			// A step an external oracle proved is certain, not estimated — mark
+			// it so the reader knows the path isn't purely scored.
+			line += " ✅ verified"
+		}
+		out = append(out, line)
 	}
 	return out
 }
