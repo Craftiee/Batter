@@ -50,14 +50,23 @@ func (r *Renderer) ToSARIF(report *pipeline.PentestReport) ([]byte, error) {
 			})
 			seen[ruleID] = struct{}{}
 		}
+		props := map[string]any{
+			"cvss_score":  f.CVSSScore,
+			"cvss_vector": f.CVSSVector,
+		}
+		// Surface external verification in SARIF so a code-scanning reviewer can
+		// filter/triage proven findings: a boolean property plus the receipt.
+		if f.Verified {
+			props["verified"] = true
+			if f.VerifiedBy != "" {
+				props["verified_by"] = f.VerifiedBy
+			}
+		}
 		results = append(results, sarifResult{
-			RuleID:  ruleID,
-			Level:   severityToLevel(f.Severity),
-			Message: sarifMessage{Text: buildMessage(f)},
-			Properties: map[string]any{
-				"cvss_score":  f.CVSSScore,
-				"cvss_vector": f.CVSSVector,
-			},
+			RuleID:     ruleID,
+			Level:      severityToLevel(f.Severity),
+			Message:    sarifMessage{Text: buildMessage(f)},
+			Properties: props,
 			Locations: []sarifLocation{{
 				PhysicalLocation: sarifPhysicalLocation{
 					ArtifactLocation: sarifArtifactLocation{URI: affectedURI(f)},

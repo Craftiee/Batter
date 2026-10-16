@@ -97,3 +97,35 @@ func TestToSARIF_SecuritySeverityProp(t *testing.T) {
 		t.Error("security-severity property missing or wrong format")
 	}
 }
+
+func TestToSARIF_VerifiedProperty(t *testing.T) {
+	report := &pipeline.PentestReport{
+		Target: "acme.corp",
+		Findings: []pipeline.ReportFinding{{
+			Title: "IDOR on /user/{id}", Severity: pipeline.SeverityHigh,
+			Verified: true, VerifiedBy: "differential-response: attack 200 vs control 403",
+		}},
+	}
+	out, err := NewRenderer().ToSARIF(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	if !strings.Contains(s, `"verified": true`) {
+		t.Errorf("SARIF should carry the verified property:\n%s", s)
+	}
+	if !strings.Contains(s, "attack 200 vs control 403") {
+		t.Error("SARIF should carry the verified_by receipt")
+	}
+}
+
+func TestToSARIF_UnverifiedHasNoVerifiedProp(t *testing.T) {
+	report := &pipeline.PentestReport{
+		Target:   "acme.corp",
+		Findings: []pipeline.ReportFinding{{Title: "Verbose errors", Severity: pipeline.SeverityLow}},
+	}
+	out, _ := NewRenderer().ToSARIF(report)
+	if strings.Contains(string(out), `"verified"`) {
+		t.Error("unverified finding must not carry the verified property")
+	}
+}
