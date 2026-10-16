@@ -289,6 +289,12 @@ type ReportFinding struct {
 	// ATTACK is a MITRE ATT&CK technique ("Tid Name"). Empty when there's no
 	// defensible mapping for the finding's class.
 	ATTACK string `json:"attack,omitempty"`
+	// Verified / VerifiedBy carry through the external-oracle proof from the
+	// ClassifiedFinding: a VERIFIED badge and the receipt (e.g. an OOB callback
+	// or a differential response) that confirmed this finding against the live
+	// target, independent of any model judgment.
+	Verified   bool   `json:"verified,omitempty"`
+	VerifiedBy string `json:"verified_by,omitempty"`
 }
 
 // RiskSummary provides an overview of risk levels.

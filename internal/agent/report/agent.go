@@ -60,6 +60,8 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 			Evidence:           f.Evidence,
 			AffectedComponents: []string{f.Target},
 			Reproduce:          f.Reproduce,
+			Verified:           f.Verified,
+			VerifiedBy:         f.VerifiedBy,
 		}
 
 		// Standardized taxonomy labels (OWASP Top 10 + CWE) from the finding's

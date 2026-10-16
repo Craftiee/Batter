@@ -41,6 +41,36 @@ func TestToMarkdown_RendersStepsToReproduce(t *testing.T) {
 	}
 }
 
+// A verified finding renders the VERIFIED badge with its oracle receipt; an
+// unverified one renders no badge.
+func TestToMarkdown_RendersVerifiedBadge(t *testing.T) {
+	report := &pipeline.PentestReport{
+		Target: "acme.corp",
+		Findings: []pipeline.ReportFinding{
+			{Title: "IDOR on /user/{id}", Severity: pipeline.SeverityHigh, Verified: true,
+				VerifiedBy: "differential-response: attack 200 vs control 403"},
+			{Title: "Verbose errors", Severity: pipeline.SeverityLow},
+		},
+	}
+	out := mustMarkdown(t, report)
+	if !strings.Contains(out, "✅ **VERIFIED**") || !strings.Contains(out, "attack 200 vs control 403") {
+		t.Errorf("verified badge/receipt missing\n---\n%s", out)
+	}
+	// The low-severity unverified finding must not carry a badge.
+	if strings.Count(out, "VERIFIED") != 1 {
+		t.Errorf("expected exactly one VERIFIED badge, got %d\n---\n%s", strings.Count(out, "VERIFIED"), out)
+	}
+}
+
+func mustMarkdown(t *testing.T, r *pipeline.PentestReport) string {
+	t.Helper()
+	md, err := NewRenderer().ToMarkdown(r)
+	if err != nil {
+		t.Fatalf("ToMarkdown: %v", err)
+	}
+	return string(md)
+}
+
 // TestToMarkdown_RendersClassification pins D.10.1: OWASP + CWE labels show
 // up in the report when present, and are omitted when not.
 func TestToMarkdown_RendersClassification(t *testing.T) {

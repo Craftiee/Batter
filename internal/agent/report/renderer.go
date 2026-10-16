@@ -44,6 +44,16 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 	for i, f := range report.Findings {
 		b.WriteString(fmt.Sprintf("### %d. [%s] %s (CVSS: %.1f)\n\n", i+1, strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore))
 
+		// VERIFIED badge: an external oracle proved this finding against the
+		// live target, so it carries ground truth, not a model's confidence.
+		if f.Verified {
+			if f.VerifiedBy != "" {
+				b.WriteString(fmt.Sprintf("> ✅ **VERIFIED** — %s\n\n", f.VerifiedBy))
+			} else {
+				b.WriteString("> ✅ **VERIFIED** by an external oracle\n\n")
+			}
+		}
+
 		// Standardized classification labels, when mapped.
 		if f.OWASP != "" || f.CWE != "" || f.ATTACK != "" {
 			parts := make([]string, 0, 3)
