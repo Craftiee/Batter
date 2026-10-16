@@ -1,10 +1,19 @@
 package oracle
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
 )
+
+// DefaultClient returns a plain HTTP client suitable as the base for live
+// oracle probes (callers typically wrap it with the campaign's authenticated
+// session). The timeout bounds a single probe request; the timing oracle's own
+// injected delays stay well under it.
+func DefaultClient() *http.Client {
+	return &http.Client{Timeout: 30 * time.Second}
+}
 
 // Options tunes the live oracle set.
 type Options struct {

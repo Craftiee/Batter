@@ -112,6 +112,15 @@ type CampaignConfig struct {
 	// VERIFIED only if it actually fires. Executes LLM-authored code, so it is
 	// opt-in and ignored under DryRun/SafeMode. Needs python3 on PATH.
 	VerifyPoC bool
+
+	// VerifyOracles turns on external verification oracles (--verify): at the
+	// classifier handoff, a high-stakes finding carrying a re-proof recipe is
+	// confirmed against the live target by a non-LLM oracle — an out-of-band
+	// callback, a differential response, or a timing signal — and its verdict
+	// is trusted over any model claim. Sends real (non-weaponized) requests, so
+	// it is opt-in and ignored under DryRun/SafeMode. Uses interactsh-client for
+	// the OOB oracle when present on PATH.
+	VerifyOracles bool
 }
 
 // EventCallback is called for every campaign event (for TUI/streaming).

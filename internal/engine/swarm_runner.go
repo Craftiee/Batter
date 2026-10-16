@@ -28,6 +28,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/quality"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify/oracle"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
 	"github.com/google/uuid"
 )
@@ -558,7 +559,32 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			emit(pipeline.EventMilestone, "classifier", "active corroboration enabled (stronger verifier available)")
 		}
 	}
-	corroborator := verify.New(verify.Policy{MaxVerifications: 20}, verifier)
+	corroborator := verify.New(verify.Policy{MaxVerifications: 20, MaxOracleProbes: 20}, verifier)
+
+	// External verification oracles (--verify): confirm a high-stakes finding
+	// against the LIVE target with a non-LLM signal (OOB callback / differential
+	// / timing) and trust that verdict over any model claim. Sends real
+	// (non-weaponized) requests, so it is opt-in and skipped under dry-run and
+	// safe-mode, mirroring --verify-poc.
+	if cc.VerifyOracles && !cc.DryRun && !cc.SafeMode {
+		var oobSession oracle.OOBSession
+		if sess := tools.NewInteractshSession(); sess.Available() {
+			if err := sess.Start(ctx); err == nil {
+				oobSession = sess
+				defer sess.Close()
+			} else {
+				emit(pipeline.EventMilestone, "classifier",
+					fmt.Sprintf("OOB oracle unavailable: %v (differential + timing still active)", err))
+			}
+		}
+		doer := authSession.Wrap(oracle.DefaultClient())
+		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{})
+		if len(oracles) > 0 {
+			corroborator = corroborator.WithOracles(oracles...)
+			emit(pipeline.EventMilestone, "classifier",
+				fmt.Sprintf("external verification oracles enabled (%d)", len(oracles)))
+		}
+	}
 
 	swarmAgents := []swarm.Agent{
 		agents.NewReconAgent(reconInner, &scope.ScopeDefinition{
