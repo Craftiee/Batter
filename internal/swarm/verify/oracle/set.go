@@ -1,0 +1,55 @@
+package oracle
+
+import (
+	"time"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
+)
+
+// Options tunes the live oracle set.
+type Options struct {
+	OOBWindow  time.Duration // listen window for a callback (default 15s)
+	Timing     TimingConfig  // statistical timing parameters
+	Similarity float64       // differential body-similarity threshold (0..1)
+}
+
+// BuildLive assembles the external oracles wired to a live target. Each oracle
+// is gated on the candidate carrying a matching ProbeSpec, so none fires on a
+// finding that shipped no re-proof recipe — the opt-in contract.
+//
+//   - session == nil → the OOB oracle is skipped (no listener available).
+//   - doer == nil    → the differential and timing oracles are skipped.
+//
+// The returned slice is ready for Corroborator.WithOracles. Ordering puts the
+// cheapest-to-decisive first: OOB (one delivery + listen), differential (two
+// requests), timing (several requests).
+func BuildLive(session OOBSession, doer HTTPDoer, opts Options) []verify.Oracle {
+	var oracles []verify.Oracle
+
+	if session != nil {
+		oob := NewOOB(session, LiveDelivery(doer),
+			WithApplies(RequireSpec(verify.ProbeOOB)))
+		if opts.OOBWindow > 0 {
+			oob = NewOOB(session, LiveDelivery(doer),
+				WithApplies(RequireSpec(verify.ProbeOOB)),
+				WithWindow(opts.OOBWindow))
+		}
+		oracles = append(oracles, oob)
+	}
+
+	if doer != nil {
+		diffOpts := []DiffOption{WithDiffApplies(RequireSpec(verify.ProbeDifferential))}
+		if opts.Similarity > 0 {
+			diffOpts = append(diffOpts, WithSimilarity(opts.Similarity))
+		}
+		oracles = append(oracles, NewDifferential(LiveDiffProbe(doer), diffOpts...))
+
+		timeOpts := []TimingOption{WithTimingApplies(RequireSpec(verify.ProbeTiming))}
+		if opts.Timing != (TimingConfig{}) {
+			timeOpts = append(timeOpts, WithTimingConfig(opts.Timing))
+		}
+		oracles = append(oracles, NewTiming(LiveTimeProbe(doer), timeOpts...))
+	}
+
+	return oracles
+}
