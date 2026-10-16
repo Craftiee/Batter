@@ -103,7 +103,17 @@ func (d *Differential) Probe(ctx context.Context, c verify.Candidate) (verify.Or
 
 	attackOK := attack.Status >= 200 && attack.Status < 300
 	controlDenied := control.Status == 401 || control.Status == 403 || control.Status == 404
-	sim := bodySimilarity(attack.Body, control.Body)
+	// Compare bodies with the injected payloads themselves normalised out: an
+	// endpoint that merely ECHOES the id would otherwise look "divergent" just
+	// because the attack body says "2" and the control says "999999" — a
+	// trivial difference, not evidence of privileged data. Stripping both
+	// payloads keeps only real content divergence.
+	aBody, cBody := attack.Body, control.Body
+	if c.Spec != nil {
+		aBody = normalizePayload(aBody, c.Spec.AttackPayload)
+		cBody = normalizePayload(cBody, c.Spec.ControlPayload)
+	}
+	sim := bodySimilarity(aBody, cBody)
 	equivalent := attack.Status == control.Status && sim >= d.similarity
 
 	// Strongest, most specific signal: a known success indicator that appears
@@ -173,6 +183,16 @@ func bodySimilarity(a, b string) float64 {
 		return 1.0
 	}
 	return float64(inter) / float64(union)
+}
+
+// normalizePayload removes the echoed injected value from a response body so a
+// reflected id doesn't masquerade as content divergence. Empty payload is a
+// no-op.
+func normalizePayload(body, payload string) string {
+	if payload == "" {
+		return body
+	}
+	return strings.ReplaceAll(body, payload, "§ID§")
 }
 
 // candidateIndicator returns the success-indicator substring the finding's spec

@@ -189,3 +189,37 @@ func TestDifferential_IndicatorInBothFallsThrough(t *testing.T) {
 func TestDifferential_ImplementsOracle(t *testing.T) {
 	var _ verify.Oracle = NewDifferential(diffProbe(Response{}, Response{}, nil))
 }
+
+// An endpoint that merely echoes the id must NOT be proven by body divergence:
+// after normalising the payloads out, the two bodies are identical.
+func TestDifferential_EchoedIDIsNotDivergence(t *testing.T) {
+	c := idorCand()
+	c.Spec = &verify.ProbeSpec{Class: verify.ProbeDifferential, AttackPayload: "2", ControlPayload: "999999"}
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: `{"id":"2","note":"your order"}`},
+		Response{Status: 200, Body: `{"id":"999999","note":"your order"}`},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), c)
+	if v == verify.Proven {
+		t.Error("an endpoint that only echoes the id must not be proven as a differential")
+	}
+	if v != verify.Disproven {
+		t.Errorf("verdict = %v, want disproven (bodies equivalent once id normalised)", v)
+	}
+}
+
+// Real privileged-data divergence (beyond the echoed id) still proves.
+func TestDifferential_RealDivergenceStillProves(t *testing.T) {
+	c := idorCand()
+	c.Spec = &verify.ProbeSpec{Class: verify.ProbeDifferential, AttackPayload: "2", ControlPayload: "999999"}
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: `{"id":"2","ssn":"555-12-3456","card":"4111"}`},
+		Response{Status: 200, Body: `{"id":"999999","error":"not found"}`},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), c)
+	if v != verify.Proven {
+		t.Errorf("verdict = %v, want proven (real content divergence beyond the id)", v)
+	}
+}
