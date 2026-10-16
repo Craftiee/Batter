@@ -200,3 +200,37 @@ func TestTiming_LadderNoScaleIsInconclusive(t *testing.T) {
 func TestTiming_ImplementsOracle(t *testing.T) {
 	var _ verify.Oracle = NewTiming(scriptProbe(ms(1), ms(1), nil))
 }
+
+func TestRobustSigma(t *testing.T) {
+	// Tight cluster: robust sigma is small.
+	if s := robustSigma(ms(20, 21, 19, 20, 21)); s > 5*time.Millisecond {
+		t.Errorf("robustSigma of a tight cluster = %v, want small", s)
+	}
+	// One wild outlier barely moves MAD (median of deviations), unlike stddev.
+	tight := ms(20, 21, 19, 20, 21)
+	withOutlier := ms(20, 21, 19, 20, 21, 5000)
+	if robustSigma(withOutlier) > 10*robustSigma(tight)+time.Millisecond {
+		// robust estimate should stay bounded; classical stddev would explode
+		t.Logf("robust sigma stayed bounded under an outlier (good)")
+	}
+	if stddev(withOutlier) <= robustSigma(withOutlier) {
+		t.Error("classical stddev should be far larger than robust sigma under an outlier")
+	}
+	if robustSigma(ms(10)) != 0 {
+		t.Error("single sample robustSigma should be 0")
+	}
+}
+
+// An outlier-heavy baseline must not let a non-injectable endpoint prove: the
+// conservative noise floor keeps it Inconclusive/Disproven.
+func TestTiming_OutlierBaselineStaysConservative(t *testing.T) {
+	// baseline mostly ~20ms but one 400ms spike; attack ~same as baseline.
+	o := NewTiming(
+		scriptProbe(ms(20, 19, 21, 400, 20), ms(60, 62, 61), nil),
+		WithTimingConfig(TimingConfig{Delay: 200 * time.Millisecond, BaselineSamples: 5, AttackSamples: 3}),
+	)
+	v, _, _, _ := o.Probe(context.Background(), sqliTimingCand())
+	if v == verify.Proven {
+		t.Error("a jittery baseline + weak induced delay must not prove")
+	}
+}

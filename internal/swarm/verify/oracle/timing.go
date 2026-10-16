@@ -116,13 +116,16 @@ func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVe
 	}
 
 	baseMed := median(baseline)
-	baseStd := stddev(baseline)
 	atkMed := median(attack)
 	induced := atkMed - baseMed
 
-	// Noise floor: K baseline std-devs. Separation must also be a real fraction
-	// of the injected delay, so a small absolute jitter spike can't trigger it.
-	noiseFloor := time.Duration(t.cfg.SigmaK * float64(baseStd))
+	// Noise floor: K baseline std-devs, but estimated robustly. A single slow
+	// baseline sample inflates the classical std-dev; MAD (median absolute
+	// deviation, scaled to a std-dev by 1.4826 for normal jitter) resists that.
+	// Take the LARGER of the two estimates — the conservative direction, so an
+	// outlier can only make proving HARDER, never easier.
+	baseSigma := maxDur(stddev(baseline), robustSigma(baseline))
+	noiseFloor := time.Duration(t.cfg.SigmaK * float64(baseSigma))
 	strong := maxDur(noiseFloor, time.Duration(t.cfg.MinInducedFrac*float64(t.cfg.Delay)))
 
 	// Consistency: a majority of attack samples must clear baseline + half the
@@ -239,6 +242,26 @@ func stddev(xs []time.Duration) time.Duration {
 		acc += d * d
 	}
 	return time.Duration(math.Sqrt(acc / float64(len(xs)-1)))
+}
+
+// robustSigma estimates the baseline std-dev from the median absolute deviation
+// (MAD), scaled by the 1.4826 constant that makes MAD a consistent estimator of
+// σ for normally-distributed jitter. Unlike the classical std-dev it is barely
+// moved by a single outlier sample.
+func robustSigma(xs []time.Duration) time.Duration {
+	if len(xs) < 2 {
+		return 0
+	}
+	med := median(xs)
+	dev := make([]time.Duration, len(xs))
+	for i, x := range xs {
+		d := x - med
+		if d < 0 {
+			d = -d
+		}
+		dev[i] = d
+	}
+	return time.Duration(1.4826 * float64(median(dev)))
 }
 
 func maxDur(a, b time.Duration) time.Duration {
