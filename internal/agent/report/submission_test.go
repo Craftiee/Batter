@@ -92,3 +92,28 @@ func TestBuildSubmissionView_FillsFallbacks(t *testing.T) {
 		t.Fatalf("rendering sparse finding should succeed: %v", err)
 	}
 }
+
+func TestBuildSubmissionView_LeadsWithVerification(t *testing.T) {
+	rf := pipeline.ReportFinding{
+		Title: "IDOR", Severity: pipeline.SeverityHigh, Description: "Access another user's record.",
+		Verified: true, VerifiedBy: "differential-response: attack 200 vs control 403",
+	}
+	v := BuildSubmissionView(rf, nil, nil)
+	if !strings.HasPrefix(v.Summary, "**✅ This finding was externally verified") {
+		t.Errorf("submission summary should lead with the verification proof:\n%s", v.Summary)
+	}
+	if !strings.Contains(v.Summary, "attack 200 vs control 403") {
+		t.Error("summary should carry the receipt")
+	}
+	if !strings.Contains(v.Summary, "Access another user's record.") {
+		t.Error("original description should be preserved")
+	}
+}
+
+func TestBuildSubmissionView_UnverifiedNoProofLine(t *testing.T) {
+	rf := pipeline.ReportFinding{Title: "X", Severity: pipeline.SeverityLow, Description: "desc"}
+	v := BuildSubmissionView(rf, nil, nil)
+	if strings.Contains(v.Summary, "externally verified") {
+		t.Error("unverified finding must not claim verification")
+	}
+}

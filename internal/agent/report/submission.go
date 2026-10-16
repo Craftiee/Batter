@@ -47,6 +47,15 @@ func BuildSubmissionView(f pipeline.ReportFinding, cf *pipeline.ClassifiedFindin
 		CorroboratingTools: corroborating,
 	}
 	v.Summary = fallbackStr(f.Description, "Automated scanner detected a vulnerability on "+v.Target+".")
+	// A finding an external oracle proved leads the submission with its proof —
+	// a bounty triager values a confirmed exploit over a scanner's assertion.
+	if f.Verified {
+		proof := "externally verified against the live target"
+		if f.VerifiedBy != "" {
+			proof += " (" + f.VerifiedBy + ")"
+		}
+		v.Summary = "**✅ This finding was " + proof + ".**\n\n" + v.Summary
+	}
 	v.Impact = fallbackStr(inferImpact(f.Severity), "See severity rating.")
 	v.Remediation = fallbackStr(f.Remediation, "Apply vendor patch / disable affected feature / sanitize input per vendor guidance.")
 	if cf != nil {
