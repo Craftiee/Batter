@@ -141,6 +141,62 @@ func TestTimingStats(t *testing.T) {
 	}
 }
 
+// Ladder mode: induced delay that scales with the injected delay = Proven.
+func TestTiming_LadderScalesIsProven(t *testing.T) {
+	// baseline ~20ms; @200ms → ~220ms (+200); @400ms → ~420ms (+400). Scales.
+	probe := func(baseline, atk1, atk2 []time.Duration) TimeProbe {
+		bi, a1, a2 := 0, 0, 0
+		return func(_ context.Context, _ verify.Candidate, delay time.Duration) (time.Duration, error) {
+			switch {
+			case delay == 0:
+				d := baseline[bi%len(baseline)]
+				bi++
+				return d, nil
+			case delay == 200*time.Millisecond:
+				d := atk1[a1%len(atk1)]
+				a1++
+				return d, nil
+			default: // 400ms
+				d := atk2[a2%len(atk2)]
+				a2++
+				return d, nil
+			}
+		}
+	}
+	cfg := TimingConfig{Delay: 200 * time.Millisecond, BaselineSamples: 5, AttackSamples: 3, Ladder: true}
+	o := NewTiming(probe(ms(18, 20, 22, 19, 21), ms(221, 219, 223), ms(421, 419, 423)), WithTimingConfig(cfg))
+
+	v, conf, _, err := o.Probe(context.Background(), sqliTimingCand())
+	if err != nil || v != verify.Proven {
+		t.Fatalf("verdict=%v err=%v, want proven (scales)", v, err)
+	}
+	if conf < 0.95 {
+		t.Errorf("ladder-proven conf = %.2f, want high", conf)
+	}
+}
+
+// Ladder mode: strong at one delay but no scaling (a merely-slow endpoint) =
+// Inconclusive, not a false Proven.
+func TestTiming_LadderNoScaleIsInconclusive(t *testing.T) {
+	probe := func(_ context.Context, _ verify.Candidate, delay time.Duration) (time.Duration, error) {
+		switch delay {
+		case 0:
+			return 20 * time.Millisecond, nil
+		case 200 * time.Millisecond:
+			return 230 * time.Millisecond, nil // +210, strong at D
+		default:
+			return 235 * time.Millisecond, nil // @400ms still ~+215: did NOT scale
+		}
+	}
+	cfg := TimingConfig{Delay: 200 * time.Millisecond, BaselineSamples: 5, AttackSamples: 3, Ladder: true}
+	o := NewTiming(probe, WithTimingConfig(cfg))
+
+	v, _, _, _ := o.Probe(context.Background(), sqliTimingCand())
+	if v != verify.Inconclusive {
+		t.Fatalf("verdict = %v, want inconclusive (no scaling)", v)
+	}
+}
+
 func TestTiming_ImplementsOracle(t *testing.T) {
 	var _ verify.Oracle = NewTiming(scriptProbe(ms(1), ms(1), nil))
 }

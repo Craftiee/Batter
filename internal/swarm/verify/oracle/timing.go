@@ -27,6 +27,7 @@ type TimingConfig struct {
 	AttackSamples   int           // delayed requests (default 3)
 	SigmaK          float64       // induced delay must clear K baseline std-devs (default 3)
 	MinInducedFrac  float64       // and at least this fraction of Delay (default 0.6)
+	Ladder          bool          // also probe at 2×Delay and require the induced delay to SCALE (linearity) before proving — the gold standard against a coincidental slow response
 }
 
 func (c TimingConfig) withDefaults() TimingConfig {
@@ -137,6 +138,12 @@ func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVe
 
 	switch {
 	case induced >= strong && consistent:
+		// Single-delay evidence is strong. In ladder mode, demand that the
+		// induced delay SCALES with the injected delay before proving — a
+		// coincidental slow endpoint won't track a second, larger delay.
+		if t.cfg.Ladder {
+			return t.ladder(ctx, c, baseMed, induced)
+		}
 		return verify.Proven, 0.9,
 			fmt.Sprintf("baseline median %s, attack median %s → induced +%s on a %s payload (≥%s, %d/%d samples over threshold)",
 				rt(baseMed), rt(atkMed), rt(induced), rt(t.cfg.Delay), rt(strong), over, len(attack)), nil
@@ -147,6 +154,28 @@ func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVe
 	default:
 		return verify.Inconclusive, 0, "", nil
 	}
+}
+
+// ladder confirms time-based injection by a second probe at twice the delay:
+// the induced latency must grow by at least MinInducedFrac·Delay more, i.e. it
+// tracks the injected delay. A response that is merely slow (not injectable)
+// does not scale, so this is the gold-standard guard against a false positive.
+func (t *Timing) ladder(ctx context.Context, c verify.Candidate, baseMed, induced1 time.Duration) (verify.OracleVerdict, float64, string, error) {
+	d2 := t.cfg.Delay * 2
+	attack2, err := t.sample(ctx, c, d2, t.cfg.AttackSamples)
+	if err != nil {
+		return verify.Inconclusive, 0, "", err
+	}
+	induced2 := median(attack2) - baseMed
+	step := time.Duration(t.cfg.MinInducedFrac * float64(t.cfg.Delay))
+	if induced2 >= induced1+step {
+		return verify.Proven, 0.97,
+			fmt.Sprintf("induced delay scales with payload: +%s at %s, +%s at %s (Δ≥%s) — confirmed time-based",
+				rt(induced1), rt(t.cfg.Delay), rt(induced2), rt(d2), rt(step)), nil
+	}
+	// Strong at one delay but no scaling: ambiguous, not proof.
+	return verify.Inconclusive, 0,
+		fmt.Sprintf("induced +%s at %s did not scale to %s at %s — not confirmed", rt(induced1), rt(t.cfg.Delay), rt(induced2), rt(d2)), nil
 }
 
 // sample runs n probes at the given injected delay and returns the latencies.
