@@ -105,6 +105,10 @@ type Policy struct {
 	// can never erode the cost savings. 0 disables paid escalation entirely
 	// (free corroboration + passive gate only).
 	MaxVerifications int
+	// MaxOracleProbes caps active oracle probes per campaign. Oracles probe over
+	// the network (a listen window, a baseline+attack request pair), so they are
+	// bounded like paid verifications are. 0 disables oracle probing entirely.
+	MaxOracleProbes int
 }
 
 // DefaultHighStakes treats critical/high-severity judgments as worth verifying
@@ -120,8 +124,10 @@ func DefaultHighStakes(c Candidate) bool {
 type Corroborator struct {
 	policy   Policy
 	verifier Verifier // may be nil (no paid escalation)
+	oracles  []Oracle // external ground-truth probes, tried before the verifier
 	mu       sync.Mutex
-	used     int
+	used     int // paid model verifications spent
+	probed   int // active oracle probes spent
 }
 
 // New builds a Corroborator. verifier may be nil to run free-corroboration-only.
@@ -135,11 +141,27 @@ func New(policy Policy, verifier Verifier) *Corroborator {
 	return &Corroborator{policy: policy, verifier: verifier}
 }
 
+// WithOracles registers external ground-truth oracles, consulted for a
+// high-stakes uncorroborated candidate BEFORE the paid model verifier — a
+// decisive oracle verdict is trusted over any model claim. Chainable off New;
+// returns the same Corroborator. Safe to call once at construction.
+func (c *Corroborator) WithOracles(oracles ...Oracle) *Corroborator {
+	c.oracles = append(c.oracles, oracles...)
+	return c
+}
+
 // Verifications returns how many paid verification calls have been spent.
 func (c *Corroborator) Verifications() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.used
+}
+
+// OracleProbes returns how many active oracle probes have been spent.
+func (c *Corroborator) OracleProbes() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.probed
 }
 
 // spend reserves one verification against the cap, reporting whether budget
@@ -152,6 +174,42 @@ func (c *Corroborator) spend() bool {
 	}
 	c.used++
 	return true
+}
+
+// spendProbe reserves one oracle probe against its cap. Separate budget from
+// paid verifications so external ground truth and model re-judgment are capped
+// independently. Safe for concurrent callers.
+func (c *Corroborator) spendProbe() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.probed >= c.policy.MaxOracleProbes {
+		return false
+	}
+	c.probed++
+	return true
+}
+
+// probeOracles consults each applicable oracle, in order, for a hard external
+// verdict — and stops at the first decisive one (Proven or Disproven). Each
+// probe costs one unit against MaxOracleProbes; when the cap is exhausted it
+// stops trying. A probe error is treated as Inconclusive (an infrastructure
+// failure must not confirm or condemn a finding). ok is false when no oracle
+// was decisive, so the caller falls through to the model verifier.
+func (c *Corroborator) probeOracles(ctx context.Context, cand Candidate) (v OracleVerdict, conf float64, proof string, ok bool) {
+	for _, o := range c.oracles {
+		if !o.Applies(cand) {
+			continue
+		}
+		if !c.spendProbe() {
+			break // out of probe budget — fall through to the verifier
+		}
+		verdict, confidence, receipt, err := o.Probe(ctx, cand)
+		if err != nil || !verdict.Decisive() {
+			continue
+		}
+		return verdict, confidence, o.Name() + ": " + receipt, true
+	}
+	return Inconclusive, 0, "", false
 }
 
 // Decide corroborates one candidate against the campaign's evidence and returns
@@ -176,8 +234,21 @@ func (c *Corroborator) Decide(ctx context.Context, cand Candidate, ev Evidence) 
 		return Pass, cand.Pheromone
 	}
 
-	// 4. High-stakes + uncorroborated + cheap: one paid verification, if the
-	//    per-campaign cap allows. Otherwise fall back to the passive gate.
+	// 4. High-stakes + uncorroborated: prefer EXTERNAL ground truth over a paid
+	//    model re-judgment. An oracle (OOB callback, differential, timing)
+	//    derives a verdict from a signal outside any model, so a decisive oracle
+	//    is trusted over the LLM verifier — the line between guessing and proof.
+	if v, conf, _, ok := c.probeOracles(ctx, cand); ok {
+		switch v {
+		case Proven:
+			return Promote, promote(cand.Pheromone, max(conf, provenFloor))
+		case Disproven:
+			return Reject, 0
+		}
+	}
+
+	// 5. No decisive oracle: one paid model verification, if the per-campaign
+	//    cap allows. Otherwise fall back to the passive gate.
 	if c.verifier == nil || !c.spend() {
 		return Pass, cand.Pheromone
 	}
