@@ -148,6 +148,10 @@ pentestswarm scan --lab --lab-target crapi --provider ollama --swarm --tui
 # a real target, cloud model for max quality
 export PENTESTSWARM_ORCHESTRATOR_API_KEY=your-key-here
 pentestswarm scan <authorized-target> --scope <target> --swarm --follow
+
+# prove findings, don't just report them: confirm each high-stakes finding
+# against the live target with a non-LLM oracle (OOB / differential / timing)
+pentestswarm scan <authorized-target> --scope <target> --swarm --verify
 ```
 
 New here? `pentestswarm demo` plays the whole campaign offline — that's the GIF above. Running inside GitHub Actions? See [`deploy/github-action/example-workflow.yml`](deploy/github-action/example-workflow.yml).
