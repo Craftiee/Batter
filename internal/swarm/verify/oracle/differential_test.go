@@ -140,6 +140,52 @@ func TestBodySimilarity(t *testing.T) {
 	}
 }
 
+func idorCandWithIndicator(ind string) verify.Candidate {
+	c := idorCand()
+	c.Spec = &verify.ProbeSpec{Class: verify.ProbeDifferential, Indicator: ind}
+	return c
+}
+
+// Indicator present in attack but not control = strongest Proven signal.
+func TestDifferential_IndicatorPresentOnlyInAttackIsProven(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: `{"ssn":"555-12-3456"}`},
+		Response{Status: 200, Body: `{"ssn":"000-00-0000"}`},
+		nil,
+	))
+	v, conf, _, _ := d.Probe(context.Background(), idorCandWithIndicator("555-12-3456"))
+	if v != verify.Proven || conf < 0.95 {
+		t.Fatalf("verdict=%v conf=%.2f, want strong proven via indicator", v, conf)
+	}
+}
+
+// Indicator absent from both = the named marker never fired = Disproven.
+func TestDifferential_IndicatorAbsentFromBothIsDisproven(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: "nothing useful"},
+		Response{Status: 403, Body: "forbidden"},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCandWithIndicator("SECRET-TOKEN"))
+	if v != verify.Disproven {
+		t.Fatalf("verdict = %v, want disproven (indicator never appeared)", v)
+	}
+}
+
+// Indicator in both responses falls through to the status/body heuristics (not
+// a discriminator), so a boundary-cross still proves.
+func TestDifferential_IndicatorInBothFallsThrough(t *testing.T) {
+	d := NewDifferential(diffProbe(
+		Response{Status: 200, Body: "shared banner X"},
+		Response{Status: 403, Body: "shared banner X"},
+		nil,
+	))
+	v, _, _, _ := d.Probe(context.Background(), idorCandWithIndicator("shared banner"))
+	if v != verify.Proven { // boundary crossed (200 vs 403)
+		t.Fatalf("verdict = %v, want proven via boundary heuristic", v)
+	}
+}
+
 func TestDifferential_ImplementsOracle(t *testing.T) {
 	var _ verify.Oracle = NewDifferential(diffProbe(Response{}, Response{}, nil))
 }

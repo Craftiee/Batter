@@ -106,6 +106,23 @@ func (d *Differential) Probe(ctx context.Context, c verify.Candidate) (verify.Or
 	sim := bodySimilarity(attack.Body, control.Body)
 	equivalent := attack.Status == control.Status && sim >= d.similarity
 
+	// Strongest, most specific signal: a known success indicator that appears
+	// in the attack response but NOT the control. This is the discriminator the
+	// finding's author named, so it outranks the generic status/body heuristics.
+	if ind := candidateIndicator(c); ind != "" {
+		inAttack := strings.Contains(attack.Body, ind)
+		inControl := strings.Contains(control.Body, ind)
+		switch {
+		case inAttack && !inControl:
+			return verify.Proven, 0.98,
+				fmt.Sprintf("indicator %q present in attack (%d), absent in control (%d)", ind, attack.Status, control.Status), nil
+		case !inAttack && !inControl:
+			// The named success marker never appeared — the exploit didn't land.
+			return verify.Disproven, 0.9,
+				fmt.Sprintf("indicator %q absent from both attack (%d) and control (%d)", ind, attack.Status, control.Status), nil
+		}
+	}
+
 	switch {
 	case attackOK && controlDenied:
 		return verify.Proven, 0.97,
@@ -156,6 +173,15 @@ func bodySimilarity(a, b string) float64 {
 		return 1.0
 	}
 	return float64(inter) / float64(union)
+}
+
+// candidateIndicator returns the success-indicator substring the finding's spec
+// named, if any — the discriminator that most specifically confirms the class.
+func candidateIndicator(c verify.Candidate) string {
+	if c.Spec != nil {
+		return c.Spec.Indicator
+	}
+	return ""
 }
 
 // defaultDiffApplies matches authorization and injection classes by type or by
