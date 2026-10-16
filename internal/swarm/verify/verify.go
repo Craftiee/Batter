@@ -71,6 +71,12 @@ type Candidate struct {
 	Detail    string  // the finding summary, so a verifier has something to judge
 	Model     string  // the model that produced the judgment (→ reliability tier)
 	Pheromone float64 // its current weight
+
+	// Spec is an optional recipe for re-proving the finding against the live
+	// target (the parameterised attack/control context a single request can't
+	// carry). When present, the live oracles use it; when nil, the finding is
+	// not oracle-probed and falls through to the model verifier.
+	Spec *ProbeSpec
 }
 
 // Verifier re-derives a judgment with a stronger model. It is kept behind an
