@@ -587,7 +587,11 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 			return scope.Validate(host, *scopeDef)
 		}
-		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{Guard: guard})
+		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{
+			Guard:        guard,
+			OOBWindow:    20 * time.Second, // long enough for a slow callback, short enough not to stall
+			ProbeTimeout: 60 * time.Second, // hard per-probe ceiling so one target can't hang the run
+		})
 		if len(oracles) > 0 {
 			corroborator = corroborator.WithOracles(oracles...)
 			emit(pipeline.EventMilestone, "classifier",
