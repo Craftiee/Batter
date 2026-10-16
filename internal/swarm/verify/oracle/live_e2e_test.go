@@ -4,7 +4,10 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
@@ -92,5 +95,79 @@ func TestEndToEnd_NoSpecNoLiveProbe(t *testing.T) {
 	}
 	if corr.OracleProbes() != 0 {
 		t.Errorf("no probe should be spent without a recipe, got %d", corr.OracleProbes())
+	}
+}
+
+// OOB end-to-end: a candidate with an OOB spec, a (fake) session that observes
+// a callback, and a live delivery endpoint → Proven through the Corroborator.
+func TestEndToEnd_LiveOOBProvesViaCorroborator(t *testing.T) {
+	var delivered bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		delivered = true
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	sess := &fakeSession{url: "http://abc.oast.fun", token: "abc", hit: true, proof: "dns from 203.0.113.9"}
+	oracles := BuildLive(sess, srv.Client(), Options{OOBWindow: time.Second})
+	corr := verify.New(verify.Policy{MaxOracleProbes: 5}, nil).WithOracles(oracles...)
+
+	spec, err := verify.NewOOBSpec(
+		"GET /fetch?url="+verify.DefaultMarker+" HTTP/1.1\r\nHost: placeholder\r\n\r\n",
+		"", "http://"+verify.OOBMarker+"/x",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cand := verify.Candidate{
+		Target: srv.URL, Type: blackboard.TypeCVEMatch, Severity: pipeline.SeverityCritical,
+		Detail: "possible SSRF", Model: economyModel, Pheromone: 0.4, Spec: spec,
+	}
+	dec, _, proof := corr.DecideWithProof(context.Background(), cand, nil)
+	if dec != verify.Promote || proof.Oracle != "oob-callback" || !proof.Proven() {
+		t.Fatalf("decision=%v proof=%+v, want promote via oob-callback", dec, proof)
+	}
+	if !delivered {
+		t.Error("the OOB payload should have been delivered to the target")
+	}
+}
+
+// Timing end-to-end: a candidate with a timing spec against a server that sleeps
+// for the injected delay → Proven through the Corroborator.
+func TestEndToEnd_LiveTimingProvesViaCorroborator(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("q")
+		if i := strings.Index(q, "SLEEP("); i >= 0 {
+			rest := q[i+len("SLEEP("):]
+			if j := strings.Index(rest, ")"); j >= 0 {
+				if f, err := strconv.ParseFloat(rest[:j], 64); err == nil {
+					time.Sleep(time.Duration(f * float64(time.Second)))
+				}
+			}
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	// Small injected delay keeps the test quick but well above local jitter.
+	oracles := BuildLive(nil, srv.Client(), Options{
+		Timing: TimingConfig{Delay: 300 * time.Millisecond, BaselineSamples: 4, AttackSamples: 3},
+	})
+	corr := verify.New(verify.Policy{MaxOracleProbes: 5}, nil).WithOracles(oracles...)
+
+	spec, err := verify.NewTimingSpec(
+		"GET /?q="+verify.DefaultMarker+" HTTP/1.1\r\nHost: placeholder\r\n\r\n",
+		"", "SLEEP("+verify.DelayMarker+")",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cand := verify.Candidate{
+		Target: srv.URL, Type: blackboard.TypePotentialSQLI, Severity: pipeline.SeverityCritical,
+		Detail: "time-based blind sqli", Model: economyModel, Pheromone: 0.4, Spec: spec,
+	}
+	dec, _, proof := corr.DecideWithProof(context.Background(), cand, nil)
+	if dec != verify.Promote || proof.Oracle != "timing" || !proof.Proven() {
+		t.Fatalf("decision=%v proof=%+v, want promote via timing", dec, proof)
 	}
 }
