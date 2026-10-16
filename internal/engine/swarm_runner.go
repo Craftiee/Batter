@@ -667,6 +667,16 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 
 	elapsed := time.Since(start).Round(time.Second)
 
+	// External-verification summary: how many findings ground truth proved or
+	// refuted this campaign (only meaningful under --verify).
+	if cc.VerifyOracles {
+		if probes := corroborator.OracleProbes(); probes > 0 {
+			proven, disproven := corroborator.OracleOutcomes()
+			emit(pipeline.EventMilestone, "verify",
+				fmt.Sprintf("external oracles: %d probe(s) → %d proven, %d disproven", probes, proven, disproven))
+		}
+	}
+
 	// Final cost summary. The ROI verdict (bounty value vs. spend) lands
 	// at the bottom of the rendered report itself — see report.WithROI.
 	u, spent := meter.Snapshot()

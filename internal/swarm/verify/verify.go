@@ -131,9 +131,11 @@ type Corroborator struct {
 	policy   Policy
 	verifier Verifier // may be nil (no paid escalation)
 	oracles  []Oracle // external ground-truth probes, tried before the verifier
-	mu       sync.Mutex
-	used     int // paid model verifications spent
-	probed   int // active oracle probes spent
+	mu        sync.Mutex
+	used      int // paid model verifications spent
+	probed    int // active oracle probes spent
+	proven    int // candidates an oracle proved
+	disproven int // candidates an oracle refuted
 }
 
 // New builds a Corroborator. verifier may be nil to run free-corroboration-only.
@@ -168,6 +170,26 @@ func (c *Corroborator) OracleProbes() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.probed
+}
+
+// OracleOutcomes returns how many candidates oracles proved and refuted over
+// the campaign — the external-ground-truth tally, independent of model claims.
+func (c *Corroborator) OracleOutcomes() (proven, disproven int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.proven, c.disproven
+}
+
+// record tallies a decisive oracle verdict.
+func (c *Corroborator) record(v OracleVerdict) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	switch v {
+	case Proven:
+		c.proven++
+	case Disproven:
+		c.disproven++
+	}
 }
 
 // spend reserves one verification against the cap, reporting whether budget
@@ -272,6 +294,7 @@ func (c *Corroborator) DecideWithProof(ctx context.Context, cand Candidate, ev E
 	//    is trusted over the LLM verifier — the line between guessing and proof.
 	if v, conf, receipt, name, ok := c.probeOracles(ctx, cand); ok {
 		proof := Proof{Oracle: name, Verdict: v, Confidence: conf, Receipt: receipt}
+		c.record(v)
 		switch v {
 		case Proven:
 			return Promote, promote(cand.Pheromone, max(conf, provenFloor)), proof

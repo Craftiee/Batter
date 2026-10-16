@@ -211,3 +211,22 @@ func TestOracleVerdict_String(t *testing.T) {
 		}
 	}
 }
+
+// Outcomes are tallied over multiple decisions.
+func TestCorroborator_OracleOutcomes(t *testing.T) {
+	provenO := &fakeOracle{name: "a", applies: true, verdict: Proven, conf: 1}
+	c := New(Policy{MaxOracleProbes: 10}, nil).WithOracles(provenO)
+	ctx := context.Background()
+	c.DecideWithProof(ctx, cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	c.DecideWithProof(ctx, cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	if p, d := c.OracleOutcomes(); p != 2 || d != 0 {
+		t.Errorf("outcomes = %d proven / %d disproven, want 2/0", p, d)
+	}
+
+	disO := &fakeOracle{name: "b", applies: true, verdict: Disproven}
+	c2 := New(Policy{MaxOracleProbes: 10}, nil).WithOracles(disO)
+	c2.DecideWithProof(ctx, cand(pipeline.SeverityCritical, cheap), fakeEvidence{})
+	if p, d := c2.OracleOutcomes(); p != 0 || d != 1 {
+		t.Errorf("outcomes = %d/%d, want 0/1", p, d)
+	}
+}
