@@ -50,6 +50,44 @@ func TestProbeSpec_Inject(t *testing.T) {
 	}
 }
 
+func TestNewSpecConstructors(t *testing.T) {
+	base := "GET /api?id=" + DefaultMarker + " HTTP/1.1\r\nHost: t\r\n\r\n"
+
+	if _, err := NewDifferentialSpec(base, "", "2", "999", "victim"); err != nil {
+		t.Errorf("valid differential spec rejected: %v", err)
+	}
+	if _, err := NewTimingSpec(base, "", "' AND SLEEP("+DelayMarker+")-- -"); err != nil {
+		t.Errorf("valid timing spec rejected: %v", err)
+	}
+	if _, err := NewOOBSpec(base, "", "http://"+OOBMarker+"/"); err != nil {
+		t.Errorf("valid oob spec rejected: %v", err)
+	}
+
+	// Invalid: base without the marker.
+	if _, err := NewDifferentialSpec("GET / HTTP/1.1\r\n\r\n", "", "2", "999", ""); err == nil {
+		t.Error("spec with no marker in base should be rejected")
+	}
+	// Invalid: timing template missing the delay marker.
+	if _, err := NewTimingSpec(base, "", "SLEEP(5)"); err == nil {
+		t.Error("timing template without §DELAY§ should be rejected")
+	}
+	// Invalid: oob template missing the OOB marker.
+	if _, err := NewOOBSpec(base, "", "http://static/"); err == nil {
+		t.Error("oob template without §OOB§ should be rejected")
+	}
+}
+
+func TestNewSpec_CustomMarker(t *testing.T) {
+	base := "GET /api?id=INJECT HTTP/1.1\r\nHost: t\r\n\r\n"
+	s, err := NewDifferentialSpec(base, "INJECT", "2", "999", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.MarkerToken() != "INJECT" || !strings.Contains(s.Inject("X"), "id=X") {
+		t.Errorf("custom marker not honoured: %q", s.Inject("X"))
+	}
+}
+
 func TestCandidate_CanProbe(t *testing.T) {
 	base := "GET /api?id=" + DefaultMarker + " HTTP/1.1\r\nHost: t\r\n\r\n"
 	spec := &ProbeSpec{Class: ProbeDifferential, BaseRequest: base, AttackPayload: "2", ControlPayload: "999999"}

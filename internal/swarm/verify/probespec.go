@@ -1,6 +1,9 @@
 package verify
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // ProbeClass names the kind of external probe a finding supports.
 type ProbeClass string
@@ -92,4 +95,40 @@ func (s *ProbeSpec) Inject(payload string) string {
 // CanProbe reports whether the candidate carries a valid spec for class.
 func (c Candidate) CanProbe(class ProbeClass) bool {
 	return c.Spec != nil && c.Spec.Class == class && c.Spec.Valid()
+}
+
+// NewOOBSpec builds an out-of-band probe recipe. baseRequest must contain
+// marker (the injection point); oobTemplate is the payload placed there and
+// must contain OOBMarker where the reserved callback URL is injected. An empty
+// marker defaults to DefaultMarker. Returns an error if the result is invalid,
+// so a producer can't attach a spec that would silently never fire.
+func NewOOBSpec(baseRequest, marker, oobTemplate string) (*ProbeSpec, error) {
+	s := &ProbeSpec{Class: ProbeOOB, BaseRequest: baseRequest, Marker: marker, OOBTemplate: oobTemplate}
+	return validated(s)
+}
+
+// NewDifferentialSpec builds a differential probe recipe: the attack and
+// negative-control payloads substituted at the marker, plus an optional success
+// indicator substring.
+func NewDifferentialSpec(baseRequest, marker, attackPayload, controlPayload, indicator string) (*ProbeSpec, error) {
+	s := &ProbeSpec{
+		Class: ProbeDifferential, BaseRequest: baseRequest, Marker: marker,
+		AttackPayload: attackPayload, ControlPayload: controlPayload, Indicator: indicator,
+	}
+	return validated(s)
+}
+
+// NewTimingSpec builds a timing probe recipe: delayTemplate is the payload
+// placed at the marker and must contain DelayMarker where the delay (seconds)
+// is injected (e.g. "' AND SLEEP(§DELAY§)-- -").
+func NewTimingSpec(baseRequest, marker, delayTemplate string) (*ProbeSpec, error) {
+	s := &ProbeSpec{Class: ProbeTiming, BaseRequest: baseRequest, Marker: marker, DelayTemplate: delayTemplate}
+	return validated(s)
+}
+
+func validated(s *ProbeSpec) (*ProbeSpec, error) {
+	if !s.Valid() {
+		return nil, fmt.Errorf("invalid %s ProbeSpec: base request must contain the %q marker and the class fields must be set", s.Class, s.MarkerToken())
+	}
+	return s, nil
 }
