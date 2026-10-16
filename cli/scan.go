@@ -76,6 +76,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 	estimate, _ := cmd.Flags().GetBool("estimate")
 	safeMode, _ := cmd.Flags().GetBool("safe-mode")
 	verifyPoC, _ := cmd.Flags().GetBool("verify-poc")
+	verifyOracles, _ := cmd.Flags().GetBool("verify")
 	useBrowser, _ := cmd.Flags().GetBool("browser")
 	authRawHeaders, _ := cmd.Flags().GetStringArray("header")
 	authCookie, _ := cmd.Flags().GetString("cookie")
@@ -327,6 +328,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		NucleiSeverity:   splitCSV(nucleiSeverityStr),
 		ActiveScan:       activeScan,
 		VerifyPoC:        verifyPoC,
+		VerifyOracles:    verifyOracles,
 		Browser:          useBrowser,
 		AuthHeaders:      authHeaders,
 		MaxCostUSD:       maxCostUSD,
@@ -774,6 +776,7 @@ func init() {
 	scanCmd.Flags().Bool("active-scan", true, "for web targets, run the active attack tools (dalfox/sqlmap/nikto/ffuf) that probe for exploitable XSS/SQLi; set false for passive-only recon")
 	scanCmd.Flags().Bool("browser", false, "headless-browser recon: render JS frontends in a real browser and harvest the back-end API calls they make (reaches SPAs / past JS challenges; needs Chrome/Brave/Chromium)")
 	scanCmd.Flags().Bool("verify-poc", false, "self-verify findings: run each generated proof-of-concept against the target and mark it VERIFIED only if it fires (executes generated code; needs python3; ignored under --dry-run/--safe-mode)")
+	scanCmd.Flags().Bool("verify", false, "external verification oracles: confirm high-stakes findings against the live target with a non-LLM signal — out-of-band callback (needs interactsh-client), differential response, or timing — and trust that verdict over the model (ignored under --dry-run/--safe-mode)")
 	scanCmd.Flags().StringArray("header", nil, "authenticated-session header to send on every request, 'Name: Value' (repeatable) — reaches auth-gated bugs (IDOR/BFLA/ATO)")
 	scanCmd.Flags().String("cookie", "", "Cookie header value for an authenticated session (e.g. 'session=abc; other=xyz')")
 	scanCmd.Flags().String("auth", "", "bearer token for the Authorization header (a leading 'Bearer ' is added if absent)")
