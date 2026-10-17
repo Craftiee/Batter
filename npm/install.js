@@ -26,8 +26,13 @@ if (!goos || !goarch) {
   process.exit(0); // don't hard-fail the whole npm install
 }
 
+// GoReleaser publishes the `binary` archive format under the name template
+// `pentestswarm-{{ .Os }}-{{ .Arch }}` and appends the platform's binary
+// extension, so Windows assets are `pentestswarm-windows-amd64.exe` while
+// linux/darwin ones have no suffix. The URL must carry the same extension or
+// the Windows download 404s and the CLI never gets installed.
 const ext = goos === "windows" ? ".exe" : "";
-const asset = `pentestswarm-${goos}-${goarch}`;
+const asset = `pentestswarm-${goos}-${goarch}${ext}`;
 const url = `https://github.com/${REPO}/releases/download/${version}/${asset}`;
 const binDir = path.join(__dirname, "bin");
 const dest = path.join(binDir, "pentestswarm" + ext);
