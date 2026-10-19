@@ -67,20 +67,40 @@ today, with VAmPI, DVGA, WebGoat and more on deck. We run the swarm against each
 to find where it falls short and harden it, and you get safe, legal targets to
 try it on yourself.
 
-## 5. Live Mission Control — real-time visibility  ·  *next*
+## 5. Verified Exploitation — proof, not probability  ·  *next*
+
+Every finding earned, not asserted. The swarm doesn't stop at "likely
+vulnerable" — it drives a closed loop until an **external oracle confirms
+impact**: an out-of-band callback fires, a differential response diverges, or a
+timing signal lands, and the actual request/response is attached as the receipt.
+The confidence comes from a signal *outside* the model, never the model grading
+its own work — the exact line between a scanner that guesses and an operator that
+proves. Confirmed paths harden the attack graph; unproven ones are downgraded or
+dropped, so the swarm re-plans over what's real.
+
+## 6. Grey-Box & Source-Aware Testing — read the code, prove the path  ·  *planned*
+
+When you can share source — internal engagements, white-box bug bounty, CTF — the
+swarm reasons from route to sink: it forms a hypothesis about a reachable
+vulnerability, crafts the input that should trigger it, and proves it live against
+the running target. Reading the code turns guesswork into a directed search and is
+a step-change in hit-rate over black-box alone. Source stays local; nothing is
+sent to a hosted model unless you opt in.
+
+## 7. Live Mission Control — real-time visibility  ·  *next*
 
 Watch the swarm work: agents activating, the pheromone graph shifting, findings
 streaming in, attack chains drawn as they form — plus polished, shareable
 reports. Understand *why* the swarm did what it did, not just what it found.
 
-## 6. Benchmark-Proven — transparent, public scores  ·  *planned*
+## 8. Benchmark-Proven — transparent, public scores  ·  *planned*
 
 Published results on the recognised agentic-security benchmarks (Cybench,
 AutoPenBench, CVE-Bench, and the XBOW validation set) with a fully transparent
 methodology — the mode, the budget, the failures. Credibility through numbers,
 not adjectives.
 
-## 7. Tool & Platform Ecosystem — plug into your stack  ·  *in progress*
+## 9. Tool & Platform Ecosystem — plug into your stack  ·  *in progress*
 
 Deeper reach through the tools teams already use — Burp Suite, ZAP, Metasploit,
 sqlmap and more via a clean adapter and MCP layer — plus first-class CI/CD
@@ -90,13 +110,13 @@ adapters are a great first contribution** — the toolbox already spans recon,
 content discovery, WAF fingerprinting, injection, and cloud, several of them
 community-contributed.
 
-## 8. Continuous Attack-Surface Monitoring — always-on  ·  *planned*
+## 10. Continuous Attack-Surface Monitoring — always-on  ·  *planned*
 
 Point the swarm at a scope once and let it watch: scheduled re-scans, diffing
 run-over-run, and alerts when the attack surface changes or a new exposure
 appears. From one-shot engagement to continuous coverage.
 
-## 9. Cross-Engagement Kill-Chains — attack paths across the whole target  ·  *planned*
+## 11. Cross-Engagement Kill-Chains — attack paths across the whole target  ·  *planned*
 
 Today the swarm chains steps *within* an attack. Next it composes findings from
 *different* agents into a single narrative kill-chain — an information leak
