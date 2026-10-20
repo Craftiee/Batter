@@ -111,13 +111,17 @@ context is known — is wired for two finding classes today:
   the injected delay). The injection point (place/parameter/DBMS) is sourced
   from sqlmap's structured output, not its raw log. Producer:
   `exploit.SQLiTimingSpec` + `exploit.SQLiInjectionPoints`.
+- **Mass assignment** (differential): the exploit agent re-proves a chain that
+  smuggled a privileged field (`"role":"admin"`, `"is_admin":true`, …) in a
+  JSON body, replaying that body (the attack) against the same body with the
+  field removed (the control). A distinctive privileged value reflected in the
+  attack response but not the control is the proof. Producer:
+  `exploit.MassAssignmentSpec`.
 
 Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
 a verifier injected under `--verify`, then stamps `Verified` only on a Proven
 verdict — a no-op otherwise, never a downgrade.
 
 Still open (the producer API is ready; wiring tracked under X2): an **SSRF /
-blind-injection OOB** producer (`verify.NewOOBSpec` + interactsh) and a
-**mass-assignment / auth-bypass differential** producer
-(`verify.NewDifferentialSpec` with attack vs negative-control payloads). Until
-those land, `--verify` is a no-op on those findings.
+blind-injection OOB** producer (`verify.NewOOBSpec` + interactsh). Until it
+lands, `--verify` is a no-op on those findings.
