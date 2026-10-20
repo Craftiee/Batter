@@ -563,6 +563,11 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	}
 	corroborator := verify.New(verify.Policy{MaxVerifications: 20, MaxOracleProbes: 20}, verifier)
 
+	reconSwarm := agents.NewReconAgent(reconInner, &scope.ScopeDefinition{
+		AllowedDomains: scopeDef.AllowedDomains,
+		AllowedCIDRs:   scopeDef.AllowedCIDRs,
+	}, campaignID, 1, tuningSettings)
+
 	// External verification oracles (--verify): confirm a high-stakes finding
 	// against the LIVE target with a non-LLM signal (OOB callback / differential
 	// / timing) and trust that verdict over any model claim. Sends real
@@ -611,13 +616,22 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
 			return err == nil && v == verify.Proven, receipt
 		})
+
+		// The recon agent re-proves a sqlmap-confirmed blind SQLi with the timing
+		// oracle (it holds the injection point + DBMS the oracle needs). Ladder
+		// mode: the induced latency must SCALE with the injected delay before the
+		// finding is stamped VERIFIED — the gold-standard guard against a merely
+		// slow endpoint.
+		reconSwarm.SetSQLiVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			o := oracle.NewTiming(oracle.LiveTimeProbe(guardedDoer),
+				oracle.WithTimingConfig(oracle.TimingConfig{Ladder: true}))
+			v, _, receipt, err := o.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
 	}
 
 	swarmAgents := []swarm.Agent{
-		agents.NewReconAgent(reconInner, &scope.ScopeDefinition{
-			AllowedDomains: scopeDef.AllowedDomains,
-			AllowedCIDRs:   scopeDef.AllowedCIDRs,
-		}, campaignID, 1, tuningSettings),
+		reconSwarm,
 		agents.NewClassifierAgent(classifierInner, campaignID, 3).WithCorroborator(corroborator),
 		exploitSwarm,
 		reportSwarm,

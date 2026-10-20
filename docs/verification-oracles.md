@@ -100,8 +100,24 @@ scope guard, per-probe timeouts, metrics, the report badge, and the `--verify`
 wiring. An oracle fires whenever a candidate carries a valid `ProbeSpec`.
 
 **Producing specs** — attaching a recipe to the findings where injection
-context is known — is the remaining integration. The natural producer is the
-exploit agent (it knows the injection point and payload for a confirmed step)
-and tool adapters that report a parameter + payload (sqlmap, dalfox). Until that
-lands, `--verify` is a no-op on findings without a recipe. The producer API is
-ready; wiring it is tracked in the implementation plan under X2.
+context is known — is wired for two finding classes today:
+
+- **BOLA / IDOR** (differential): the exploit agent re-proves a confirmed
+  cross-user object access, replaying the harvested victim id (attack) against a
+  well-formed non-existent id (control). Producer: `exploit.BOLASpec`.
+- **Blind SQL injection** (timing): the recon agent re-proves a sqlmap-confirmed
+  injection with a DBMS-appropriate `SLEEP`/`WAITFOR`/`PG_SLEEP` payload at the
+  injectable parameter, in ladder mode (the induced latency must *scale* with
+  the injected delay). The injection point (place/parameter/DBMS) is sourced
+  from sqlmap's structured output, not its raw log. Producer:
+  `exploit.SQLiTimingSpec` + `exploit.SQLiInjectionPoints`.
+
+Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
+a verifier injected under `--verify`, then stamps `Verified` only on a Proven
+verdict — a no-op otherwise, never a downgrade.
+
+Still open (the producer API is ready; wiring tracked under X2): an **SSRF /
+blind-injection OOB** producer (`verify.NewOOBSpec` + interactsh) and a
+**mass-assignment / auth-bypass differential** producer
+(`verify.NewDifferentialSpec` with attack vs negative-control payloads). Until
+those land, `--verify` is a no-op on those findings.

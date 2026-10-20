@@ -40,6 +40,21 @@ type VulnerabilityRecord struct {
 	URL         string `json:"url,omitempty"`      // affected URL/endpoint
 	Description string `json:"description,omitempty"`
 	Reference   string `json:"reference,omitempty"` // template id / CVE / rule id
+
+	// SQLiInjections, when set (sqlmap), records the confirmed injection points
+	// so the verification layer can build an external-oracle timing re-proof.
+	// A dependency-light local type keeps this model free of the verify/exploit
+	// packages (which import pipeline).
+	SQLiInjections []SQLiInjectionPoint `json:"sqli_injections,omitempty"`
+}
+
+// SQLiInjectionPoint is the injection context a tool (sqlmap) confirmed: which
+// request part carries the injectable value, the parameter name, and the DBMS
+// fingerprint — the minimum a timing re-proof needs.
+type SQLiInjectionPoint struct {
+	Place     string `json:"place,omitempty"`
+	Parameter string `json:"parameter,omitempty"`
+	DBMS      string `json:"dbms,omitempty"`
 }
 
 // SubdomainRecord represents a discovered subdomain.

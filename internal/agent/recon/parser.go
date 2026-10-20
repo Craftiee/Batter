@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
 )
@@ -448,9 +449,19 @@ func extractSqlmapVulns(r *tools.ToolResult) []pipeline.VulnerabilityRecord {
 	if len(r.ParsedFindings) == 0 {
 		return nil
 	}
+	// Carry the confirmed injection points (place/parameter/DBMS) forward from
+	// sqlmap's STRUCTURED data so the verification layer can build a timing
+	// re-proof — without them --verify is a no-op on the SQLi finding.
+	var injections []pipeline.SQLiInjectionPoint
+	for _, p := range exploit.SQLiInjectionPoints(r.ParsedFindings) {
+		injections = append(injections, pipeline.SQLiInjectionPoint{
+			Place: p.Place, Parameter: p.Parameter, DBMS: p.DBMS,
+		})
+	}
 	return []pipeline.VulnerabilityRecord{{
 		Tool: "sqlmap", Title: "SQL Injection", Severity: "critical",
 		URL: r.Target, Description: "sqlmap identified an injectable parameter on the target.",
+		SQLiInjections: injections,
 	}}
 }
 

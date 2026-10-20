@@ -7,11 +7,13 @@ import (
 	"strings"
 	"time"
 
+	exploitpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	reconpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
 	"github.com/google/uuid"
 )
 
@@ -32,6 +34,43 @@ type ReconAgent struct {
 	campaignID uuid.UUID
 	parallel   int
 	tun        *tuning.Settings
+
+	// sqliVerifier, when set (--verify), re-proves a confirmed blind SQLi with
+	// the external timing oracle against the live target, returning the receipt
+	// when proven. Optional; nil means no external verification.
+	sqliVerifier func(ctx context.Context, target string, spec *verify.ProbeSpec) (proven bool, receipt string)
+}
+
+// SetSQLiVerifier installs the external-oracle verifier for sqlmap-confirmed
+// SQL injection (--verify). When set, a confirmed injection point is re-proven
+// with the timing oracle and, if proven, stamped VERIFIED with the receipt.
+// Optional.
+func (a *ReconAgent) SetSQLiVerifier(fn func(ctx context.Context, target string, spec *verify.ProbeSpec) (bool, string)) {
+	a.sqliVerifier = fn
+}
+
+// verifySQLi re-proves a sqlmap-confirmed injection against the live target with
+// the external timing oracle (when --verify wired a verifier) and stamps the
+// finding VERIFIED + receipt on success. A nil verifier, no usable injection
+// point, or an unproven verdict all leave the finding untouched — a no-op,
+// never a downgrade.
+func (a *ReconAgent) verifySQLi(ctx context.Context, cf *pipeline.ClassifiedFinding, v pipeline.VulnerabilityRecord) {
+	if a.sqliVerifier == nil || len(v.SQLiInjections) == 0 {
+		return
+	}
+	for _, p := range v.SQLiInjections {
+		spec, err := exploitpkg.SQLiTimingSpec(v.URL, exploitpkg.SQLiInjection{
+			Place: p.Place, Parameter: p.Parameter, DBMS: p.DBMS,
+		}, "")
+		if err != nil {
+			continue // unsupported place/DBMS — try the next injection point
+		}
+		if proven, receipt := a.sqliVerifier(ctx, v.URL, spec); proven {
+			cf.Verified = true
+			cf.VerifiedBy = "timing: " + receipt
+			return
+		}
+	}
 }
 
 // NewReconAgent constructs a swarm wrapper around the existing recon agent.
@@ -132,6 +171,10 @@ func (a *ReconAgent) Handle(ctx context.Context, f blackboard.Finding, board bla
 	// operator opts into --publish-unverified.
 	for _, v := range surface.Vulnerabilities {
 		cf := vulnToClassifiedFinding(a.campaignID, v)
+		// --verify: re-prove a sqlmap-confirmed SQLi with the external timing
+		// oracle. A proven hit is stamped VERIFIED (ground truth, not the tool's
+		// say-so), driving its attack-graph edge to 1.0 and a report badge.
+		a.verifySQLi(ctx, &cf, v)
 		data, _ := json.Marshal(cf)
 		ftype := blackboard.TypeMisconfig
 		if len(cf.CVEIDs) > 0 {
