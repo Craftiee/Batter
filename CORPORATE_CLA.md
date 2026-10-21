@@ -95,7 +95,7 @@ submission requirement.
 
 Organization notice address: [ADD]
 Organization authorized administrator and private email: [ADD]
-Company notice address and legal contact: [ADD: verified details]
+Company legal contact / notices: akhil@armur.ai (postal notice address to be added later)
 Executed corporate version/hash: [ADD]
 Annex 1 approved individual CLA version/hash: [ADD]
 Annex 2 roster version/hash: [ADD]

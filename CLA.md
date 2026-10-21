@@ -9,8 +9,7 @@ INTERIM v1.0-review-2026-10-21 — ADOPTED AS PROJECT POLICY DIRECTION; UNDER FI
 > for the clause-by-clause rationale and the "human attorney must decide" list.
 
 Company: Armur Technologies Inc., a Delaware corporation, operating as Armur AI.
-Company notice address: [ADD: verified notice address].
-Company legal contact: [ADD: monitored email].
+Company legal contact / notices: akhil@armur.ai (a postal notice address will be added later).
 Project: Pentest Swarm AI, https://github.com/Armur-Ai/Pentest-Swarm-AI.
 Community license: GNU Affero General Public License version 3 only
 (SPDX: AGPL-3.0-only).
