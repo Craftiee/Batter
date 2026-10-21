@@ -138,3 +138,32 @@ func TestNodegoatProfile_FingerprintAndEndpoints(t *testing.T) {
 		t.Error("nodegoat /learn should carry the url param (open redirect / SSRF)")
 	}
 }
+
+func TestHackazonProfile_FingerprintAndEndpoints(t *testing.T) {
+	srv := signatureServer("/api/product", "/api/category")
+	defer srv.Close()
+	if !hackazonProfile.matches(context.Background(), srv.URL, srv.Client()) {
+		t.Fatal("hackazon should fingerprint when /api/product + /api/category exist and garbage 404s")
+	}
+	eps := hackazonProfile.endpoints(srv.URL)
+	joined := ""
+	cartBola := false
+	for _, e := range eps {
+		joined += e.URL + " "
+		if strings.Contains(e.URL, "/cart/") {
+			for _, p := range e.Parameters {
+				if p == "cart_id" {
+					cartBola = true
+				}
+			}
+		}
+	}
+	for _, want := range []string{"/api/auth", "/api/cart/", "/api/order/", "/api/user/"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("hackazon pack missing %q", want)
+		}
+	}
+	if !cartBola {
+		t.Error("hackazon /api/cart should carry the cart_id param (BOLA)")
+	}
+}
