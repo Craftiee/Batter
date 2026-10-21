@@ -123,11 +123,17 @@ context is known — is wired for two finding classes today:
   the parameter calls back to infrastructure we control — Proven; silence is
   never a finding (OOB never disproves). Needs `interactsh-client` on PATH.
   Producers: `exploit.DetectSSRFParams` + `exploit.SSRFOOBSpec`.
+- **Access-control bypass (403→200)** (differential): the exploit agent's
+  adaptive sweep takes every endpoint recon saw return 401/403 and tries
+  path-normalization variants (trailing slash, dot segment, doubled slash,
+  path-parameter `;`, trailing dot, case-folded segment). A variant served while
+  the canonical path is denied is a proven front-end-ACL vs back-end-routing
+  mismatch. Producers: `exploit.AuthBypassVariants` + `exploit.AuthBypassSpec`.
 
 Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
 a verifier injected under `--verify`, then stamps `Verified` only on a Proven
 verdict — a no-op otherwise, never a downgrade.
 
-All four high-value classes now have live producers. The spec API
-(`verify.NewOOBSpec` / `NewDifferentialSpec` / `NewTimingSpec`) remains open for
-further classes (XXE/command-injection OOB, auth-bypass differential, …).
+Five classes now have live producers. The spec API (`verify.NewOOBSpec` /
+`NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
+(XXE/command-injection OOB, header-based auth bypass, …).

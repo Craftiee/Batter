@@ -637,6 +637,14 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			})
 		}
 
+		// The exploit agent's adaptive sweep re-proves 403 bypasses with the same
+		// differential oracle (transformed path vs the canonical protected path).
+		exploitSwarm.SetAuthBypassVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
+			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
+
 		// The recon agent re-proves a sqlmap-confirmed blind SQLi with the timing
 		// oracle (it holds the injection point + DBMS the oracle needs). Ladder
 		// mode: the induced latency must SCALE with the injected delay before the
