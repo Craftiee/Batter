@@ -1,74 +1,115 @@
-> **DRAFT — PENDING LEGAL REVIEW — NOT OPEN FOR SIGNATURE.**
-> This corporate execution form is unapproved. Do not solicit or collect
-> signatures against it. All bracketed `[ADD: …]` fields and the referenced
-> individual-CLA version/hash must be fixed by counsel before use.
+ARMUR TECHNOLOGIES INC.
+CORPORATE CONTRIBUTOR LICENSE AGREEMENT
+Proposed version: 1.0-review-2026-10-21
+DRAFT FOR COUNSEL REVIEW — NOT APPROVED OR OPEN FOR SIGNATURE
 
-# Corporate Contributor License Agreement (CCLA) — DRAFT
+> Astra-reviewed proposed revision (2026-10-21). PROPOSED for counsel, not an
+> approved license. It incorporates the individual CLA by reference; do not
+> execute without Annex 1 attached.
 
-This form lets an organization that owns rights in contributions (for example,
-because its employees or contractors made them within the scope of their work)
-authorize those contributions to the Pentest Swarm AI project under the project's
-Contributor License Agreement.
+## 1. Parties and incorporated terms
 
-By signing, the organization — not the individual employee — grants the rights.
+This agreement is between Armur Technologies Inc., a Delaware corporation
+("Company"), and [ADD: corporate contributor's exact legal name and legal form]
+("Organization"), organized in [ADD: jurisdiction]. It concerns Pentest Swarm AI,
+https://github.com/Armur-Ai/Pentest-Swarm-AI.
 
-## 1. Organization (the corporate Contributor)
+Organization adopts the COMPLETE individual CLA identified below and attached
+as Annex 1 ("Incorporated Terms"), subject only to the express substitutions
+in this corporate agreement. Do not execute this form with a missing annex
+or a reference only to a changing webpage.
 
-- Full legal name: `[ADD: CORPORATE LEGAL NAME]`
-- Jurisdiction of incorporation: `[ADD: JURISDICTION]`
-- Principal address: `[ADD: ADDRESS]`
-- Primary contact (name / title / email): `[ADD: CONTACT]`
+Approved individual CLA version: [ADD]
+SHA-256 of exact incorporated text: [ADD]
+Annex 1 / immutable copy location: [ADD]
 
-## 2. Project counterparty
+Throughout the Incorporated Terms, "You" and "Your" mean Organization, not the
+signing employee, a parent, a subsidiary, or any other affiliate. Each additional
+rights-owning entity requires its own grant executed by an authorized signer.
+Sections 1, 2, 5 and 12 of the Incorporated Terms are adjusted only as expressly
+specified below. The remaining provisions, including Company-only copyright
+licensing, patent grants, consideration, transfer and mandatory-law limits,
+apply without change.
 
-- Maintaining entity: Armur Technologies Inc. (operating as "Armur AI"); registered office 1209 Orange Street, Wilmington, Delaware 19801
-- Project: Pentest Swarm AI — `github.com/Armur-Ai/Pentest-Swarm-AI`
+## 2. Rights granted by Organization
 
-## 3. Incorporated individual CLA
+Organization retains its ownership and grants the copyright and patent rights
+specified in sections 3 and 4 of the Incorporated Terms for Covered Corporate
+Contributions. The grant comes from Organization itself. No employee is treated
+as assigning Organization's rights through an individual click or DCO sign-off.
 
-This CCLA incorporates the individual CLA, version `[ADD: CLA VERSION]`, SHA-256
-`[ADD: CLA SHA-256]`, as published at `[ADD: CANONICAL CLA LOCATION]`.
+"Covered Corporate Contributions" means the original authorship and rights
+owned or validly licensable by Organization in Project Submissions within the
+scope below. Excluded Material and third-party restrictions are handled as in
+the Incorporated Terms. An employee's independently owned work is not included
+merely because the employee appears on the roster.
 
-## 4. Corporate grant
+## 3. Effective date and prospective scope
 
-The Organization grants Armur Technologies Inc. the copyright and patent
-rights described in the incorporated individual CLA with respect to the
-Organization's **corporate-owned** contributions (the "Covered Corporate
-Contributions"). The Organization — not any signing employee — makes this grant.
-The Organization retains ownership of its Covered Corporate Contributions.
+This corporate agreement becomes effective on the date the last of Company
+and Organization signs an approved version. Organization authorizes the listed
+contributors to submit Covered Corporate Contributions from that date while
+listed and within their stated authority. Existing open PRs are covered only
+if expressly identified below; earlier accepted material requires Schedule A.
 
-## 5. Authorized contributor roster
+Current open PRs expressly included: [repository, PRs, commit/head SHAs, or NONE]
+Prospective scope: [defined Project contributions, business team or scope]
+Effective date: [ADD upon completed execution]
 
-The following people are authorized to contribute on the Organization's behalf;
-their in-scope contributions are Covered Corporate Contributions:
+## 4. Authorized contributor roster
 
-| Name | Role | GitHub account | Email |
-|------|------|----------------|-------|
-| `[ADD]` | `[ADD]` | `[ADD]` | `[ADD]` |
+List for each contributor: legal name; GitHub login; stable account ID where
+available; authorized contribution scope; start date; end date if applicable.
+The roster is Annex 2 and is maintained as a private record.
 
-The Organization will keep this roster current. **Changes to the roster do not
-revoke or withdraw any grant already made** for contributions submitted while a
-person was authorized.
+Organization may add or remove contributors through a written notice from its
+designated authorized administrator, acknowledged by Company. Removal affects
+future submissions after its effective date; it does not revoke grants already
+made or erase existing contribution records. Changes do not add another legal
+entity as a grantor. Company must verify the authority behind roster changes.
 
-## 6. Scope and effective date
+## 5. Historical scope
 
-- Prospective scope: contributions submitted on or after `[ADD: EFFECTIVE DATE]`.
-- Historical scope (optional, if elected): the contributions listed in the
-  attached `docs/legal/PAST_CONTRIBUTIONS_SCHEDULE.md`, signed separately.
+Historical coverage is NONE unless Organization separately executes Schedule A
+identifying the historical contributions and accepts the exact incorporated
+agreement version. Historical authors need not remain employees, but Organization
+must actually own or have authority over the relevant rights. A list of old
+commits does not itself establish that ownership.
 
-## 7. Representations
+## 6. Authority and disclosures
 
-The Organization represents that it owns or is authorized to grant the rights in
-the Covered Corporate Contributions, that it has authority to enter this
-Agreement, and that it will identify any incorporated third-party material and
-its license.
+Organization represents that it owns or has authority to grant the specified
+rights in Covered Corporate Contributions. Its signer represents that the
+signer has authority to bind Organization. Organization will disclose known
+third-party material, exclusions and ownership restrictions and will notify
+Company of materially inaccurate disclosures learned later.
 
-## 8. Authorized signer
+These corporate representations replace the natural-person legal-capacity and
+employer-permission statements in section 5 of the Incorporated Terms. The
+remaining disclosure and knowledge-qualified representations apply. Personal
+contributor agreements cover any separately owned personal rights; they do not
+replace this Organization's grant. DCO sign-off remains a separate project
+submission requirement.
 
-- Name: `[ADD]`  ·  Title: `[ADD]`
-- Signature: ____________________  ·  Date: `[ADD]`
-- The signer represents they are authorized to bind the Organization.
+## 7. Execution and notice details
 
-> Submit executed corporate CLAs to the maintainers via the contact in
-> [SECURITY.md](SECURITY.md); records are stored in the company's
-> access-controlled legal records, not in this public repository.
+Organization notice address: [ADD]
+Organization authorized administrator and private email: [ADD]
+Company notice address and legal contact: [ADD: verified details]
+Executed corporate version/hash: [ADD]
+Annex 1 approved individual CLA version/hash: [ADD]
+Annex 2 roster version/hash: [ADD]
+Schedule A version/hash, if any: [ADD or NONE]
+
+For Organization:
+Authorized signer's legal name and title: [ADD]
+Signature and date/timezone: [ADD]
+Authority evidence/record reference: [ADD]
+
+For Armur Technologies Inc.:
+Authorized signer's legal name and title: [ADD]
+Signature and date/timezone: [ADD]
+
+Keep signed forms, identity records and authority evidence private. Publish
+the unsigned approved form and contribution policy, not completed corporate
+forms or private employee information.
