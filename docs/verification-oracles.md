@@ -126,14 +126,24 @@ context is known — is wired for two finding classes today:
 - **Access-control bypass (403→200)** (differential): the exploit agent's
   adaptive sweep takes every endpoint recon saw return 401/403 and tries
   path-normalization variants (trailing slash, dot segment, doubled slash,
-  path-parameter `;`, trailing dot, case-folded segment). A variant served while
-  the canonical path is denied is a proven front-end-ACL vs back-end-routing
-  mismatch. Producers: `exploit.AuthBypassVariants` + `exploit.AuthBypassSpec`.
+  path-parameter `;`, trailing dot, case-folded segment) plus header tricks
+  (`X-Original-URL`/`X-Rewrite-URL` URL-override, `X-Forwarded-For`/`X-Real-IP`
+  IP-spoof). A variant served while the canonical path is denied is a proven
+  front-end-ACL vs back-end-routing mismatch. Producers:
+  `exploit.AuthBypassVariants` + `exploit.AuthBypassSpec` +
+  `exploit.AuthBypassHeaderSpecs`.
+- **SSTI** (differential): the exploit agent's adaptive sweep injects an
+  arithmetic template payload (`191*193`) into reflected parameters. A polyglot
+  gates cheaply (one probe pair); on a hit, per-engine specs name the engine
+  (Jinja2/Twig, Freemarker/EL, Smarty, ERB, Velocity, Razor). The engine
+  evaluating the expression to `36863` — present in the attack response, absent
+  in the literal control — is the proof. Producers: `exploit.SSTISpecs` +
+  `exploit.SSTIPolyglotSpec`.
 
 Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
 a verifier injected under `--verify`, then stamps `Verified` only on a Proven
 verdict — a no-op otherwise, never a downgrade.
 
-Five classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Seven classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
-(XXE/command-injection OOB, header-based auth bypass, …).
+(XXE / command-injection OOB, …).
