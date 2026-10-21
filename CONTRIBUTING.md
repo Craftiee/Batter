@@ -141,6 +141,38 @@ Starter adapters are labeled [`good first issue`](https://github.com/Armur-Ai/Pe
   names, behavior). That keeps the plan honest as a record of *what
   exists*, not just *what was promised*.
 
+## Contribution licensing (CLA + DCO)
+
+Pentest Swarm AI is **open-core**: the project is AGPL-3.0, and Armur AI also
+offers commercial and hosted editions. So that a contribution can live in both,
+every contributor agrees to a lightweight **Contributor License Agreement**
+([CLA.md](CLA.md)) in addition to signing off under the **DCO** ([DCO](DCO)).
+
+In plain terms:
+
+- **You keep the copyright to your work.** The CLA is a license grant, not an
+  assignment.
+- You license your contribution to Armur AI broadly enough that we can ship it
+  in the open-source project **and** in Armur AI's commercial/enterprise
+  editions. See [CLA.md §3](CLA.md) for the exact grant.
+- The public project keeps shipping under AGPL-3.0.
+
+**What you do on each PR:**
+
+1. **Sign off your commits** — `git commit -s` adds the
+   `Signed-off-by: Your Name <your@email>` trailer that certifies the DCO.
+   Commits without it will be asked to amend.
+2. **Agree to the CLA** when the PR's CLA check prompts you (one-time, recorded
+   against your GitHub account). Until that bot is enabled, write *"I have read
+   and agree to the CLA"* in your first PR.
+
+If any part of your change isn't your original work, say so in the PR
+description with its source and license so we can review whether it can be
+included (see [CLA.md §5](CLA.md)).
+
+Contributing on behalf of a company? Have an authorized representative reach out
+(contact in [SECURITY.md](SECURITY.md)) to set up a corporate CLA.
+
 ## Reporting security issues
 
 Don't open a public issue. Email the security inbox listed in
