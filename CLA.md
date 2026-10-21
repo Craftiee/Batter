@@ -1,4 +1,15 @@
+> **DRAFT — PENDING LEGAL REVIEW — NOT OPEN FOR SIGNATURE.**
+> Do not solicit or collect signatures against this text. Clauses, the legal
+> entity name, and the effective date are unconfirmed; see the review checklist
+> held privately by the maintainers. The commercial-rights grant proposed for
+> counsel to reconcile is recorded in that checklist.
+
 # Contributor License Agreement (CLA)
+
+In this Agreement, **"Armur AI"** means **[ADD: COMPANY LEGAL NAME]**, the legal
+entity that maintains the Project. (The brand "Armur AI" is used for readability;
+the binding counterparty is that legal entity, to be confirmed by counsel — it is
+not inferred from the brand or any email domain.)
 
 Thank you for contributing to Pentest Swarm AI (the "Project"), maintained by
 **Armur AI** ("we", "us"). To keep the Project sustainable we operate an

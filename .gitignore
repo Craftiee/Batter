@@ -74,3 +74,12 @@ docs/ad/
 
 # Private brainstorm — flagship ideas, not for the public repo
 future_ideas.md
+
+# Local session handoff note (not committed)
+NEXT_SESSION.md
+
+# Local-only commercial design (never committed/pushed)
+/private/
+
+# Local-only legal working records (never committed/pushed)
+/.legal-private/

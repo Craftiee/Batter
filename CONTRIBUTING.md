@@ -141,37 +141,37 @@ Starter adapters are labeled [`good first issue`](https://github.com/Armur-Ai/Pe
   names, behavior). That keeps the plan honest as a record of *what
   exists*, not just *what was promised*.
 
-## Contribution licensing (CLA + DCO)
+## Contribution licensing
 
-Pentest Swarm AI is **open-core**: the project is AGPL-3.0, and Armur AI also
-offers commercial and hosted editions. So that a contribution can live in both,
-every contributor agrees to a lightweight **Contributor License Agreement**
-([CLA.md](CLA.md)) in addition to signing off under the **DCO** ([DCO](DCO)).
+> **PENDING ACTIVATION — NOT YET IN EFFECT.** The CLA
+> ([CLA.md](CLA.md) / [CORPORATE_CLA.md](CORPORATE_CLA.md)) is a draft pending
+> legal review, and the effective date below is unset. Until an effective date
+> is announced and CLA signing is enabled, the only requirement on a PR is the
+> DCO sign-off; do not treat the CLA as active.
 
-In plain terms:
+Community contributions are submitted under the project's applicable public
+license. Beginning [ADD: APPROVED EFFECTIVE DATE], new contributions accepted
+by this project must also be covered by the approved Contributor License
+Agreement linked in CLA.md.
 
-- **You keep the copyright to your work.** The CLA is a license grant, not an
-  assignment.
-- You license your contribution to Armur AI broadly enough that we can ship it
-  in the open-source project **and** in Armur AI's commercial/enterprise
-  editions. See [CLA.md §3](CLA.md) for the exact grant.
-- The public project keeps shipping under AGPL-3.0.
+The CLA does not transfer your copyright. It grants
+[ADD: COMPANY LEGAL NAME], operating as Armur AI, additional rights that include
+proprietary commercial sublicensing of covered contributions. Existing public
+licenses are not withdrawn.
 
-**What you do on each PR:**
+If your employer or another entity owns relevant rights, obtain the required
+authorization and corporate agreement before the contribution is accepted.
+Disclose third-party code, its source, and its license in the pull request.
+Do not represent that you own rights belonging to someone else.
 
-1. **Sign off your commits** — `git commit -s` adds the
-   `Signed-off-by: Your Name <your@email>` trailer that certifies the DCO.
-   Commits without it will be asked to amend.
-2. **Agree to the CLA** when the PR's CLA check prompts you (one-time, recorded
-   against your GitHub account). Until that bot is enabled, write *"I have read
-   and agree to the CLA"* in your first PR.
+Each new human-authored commit must include a DCO sign-off using git commit -s.
+A sign-off certifies the matters in DCO; it is not a copyright assignment or a
+substitute for the CLA. Git's sign-off trailer is distinct from a cryptographic
+commit signature.
 
-If any part of your change isn't your original work, say so in the PR
-description with its source and license so we can review whether it can be
-included (see [CLA.md §5](CLA.md)).
-
-Contributing on behalf of a company? Have an authorized representative reach out
-(contact in [SECURITY.md](SECURITY.md)) to set up a corporate CLA.
+Introducing this policy does not retroactively bind earlier contributors.
+Additional rights to historical contributions require separate affirmative
+agreement identifying their scope.
 
 ## Reporting security issues
 

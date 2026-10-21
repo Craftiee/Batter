@@ -42,3 +42,15 @@ Closes #
 - [ ] UK English in comments (the project uses defence / colour / customise / sanitise / artefact — not US spellings)
 - [ ] No unrelated scope creep — single feature / fix per PR
 - [ ] Contribution is under AGPL-3.0 (same as the project's LICENSE)
+
+## Licensing & provenance
+
+<!-- Contribution governance — see CONTRIBUTING.md "Contribution licensing".
+     The CLA is pending activation; until it is announced, only the DCO sign-off
+     is required. Fill these in honestly so review is clean. -->
+
+- [ ] **DCO sign-off** on every commit (`git commit -s`; `Signed-off-by:` trailer)
+- [ ] **CLA coverage** acknowledged for **each** contributing author (once the CLA is active)
+- [ ] **Employer / corporate authorization** obtained if an employer or other entity owns the rights (otherwise N/A)
+- [ ] **Third-party sources & licenses disclosed** — any copied code, snippets, or assets are identified with their source and license
+- [ ] **Copied / generated code or dependency-licensing changes disclosed** (new deps, vendored code, generated clients)
