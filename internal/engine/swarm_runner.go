@@ -626,6 +626,17 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			return err == nil && v == verify.Proven, receipt
 		})
 
+		// The exploit agent's adaptive sweep re-proves suspected SSRF with the OOB
+		// oracle — but only when an interactsh listener is available (OOB needs
+		// infrastructure we control; without it there is no callback to observe).
+		if oobSession != nil {
+			exploitSwarm.SetSSRFVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+				o := oracle.NewOOB(oobSession, oracle.LiveDelivery(guardedDoer), oracle.WithWindow(20*time.Second))
+				v, _, receipt, err := o.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+				return err == nil && v == verify.Proven, receipt
+			})
+		}
+
 		// The recon agent re-proves a sqlmap-confirmed blind SQLi with the timing
 		// oracle (it holds the injection point + DBMS the oracle needs). Ladder
 		// mode: the induced latency must SCALE with the injected delay before the

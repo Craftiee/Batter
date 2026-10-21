@@ -117,11 +117,17 @@ context is known — is wired for two finding classes today:
   field removed (the control). A distinctive privileged value reflected in the
   attack response but not the control is the proof. Producer:
   `exploit.MassAssignmentSpec`.
+- **SSRF** (out-of-band): the exploit agent's adaptive sweep points every
+  discovered URL/host sink parameter (`url`, `redirect`, `webhook`, `image`, …,
+  or any URL-shaped value) at an interactsh callback. A server that dereferences
+  the parameter calls back to infrastructure we control — Proven; silence is
+  never a finding (OOB never disproves). Needs `interactsh-client` on PATH.
+  Producers: `exploit.DetectSSRFParams` + `exploit.SSRFOOBSpec`.
 
 Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
 a verifier injected under `--verify`, then stamps `Verified` only on a Proven
 verdict — a no-op otherwise, never a downgrade.
 
-Still open (the producer API is ready; wiring tracked under X2): an **SSRF /
-blind-injection OOB** producer (`verify.NewOOBSpec` + interactsh). Until it
-lands, `--verify` is a no-op on those findings.
+All four high-value classes now have live producers. The spec API
+(`verify.NewOOBSpec` / `NewDifferentialSpec` / `NewTimingSpec`) remains open for
+further classes (XXE/command-injection OOB, auth-bypass differential, …).
