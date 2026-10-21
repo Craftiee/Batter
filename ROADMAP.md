@@ -62,10 +62,11 @@ so a fresh chain can land the day a CVE drops — without a binary upgrade. New
 chains are a great community contribution.
 
 Backing this: a growing set of **bundled practice targets** you can attack with
-one command (`--lab`, or pick one in `pentestswarm run`) — crAPI and Juice Shop
-today, with VAmPI, DVGA, WebGoat and more on deck. We run the swarm against each
-to find where it falls short and harden it, and you get safe, legal targets to
-try it on yourself.
+one command (`--lab`, or pick one in `pentestswarm run`) — crAPI, Juice Shop,
+VAmPI, DVGA, DVWA and WebGoat today, plus recon profiles for vAPI and Pixi (run
+from upstream — see `deploy/lab/`), with more on deck. We run the swarm against
+each to find where it falls short and harden it, and you get safe, legal targets
+to try it on yourself.
 
 ## 5. Verified Exploitation — proof, not probability  ·  *next*
 
