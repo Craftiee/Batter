@@ -1,7 +1,7 @@
 ARMUR TECHNOLOGIES INC.
 CORPORATE CONTRIBUTOR LICENSE AGREEMENT
 Proposed version: 1.0-review-2026-10-21
-DRAFT FOR COUNSEL REVIEW — NOT APPROVED OR OPEN FOR SIGNATURE
+INTERIM v1.0-review-2026-10-21 — ADOPTED AS PROJECT POLICY DIRECTION; UNDER FINAL LEGAL REVIEW; NOT YET OPEN FOR SIGNATURE
 
 > Astra-reviewed proposed revision (2026-10-21). PROPOSED for counsel, not an
 > approved license. It incorporates the individual CLA by reference; do not

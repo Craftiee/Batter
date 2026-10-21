@@ -143,35 +143,45 @@ Starter adapters are labeled [`good first issue`](https://github.com/Armur-Ai/Pe
 
 ## Contribution licensing
 
-> **PENDING ACTIVATION — NOT YET IN EFFECT.** The CLA
-> ([CLA.md](CLA.md) / [CORPORATE_CLA.md](CORPORATE_CLA.md)) is a draft pending
-> legal review, and the effective date below is unset. Until an effective date
-> is announced and CLA signing is enabled, the only requirement on a PR is the
-> DCO sign-off; do not treat the CLA as active.
+### In effect now (since 2026-10-21)
 
-Community contributions are submitted under the project's applicable public
-license. Beginning [ADD: APPROVED EFFECTIVE DATE], new contributions accepted
-by this project must also be covered by the approved Contributor License
-Agreement linked in CLA.md.
+- **Inbound license.** All contributions are accepted into the Project under its
+  public license, **GNU AGPL-3.0-only**. Opening a pull request licenses your
+  contribution to the Project under AGPL-3.0.
+- **DCO sign-off is required on every commit.** Run `git commit -s` so each
+  commit carries a `Signed-off-by: Your Name <you@example.com>` trailer — it
+  certifies, under the [DCO](DCO), that you have the right to submit the work.
+  PRs without sign-offs are asked to amend. The DCO is a provenance
+  certification, **not** a copyright grant, and is separate from a cryptographic
+  commit signature.
+- **Disclose third-party material.** If any part of your change isn't your
+  original work, identify it, its source, and its license in the PR. Don't
+  represent rights that belong to someone else.
 
-The CLA does not transfer your copyright. It grants
-Armur Technologies Inc., operating as Armur AI, additional rights that include
-proprietary commercial sublicensing of covered contributions. Existing public
-licenses are not withdrawn.
+These rules protect the project today and do not depend on the CLA below.
 
-If your employer or another entity owns relevant rights, obtain the required
-authorization and corporate agreement before the contribution is accepted.
-Disclose third-party code, its source, and its license in the pull request.
-Do not represent that you own rights belonging to someone else.
+### Interim — Contributor License Agreement (under final legal review)
 
-Each new human-authored commit must include a DCO sign-off using git commit -s.
-A sign-off certifies the matters in DCO; it is not a copyright assignment or a
-substitute for the CLA. Git's sign-off trailer is distinct from a cryptographic
-commit signature.
+Armur Technologies Inc. runs this Project **open-core** (AGPL community edition +
+separately licensed commercial/hosted editions). We intend new contributions to
+**also** be covered by a Contributor License Agreement — [CLA.md](CLA.md) for
+individuals, [CORPORATE_CLA.md](CORPORATE_CLA.md) for organizations — that grants
+Armur Technologies Inc. additional rights (including proprietary commercial
+sublicensing), **while you keep your copyright**. Existing public licenses are
+never withdrawn.
 
-Introducing this policy does not retroactively bind earlier contributors.
-Additional rights to historical contributions require separate affirmative
-agreement identifying their scope.
+- The CLA text (**v1.0-review-2026-10-21**) is **adopted as the project's policy
+  direction** and is under **final counsel review**. It is **not yet open for
+  signature**: CLA acceptance begins once counsel approves the final wording and
+  the signing flow is enabled, at which point we announce the effective date.
+  Until then only the DCO + AGPL terms above apply, and the CLA wording may still
+  be amended.
+- If your employer or another entity owns relevant rights, you'll provide a
+  corporate agreement/authorization before that material is treated as cleared
+  beyond AGPL.
+- Introducing this policy does **not** retroactively bind earlier contributors;
+  historical coverage is voluntary via
+  [docs/legal/PAST_CONTRIBUTIONS_SCHEDULE.md](docs/legal/PAST_CONTRIBUTIONS_SCHEDULE.md).
 
 ## Reporting security issues
 

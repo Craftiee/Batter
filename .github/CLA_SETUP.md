@@ -8,6 +8,16 @@ service is configured in its own dashboard, not by a repo file.
 This checklist is **not yet executed.** Each step below is a human action; none
 of it has been performed by automation.
 
+> **Interim protection is already live without this.** The project is protected
+> between the free and commercial editions right now by: inbound-AGPL + required
+> DCO sign-offs, the arm's-length boundary (the commercial product runs the
+> unmodified core — it does not incorporate contributor code), and confirmed
+> founder ownership of the core. CLA signature collection below is an
+> *optionality* upgrade (so future contributions can also go into the proprietary
+> edition); it is gated on counsel approval and is **not** the thing protecting
+> the separation. Install the **DCO App** now (step 8) even before the CLA is
+> activated, so DCO enforcement is live.
+
 1. Obtain **written approval** of the final individual CLA, the corporate form,
    the contracting legal entity, the effective date, and the contributor
    privacy disclosure.
