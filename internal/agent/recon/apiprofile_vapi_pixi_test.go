@@ -99,3 +99,42 @@ func TestNewProfilesRegistered(t *testing.T) {
 		}
 	}
 }
+
+func TestNodegoatProfile_FingerprintAndEndpoints(t *testing.T) {
+	srv := signatureServer("/login", "/signup")
+	defer srv.Close()
+	if !nodegoatProfile.matches(context.Background(), srv.URL, srv.Client()) {
+		t.Fatal("nodegoat should fingerprint when /login + /signup exist and garbage 404s")
+	}
+	eps := nodegoatProfile.endpoints(srv.URL)
+	joined := ""
+	idor, openRedirect := false, false
+	for _, e := range eps {
+		joined += e.URL + " "
+		if strings.Contains(e.URL, "/allocations/") {
+			for _, p := range e.Parameters {
+				if p == "userId" {
+					idor = true
+				}
+			}
+		}
+		if strings.Contains(e.URL, "/learn") {
+			for _, p := range e.Parameters {
+				if p == "url" {
+					openRedirect = true
+				}
+			}
+		}
+	}
+	for _, want := range []string{"/allocations/", "/contributions", "/learn", "/profile"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("nodegoat pack missing %q", want)
+		}
+	}
+	if !idor {
+		t.Error("nodegoat /allocations should carry the userId param (IDOR)")
+	}
+	if !openRedirect {
+		t.Error("nodegoat /learn should carry the url param (open redirect / SSRF)")
+	}
+}
