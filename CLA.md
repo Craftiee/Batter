@@ -6,10 +6,12 @@
 
 # Contributor License Agreement (CLA)
 
-In this Agreement, **"Armur AI"** means **[ADD: COMPANY LEGAL NAME]**, the legal
-entity that maintains the Project. (The brand "Armur AI" is used for readability;
-the binding counterparty is that legal entity, to be confirmed by counsel — it is
-not inferred from the brand or any email domain.)
+In this Agreement, **"Armur AI"** means **Armur Technologies Inc.**, a Delaware
+corporation (registered office: 1209 Orange Street, Wilmington, Delaware 19801),
+the legal entity that maintains the Project. (The brand "Armur AI" is used for
+readability; the binding counterparty is Armur Technologies Inc. Counsel to
+confirm the entity and whether the address above is the registered-agent office
+or the principal place of business.)
 
 Thank you for contributing to Pentest Swarm AI (the "Project"), maintained by
 **Armur AI** ("we", "us"). To keep the Project sustainable we operate an

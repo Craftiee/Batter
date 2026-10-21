@@ -21,7 +21,7 @@ By signing, the organization — not the individual employee — grants the righ
 
 ## 2. Project counterparty
 
-- Maintaining entity: `[ADD: COMPANY LEGAL NAME]` (operating as "Armur AI")
+- Maintaining entity: Armur Technologies Inc. (operating as "Armur AI"); registered office 1209 Orange Street, Wilmington, Delaware 19801
 - Project: Pentest Swarm AI — `github.com/Armur-Ai/Pentest-Swarm-AI`
 
 ## 3. Incorporated individual CLA
@@ -31,7 +31,7 @@ This CCLA incorporates the individual CLA, version `[ADD: CLA VERSION]`, SHA-256
 
 ## 4. Corporate grant
 
-The Organization grants `[ADD: COMPANY LEGAL NAME]` the copyright and patent
+The Organization grants Armur Technologies Inc. the copyright and patent
 rights described in the incorporated individual CLA with respect to the
 Organization's **corporate-owned** contributions (the "Covered Corporate
 Contributions"). The Organization — not any signing employee — makes this grant.

@@ -155,7 +155,7 @@ by this project must also be covered by the approved Contributor License
 Agreement linked in CLA.md.
 
 The CLA does not transfer your copyright. It grants
-[ADD: COMPANY LEGAL NAME], operating as Armur AI, additional rights that include
+Armur Technologies Inc., operating as Armur AI, additional rights that include
 proprietary commercial sublicensing of covered contributions. Existing public
 licenses are not withdrawn.
 
