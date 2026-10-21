@@ -371,6 +371,34 @@ const labDvgaCompose = `services:
       - "127.0.0.1:5013:5013"
 `
 
+// labDvwaCompose is DVWA (Damn Vulnerable Web Application), digininja's classic
+// PHP/MySQL teaching app — SQL injection, command injection, file upload, XSS,
+// CSRF, file inclusion and more, each at an adjustable security level. The
+// maintained official image bundles PHP + MySQL in one container serving on
+// :80. Kept in sync with deploy/lab/dvwa/docker-compose.yml. Log in with
+// admin/password and (first run) click "Create / Reset Database" at /setup.php.
+const labDvwaCompose = `services:
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    ports:
+      - "127.0.0.1:8081:80"
+`
+
+// labWebGoatCompose is OWASP WebGoat, the Spring-Boot lessons app covering a
+// broad span of web flaws (injection, auth, access control, XXE, deserialization,
+// SSRF, JWT). WEBGOAT_HOST=0.0.0.0 is required so the server binds beyond the
+// container's loopback and the published port works. Boots slowly (Spring). The
+// app is served under /WebGoat. Kept in sync with deploy/lab/webgoat/docker-compose.yml.
+const labWebGoatCompose = `services:
+  webgoat:
+    image: webgoat/webgoat:latest
+    environment:
+      - WEBGOAT_HOST=0.0.0.0
+      - WEBWOLF_HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:8082:8080"
+`
+
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -414,6 +442,28 @@ var labProfiles = map[string]labProfile{
 		upTimeout:    5 * time.Minute,
 		readyTimeout: 3 * time.Minute,
 	},
+	"dvwa": {
+		name:         "dvwa",
+		display:      "DVWA (Damn Vulnerable Web Application)",
+		compose:      labDvwaCompose,
+		target:       "http://localhost:8081",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8081/login.php",
+		upTimeout:    5 * time.Minute,
+		readyTimeout: 3 * time.Minute,
+		note:         "DVWA first run: log in admin/password, then click 'Create / Reset Database' at /setup.php",
+	},
+	"webgoat": {
+		name:         "webgoat",
+		display:      "OWASP WebGoat",
+		compose:      labWebGoatCompose,
+		target:       "http://localhost:8082/WebGoat",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8082/WebGoat/login",
+		upTimeout:    6 * time.Minute,
+		readyTimeout: 5 * time.Minute,
+		note:         "WebGoat is Spring-Boot — slow first boot; most lessons need a registered login + lesson state",
+	},
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -426,7 +476,7 @@ func resolveLabProfile(name string) (labProfile, error) {
 	p, ok := labProfiles[name]
 	if !ok {
 		return labProfile{}, fmt.Errorf(
-			"unknown --lab-target %q; available targets: juiceshop, crapi, vampi, dvga", name)
+			"unknown --lab-target %q; available targets: juiceshop, crapi, vampi, dvga, dvwa, webgoat", name)
 	}
 	return p, nil
 }
