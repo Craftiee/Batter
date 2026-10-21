@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	neturl "net/url"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -746,6 +747,15 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			emit(pipeline.EventMilestone, "verify",
 				fmt.Sprintf("external oracles: %d probe(s) → %d proven, %d disproven", probes, proven, disproven))
 		}
+		// Count findings ground truth actually PROVED this campaign — including
+		// the ones the exploit/recon adaptive sweeps proved outside the
+		// corroborator (SSRF, SSTI, 403-bypass, command injection, …). This is
+		// the headline credibility number: vulnerabilities proven against the
+		// live target, not model judgments.
+		if n, byClass := countVerifiedFindings(context.Background(), board); n > 0 {
+			emit(pipeline.EventMilestone, "verify",
+				fmt.Sprintf("verified exploitation: %d finding(s) proven by external oracles [%s]", n, byClass))
+		}
 	}
 
 	// Final cost summary. The ROI verdict (bounty value vs. spend) lands
@@ -758,6 +768,54 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	emit(pipeline.EventMilestone, "orchestrator",
 		fmt.Sprintf("Swarm campaign complete in %s — see ./reports", elapsed))
 	return nil
+}
+
+// countVerifiedFindings tallies the campaign's findings that an external oracle
+// PROVED (ClassifiedFinding.Verified), de-duplicated by finding ID and grouped
+// by attack category. The second return is a compact, deterministically-ordered
+// "class=count" summary (e.g. "ssrf=2, ssti=1"). Best-effort: a query error
+// yields zero, never a failed run.
+func countVerifiedFindings(ctx context.Context, board blackboard.Board) (int, string) {
+	if board == nil {
+		return 0, ""
+	}
+	found, err := board.Query(ctx, blackboard.Predicate{
+		Types: []blackboard.FindingType{blackboard.TypeMisconfig, blackboard.TypeCVEMatch},
+		Limit: 500,
+	})
+	if err != nil {
+		return 0, ""
+	}
+	byClass := map[string]int{}
+	seen := map[string]struct{}{}
+	total := 0
+	for _, f := range found {
+		var cf pipeline.ClassifiedFinding
+		if json.Unmarshal(f.Data, &cf) != nil || !cf.Verified {
+			continue
+		}
+		id := cf.ID.String()
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		class := cf.AttackCategory
+		if class == "" {
+			class = "other"
+		}
+		byClass[class]++
+		total++
+	}
+	classes := make([]string, 0, len(byClass))
+	for c := range byClass {
+		classes = append(classes, c)
+	}
+	sort.Strings(classes)
+	parts := make([]string, len(classes))
+	for i, c := range classes {
+		parts[i] = fmt.Sprintf("%s=%d", c, byClass[c])
+	}
+	return total, strings.Join(parts, ", ")
 }
 
 // DefaultSwarmTimeBudget is the default wall-clock cap for a swarm campaign.
