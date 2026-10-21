@@ -390,22 +390,27 @@ Enterprise services in detail:
 
 ---
 
-## License
+## Licensing and commercial editions
 
-**GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
+Pentest Swarm AI follows an open-core model. The Community Edition is licensed
+under GNU AGPL-3.0-only; see LICENSE. Commercial use of the Community Edition is
+permitted subject to that license. Armur AI also offers commercial, enterprise,
+and hosted products, which may include separately licensed components.
 
-### What this means for you
+For the planned separate-control-plane product, the Community Edition will run
+as a separately executed, pinned, unmodified public release under AGPL. This
+product architecture does not depend on proprietary relicensing of existing
+community contributions.
 
-| Use case | Allowed? |
-|---|---|
-| Run Pentest Swarm on your own infrastructure (CI, laptop, internal red team) | ✅ yes, no obligations |
-| Use it on authorized bug-bounty programs / pentests | ✅ yes, no obligations |
-| Fork it for your own private experiments | ✅ yes, no obligations |
-| Distribute a modified binary | ✅ yes — must share your modifications under AGPL |
-| Run a modified version as a **paid SaaS** or network service | ✅ yes — must share your modifications under AGPL |
+A signed contributor license agreement may grant Armur AI additional rights,
+including rights to distribute covered contributions under proprietary terms,
+while contributors retain copyright. Earlier contributions are not covered by
+a new CLA merely because the policy is introduced. See CONTRIBUTING.md for the
+applicable policy and effective date.
 
-The AGPL exists specifically to prevent the SaaS-fork loophole: anyone who improves Pentest Swarm and offers it commercially must share their improvements with the community. We made it open source; we want it to *stay* open source even as it scales.
-
-If you have a use case the table doesn't cover, open an issue and ask.
+Distribution and modification can create notice and corresponding-source
+obligations. AGPL section 13 addresses remote interaction with modified
+versions. The license text controls; the price charged for a product or service
+does not determine its obligations.
 
 Built by [Armur AI](https://github.com/Armur-Ai).
