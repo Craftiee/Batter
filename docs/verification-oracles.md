@@ -144,6 +144,12 @@ Each producer builds the spec and runs a scope-guarded, rate-limited oracle via
 a verifier injected under `--verify`, then stamps `Verified` only on a Proven
 verdict — a no-op otherwise, never a downgrade.
 
-Seven classes now have live producers. The spec API (`verify.NewOOBSpec` /
+- **Blind OS command injection** (out-of-band): the exploit agent's adaptive
+  sweep injects a shell polyglot (`;curl §OOB§;` and backtick/subshell/pipe
+  breakouts) into query parameters. The target's machine fetching the callback
+  is the proof — no response signal needed. Needs `interactsh-client` on PATH.
+  Producer: `exploit.CmdInjectionOOBSpec`.
+
+Eight classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
-(XXE / command-injection OOB, …).
+(XXE OOB exfiltration, …).

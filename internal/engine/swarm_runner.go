@@ -630,11 +630,13 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 		// oracle — but only when an interactsh listener is available (OOB needs
 		// infrastructure we control; without it there is no callback to observe).
 		if oobSession != nil {
-			exploitSwarm.SetSSRFVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			oobVerifier := func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
 				o := oracle.NewOOB(oobSession, oracle.LiveDelivery(guardedDoer), oracle.WithWindow(20*time.Second))
 				v, _, receipt, err := o.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
 				return err == nil && v == verify.Proven, receipt
-			})
+			}
+			exploitSwarm.SetSSRFVerifier(oobVerifier)
+			exploitSwarm.SetCmdInjectionVerifier(oobVerifier)
 		}
 
 		// The exploit agent's adaptive sweep re-proves 403 bypasses with the same
