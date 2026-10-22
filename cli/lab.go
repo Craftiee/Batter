@@ -468,6 +468,37 @@ const labNodeGoatCompose = `services:
       - "127.0.0.1:4000:4000"
 `
 
+// labPixiCompose is Pixi (DevSlop), a MongoDB-backed vulnerable app — BOLA,
+// mass assignment, admin functions behind a bare token check, and a JWT that
+// embeds the user's password. The only reliable prebuilt image
+// (insecureapps/pixi-app) is the older *web* build (server-rendered routes like
+// /register and /other_users_profile/:id), not the /api/* JSON build that
+// internal/agent/recon/apiprofile_pixi.go curates — so that profile won't
+// fingerprint it, and recon reaches it through the crawl plus the --verify
+// sweeps instead. The app hardcodes its Mongo host as `pixidb:27017`, so the
+// Mongo service MUST be named pixidb; a healthcheck gates app start and
+// restart:on-failure covers a slow first connect. The image is amd64-only, so it
+// runs under emulation on Apple Silicon (fine for a small Node app, just slower).
+// Kept in sync with deploy/lab/pixi/docker-compose.yml.
+const labPixiCompose = `services:
+  pixidb:
+    image: mongo:4.4
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  pixi:
+    image: insecureapps/pixi-app:latest
+    platform: linux/amd64
+    restart: on-failure
+    depends_on:
+      pixidb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8090:8000"
+`
+
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -577,6 +608,17 @@ var labProfiles = map[string]labProfile{
 		readyTimeout: 4 * time.Minute,
 		note:         "cookie-session app — register at /signup; headline flaws: IDOR on /allocations/:userId, server-side JS injection on /contributions, open-redirect/SSRF on /learn?url=",
 	},
+	"pixi": {
+		name:         "pixi",
+		display:      "Pixi (DevSlop, web build)",
+		compose:      labPixiCompose,
+		target:       "http://localhost:8090",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8090/login",
+		upTimeout:    6 * time.Minute,
+		readyTimeout: 4 * time.Minute,
+		note:         "web build (amd64, emulated on Apple Silicon); register at /register, BOLA on /other_users_profile/:id, mass assignment + admin routes. Reached via crawl + --verify sweeps (the curated /api profile targets the source-built API build)",
+	},
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -608,7 +650,7 @@ type LabTarget struct {
 // web-app labs), falling back to alphabetical for anything unlisted. Keeping
 // one ordering here means the CLI error, the TUI picker, and docs agree.
 func labTargetNames() []string {
-	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful", "nodegoat"}
+	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful", "nodegoat", "pixi"}
 	seen := map[string]bool{}
 	var out []string
 	for _, n := range order {

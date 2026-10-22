@@ -38,7 +38,7 @@ var labListCmd = &cobra.Command{
 		_ = w.Flush()
 		fmt.Fprintln(out)
 		fmt.Fprintln(out, "More targets (run from upstream, then scan — see deploy/lab/<name>/):")
-		fmt.Fprintln(out, "  vapi, pixi, hackazon  (recon auto-fingerprints their API surface)")
+		fmt.Fprintln(out, "  vapi, hackazon  (recon auto-fingerprints their API surface)")
 		fmt.Fprintln(out, "  dvws, brokencrystals  (OpenAPI auto-discovery + crawl)")
 		return nil
 	},

@@ -1,14 +1,30 @@
 # Pixi (DevSlop) — practice target
 
-Pixi is a MongoDB-backed vulnerable API + SPA from the DevSlop project: NoSQL
-auth bypass, mass assignment of `is_admin`, BFLA admin routes, BOLA, broken
-ownership on picture deletes, and a JWT that embeds the user's password.
+Pixi is a MongoDB-backed vulnerable app from the DevSlop project: BOLA /
+cross-user reads, mass assignment of admin, admin functions behind a bare token
+check, and a JWT that embeds the user's password.
 Project: https://github.com/DevSlop/Pixi (MIT).
 
-It is **not** a `--lab` one-command target because the app builds from source
-(no official prebuilt app image). Run it from the upstream repo, then scan the
-API — recon fingerprints Pixi via `internal/agent/recon/apiprofile_pixi.go` and
-emits its `/api/*` surface.
+It **is** a one-command `--lab` target, using the only reliable prebuilt image
+(`insecureapps/pixi-app`) — the older **web build** (server-rendered routes),
+paired with a one-container Mongo (the app hardcodes the Mongo host `pixidb`):
+
+```sh
+pentestswarm scan --lab --lab-target pixi --verify --follow
+```
+
+Two honest caveats:
+- The image is **amd64-only**, so it runs under emulation on Apple Silicon
+  (fine for a small Node app, just slower).
+- This web build exposes server-rendered routes (`/register`, `/login`,
+  `/other_users_profile/:id` for BOLA, `/admin/*`), **not** the `/api/*` JSON
+  surface that the curated recon profile
+  (`internal/agent/recon/apiprofile_pixi.go`) targets. That profile fingerprints
+  `/api/pictures`, which 404s here, so it won't fire — the swarm reaches this
+  build through its crawl plus the `--verify` sweeps instead.
+
+Prefer the source-built `/api/*` build (what the recon profile curates)? Run it
+from upstream and scan the API base:
 
 ```sh
 git clone https://github.com/DevSlop/Pixi
@@ -21,6 +37,5 @@ pentestswarm scan http://localhost:8090 --scope 127.0.0.1/32,localhost --swarm -
 docker compose down -v
 ```
 
-The API is served at `http://localhost:8090/api/...`; scan that base. Login and
-register use the body fields **`user`** and **`pass`** (not email/password), and
-register accepts an `is_admin` field (the mass-assignment flaw).
+Login and register use the body fields **`user`** and **`pass`** (not
+email/password), and register accepts an `is_admin` field (the mass-assignment flaw).
