@@ -163,7 +163,12 @@ verdict — a no-op otherwise, never a downgrade.
   value to LDAP-ish search endpoints (path contains ldap); the wildcard result
   set diverging from a specific control proves the filter is injectable.
   Producers: `exploit.LDAPInjectionSpec` / `LDAPInjectionSpecs`.
+- **Open redirect** (header-aware): the adaptive sweep points redirect-sink
+  parameters (url/redirect/next/return/...) at a safe sentinel URL
+  (evil.pentestswarm.invalid). A 3xx whose Location points at that attacker host
+  proves it — read from the response HEADER by a dedicated non-redirect-following
+  oracle. Producer: `exploit.OpenRedirectSpec`.
 
-Eleven classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Twelve classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
 (header-aware open-redirect/CORS, LDAP injection, …).
