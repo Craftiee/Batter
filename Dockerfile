@@ -24,9 +24,13 @@
 # ───────────────────────────────────────────────────────────────────────────
 # Stage 1: build the swarm binary
 # ───────────────────────────────────────────────────────────────────────────
-FROM golang:1.25-bookworm AS swarm-build
+FROM golang:1.27-bookworm AS swarm-build
 
 WORKDIR /src
+
+# GOTOOLCHAIN=auto lets Go fetch the toolchain go.mod asks for (>= 1.26) when
+# the base image is older, so a go.mod bump never needs a matching base re-tag.
+ENV GOTOOLCHAIN=auto
 
 # Layer the build so dependency downloads are cached separately from the
 # source tree — incremental rebuilds only repay the compile step.
@@ -49,7 +53,7 @@ RUN CGO_ENABLED=1 go build \
 # A separate stage so we can throw away the Go toolchain at the end. Each
 # `go install` writes to /out/bin; the runtime stage scoops up that whole
 # directory into /usr/local/bin.
-FROM golang:1.25-bookworm AS tools-build
+FROM golang:1.27-bookworm AS tools-build
 
 # libpcap-dev is required at COMPILE time for naabu's raw-socket port scan.
 # The runtime stage installs libpcap0.8 for the runtime ABI.
