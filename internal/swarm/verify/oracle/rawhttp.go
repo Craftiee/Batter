@@ -42,6 +42,24 @@ func sendRaw(ctx context.Context, doer HTTPDoer, target, raw string) (status int
 	return resp.StatusCode, string(b), latency, nil
 }
 
+// sendRawHeaders is sendRaw but returns the response status and headers (not the
+// body) — for probes whose signal is a header, e.g. open-redirect's Location.
+// The caller supplies a doer that does NOT follow redirects, so the 3xx and its
+// Location are observable.
+func sendRawHeaders(ctx context.Context, doer HTTPDoer, target, raw string) (status int, header http.Header, err error) {
+	req, err := parseRaw(ctx, target, raw)
+	if err != nil {
+		return 0, nil, err
+	}
+	resp, err := doer.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxProbeBody))
+	return resp.StatusCode, resp.Header, nil
+}
+
 // parseRaw turns a raw HTTP/1.1 request into a client *http.Request aimed at
 // target's scheme and host. Request lines may use LF or CRLF.
 func parseRaw(ctx context.Context, target, raw string) (*http.Request, error) {
