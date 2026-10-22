@@ -76,6 +76,23 @@ func LiveTimeProbe(doer HTTPDoer) TimeProbe {
 	}
 }
 
+// LiveRedirectProbe builds the open-redirect RedirectProbe: it injects the
+// attack URL at the marker and returns the response status + Location header
+// without following the redirect (doer must be a non-redirect-following client).
+func LiveRedirectProbe(doer HTTPDoer) RedirectProbe {
+	return func(ctx context.Context, c verify.Candidate) (int, string, error) {
+		if c.Spec == nil {
+			return 0, "", fmt.Errorf("open-redirect: candidate carries no spec")
+		}
+		raw := c.Spec.Inject(c.Spec.AttackPayload)
+		status, header, err := sendRawHeaders(ctx, doer, c.Target, raw)
+		if err != nil {
+			return 0, "", fmt.Errorf("open-redirect probe: %w", err)
+		}
+		return status, header.Get("Location"), nil
+	}
+}
+
 // sendResp is sendRaw reduced to the Response the differential oracle compares.
 func sendResp(ctx context.Context, doer HTTPDoer, target, raw string) (Response, error) {
 	status, body, _, err := sendRaw(ctx, doer, target, raw)
