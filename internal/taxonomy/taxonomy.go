@@ -38,6 +38,7 @@ var table = []entry{
 	{[]string{"template injection", "ssti"}, Tag{"A03:2021-Injection", "CWE-1336", attackExploitApp}},
 	{[]string{"code injection"}, Tag{"A03:2021-Injection", "CWE-94", attackExploitApp}},
 	{[]string{"ldap injection"}, Tag{"A03:2021-Injection", "CWE-90", attackExploitApp}},
+	{[]string{"nosql", "no-sql"}, Tag{"A03:2021-Injection", "CWE-943", attackExploitApp}},
 	{[]string{"crlf"}, Tag{"A03:2021-Injection", "CWE-93", attackExploitApp}},
 
 	// SSRF (A10) — check before generic "request" words
@@ -51,7 +52,7 @@ var table = []entry{
 	{[]string{"idor", "insecure direct object", "bola", "broken object level"}, Tag{"A01:2021-Broken Access Control", "CWE-639", attackExploitApp}},
 	{[]string{"csrf", "cross-site request forgery"}, Tag{"A01:2021-Broken Access Control", "CWE-352", ""}},
 	{[]string{"open redirect"}, Tag{"A01:2021-Broken Access Control", "CWE-601", ""}},
-	{[]string{"privilege escalation", "broken access", "authorization", "authorisation"}, Tag{"A01:2021-Broken Access Control", "CWE-284", "T1068 Exploitation for Privilege Escalation"}},
+	{[]string{"privilege escalation", "broken access", "access-control", "access control bypass", "403 bypass", "bfla", "broken function level", "mass assignment", "authorization", "authorisation"}, Tag{"A01:2021-Broken Access Control", "CWE-284", "T1068 Exploitation for Privilege Escalation"}},
 
 	// Auth failures (A07)
 	{[]string{"authentication", "auth bypass", "weak password", "brute force", "credential stuffing", "jwt"}, Tag{"A07:2021-Identification and Authentication Failures", "CWE-287", "T1078 Valid Accounts"}},
