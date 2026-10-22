@@ -324,6 +324,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 				data, _ := json.Marshal(map[string]any{
 					"severity": string(cf.Severity), "title": cf.Title, "category": cf.AttackCategory,
 					"cvss": cf.CVSSScore, "confidence": string(cf.Confidence), "description": desc,
+					"verified": cf.Verified, "verified_by": cf.VerifiedBy,
 				})
 				onEvent(pipeline.CampaignEvent{
 					ID:         uuid.New(),
