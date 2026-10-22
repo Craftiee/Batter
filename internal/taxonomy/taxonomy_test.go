@@ -63,3 +63,29 @@ func TestWordMatch_NoSubstringFalsePositives(t *testing.T) {
 		t.Errorf("'ssl' should match crypto failures, got %+v ok=%v", tag, ok)
 	}
 }
+
+// Classifications for the verified-exploitation finding categories (Black Hat
+// Arsenal target set): NoSQL is Injection (CWE-943, not auth failure), and the
+// 403/access-control bypasses and BFLA/mass-assignment land in Broken Access
+// Control.
+func TestLookup_VerifiedExploitationCategories(t *testing.T) {
+	cases := []struct {
+		category, title, wantOWASP, wantCWE string
+	}{
+		{"nosql_injection", "NoSQL authentication bypass", "A03:2021-Injection", "CWE-943"},
+		{"broken_access_control", "Access-control bypass (403→200) via trailing-slash", "A01:2021-Broken Access Control", "CWE-284"},
+		{"ssti", "Server-Side Template Injection (ssti:Jinja2) in parameter name", "A03:2021-Injection", "CWE-1336"},
+		{"command_injection", "Blind OS command injection in parameter host", "A03:2021-Injection", "CWE-78"},
+		{"ssrf", "Server-Side Request Forgery (SSRF) via parameter url", "A10:2021-Server-Side Request Forgery", "CWE-918"},
+	}
+	for _, c := range cases {
+		tag, ok := Lookup(c.category, c.title)
+		if !ok {
+			t.Errorf("%q/%q: no classification", c.category, c.title)
+			continue
+		}
+		if tag.OWASP != c.wantOWASP || tag.CWE != c.wantCWE {
+			t.Errorf("%q/%q => %s/%s, want %s/%s", c.category, c.title, tag.OWASP, tag.CWE, c.wantOWASP, c.wantCWE)
+		}
+	}
+}

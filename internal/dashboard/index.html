@@ -395,6 +395,11 @@
       <div class="head"><h2 class="sec">Proven Attack Chains</h2><span class="rule"></span><span class="tag mono" id="chainReportTag"></span></div>
       <div id="chainReport"></div>
     </div>
+    <div class="panel" id="chainPlanPanel" style="margin-bottom:16px;display:none">
+      <div class="head"><h2 class="sec">Vulnerability Chaining</h2><span class="rule"></span><span class="tag mono">how the findings combine</span></div>
+      <div id="attackPathWrap" style="display:none"><h4>Attack path to objective</h4><ol id="attackPath" class="chainplan"></ol></div>
+      <div id="killChainsWrap" style="display:none"><h4>Kill chains</h4><ul id="killChains" class="chainplan"></ul></div>
+    </div>
     <div class="panel"><div class="head"><h2 class="sec">Graded Findings</h2><span class="rule"></span></div>
       <div id="reportFindings"></div>
       <details class="fd" id="narrativeWrap" style="--sev:var(--hair)">
@@ -448,12 +453,14 @@ function findingBodyHTML(f){const k=sevKey(f.severity),c=sevCol(k);
   const what=f.description?esc(f.description):'<span style="color:var(--ink-faint);font-family:var(--mono)">No extended description available yet — the graded report fills this in once the run completes.</span>';
   const evid=f.evidence?`<h4>Evidence</h4><div class="term"><div class="chrome"><i></i><i></i><i></i></div><pre>${esc(String(f.evidence).slice(0,4000))}</pre></div>`:'';
   const rem=f.remediation?`<h4>Remediation</h4><div class="fbody">${esc(f.remediation)}</div>`:'';
-  return `<div class="pills">${pills}</div>
+  const proven=f.verified?`<div class="why" style="--sev:#16a34a"><span class="k">✅ Proven against the live target</span>${esc(f.verifiedBy||'An external, non-LLM oracle confirmed this finding.')}</div>`:'';
+  return `<div class="pills">${pills}</div>${proven}
     <div class="why" style="--sev:${c}"><span class="k">Why this grade</span>${esc(whyGrade(f))}</div>
     <h4>What it is</h4><div class="fbody">${what}</div>${evid}${rem}`;}
 function buildFinding(f,more){const k=sevKey(f.severity),c=sevCol(k);
   const d=document.createElement('details');d.className='fd';d.style.setProperty('--sev',c);
-  d.innerHTML=`<summary><span class="badge" style="--sev:${c}">${SEV[k].label}</span><span class="ttl">${esc(f.title||'')}</span>${f.cvss?`<span class="cvss">CVSS ${esc(String(f.cvss))}</span>`:''}<span class="more">${more||'details'}</span><span class="chev">▸</span></summary><div class="body">${findingBodyHTML(f)}</div>`;
+  const vrf=f.verified?`<span class="badge" title="Proven against the live target by an external oracle${f.verifiedBy?': '+esc(f.verifiedBy):''}" style="--sev:#16a34a">✅ VERIFIED</span>`:'';
+  d.innerHTML=`<summary><span class="badge" style="--sev:${c}">${SEV[k].label}</span>${vrf}<span class="ttl">${esc(f.title||'')}</span>${f.cvss?`<span class="cvss">CVSS ${esc(String(f.cvss))}</span>`:''}<span class="more">${more||'details'}</span><span class="chev">▸</span></summary><div class="body">${findingBodyHTML(f)}</div>`;
   return d;}
 addEventListener('keydown',e=>{if(e.key==='Escape'){const open=document.querySelectorAll('details.fd[open]');if(open.length){open.forEach(d=>d.open=false);e.preventDefault();}}});
 
@@ -823,7 +830,7 @@ es.onmessage=m=>{let ev;try{ev=JSON.parse(m.data);}catch(e){return;}if(!S.start)
     case 'meta':document.getElementById('target').textContent=ev.detail||'—';document.getElementById('objective').textContent=ev.title||'';break;
     case 'spend':{const x=(ev.detail||'').match(/\$([0-9.]+)/);if(x)document.getElementById('spend').textContent='$'+x[1];break;}
     case 'endpoint':S.surface++;countTo(document.getElementById('surface'),S.surface);addEndpointNode(ev.detail||'');setNow('recon · mapped '+(ev.detail||'endpoint'));break;
-    case 'finding':addFinding({severity:ev.severity,title:ev.title,category:ev.category,cvss:ev.cvss,confidence:ev.confidence,description:ev.description});setNow('classifier · graded '+sevKey(ev.severity)+' — '+(ev.title||''));break;
+    case 'finding':addFinding({severity:ev.severity,title:ev.title,category:ev.category,cvss:ev.cvss,confidence:ev.confidence,description:ev.description,verified:ev.verified,verifiedBy:ev.verifiedBy});setNow('classifier · graded '+sevKey(ev.severity)+(ev.verified?' ✅ VERIFIED':'')+' — '+(ev.title||''));break;
     case 'chain':addChain(ev);setNow('exploit · building chain "'+(ev.chainName||'attack chain')+'"');break;
     case 'chainstep':stepChain(ev);setNow('exploit · '+(ev.step||'step')+' — '+(ev.ok?'proven':'no exploit'));break;
     case 'probe':probeCount++;addProbeNode(ev.ok,ev.detail);fireAgent('exploit');setPhase('exploit');
@@ -880,11 +887,21 @@ function renderReport(rep){document.getElementById('report').style.display='bloc
   const exec=(rep.executive_summary||'').replace(/^Executive Summary:\s*/i,'').replace(/\n{2,}/g,'\n').trim();
   document.getElementById('execWrap').innerHTML=`<div class="exec"><span class="lbl">Executive Summary</span>${exec?esc(exec).slice(0,900):esc(genExec())}</div>`;
   renderChainReport();
-  const fs=(rep.findings||[]).map(f=>({severity:f.severity,title:f.title,cvss:f.cvss_score,description:f.description,evidence:(f.evidence||[]).map(e=>e.content).filter(Boolean).join('\n\n'),remediation:f.remediation,category:f.category||'',confidence:f.confidence||'',target:(f.affected_components||[])[0]||''}));
+  const fs=(rep.findings||[]).map(f=>({severity:f.severity,title:f.title,cvss:f.cvss_score,description:f.description,evidence:(f.evidence||[]).map(e=>e.content).filter(Boolean).join('\n\n'),remediation:f.remediation,category:f.category||'',confidence:f.confidence||'',target:(f.affected_components||[])[0]||'',verified:f.verified,verifiedBy:f.verified_by}));
   renderFindingList(fs.length?fs:S.findingList,'read finding');
+  renderChainPlan(rep.attack_path||[],rep.kill_chains||[]);
   const nar=(rep.attack_narrative||'').trim();document.getElementById('narrativeWrap').style.display=nar?'block':'none';
   document.getElementById('narrative').innerHTML=nar?esc(nar).replace(/\n/g,'<br>'):'';
   document.getElementById('roi').textContent=(rep.roi_footer||'').replace(/\*\*/g,'');}
+function renderChainPlan(path,chains){
+  const panel=document.getElementById('chainPlanPanel');
+  const apW=document.getElementById('attackPathWrap'),ap=document.getElementById('attackPath');
+  const kcW=document.getElementById('killChainsWrap'),kc=document.getElementById('killChains');
+  ap.innerHTML='';kc.innerHTML='';
+  const li=t=>{const el=document.createElement('li');el.style.cssText='font-family:var(--mono);font-size:12px;margin:.3rem 0;line-height:1.5';el.textContent=t;return el;};
+  if(path&&path.length){path.forEach(s=>ap.appendChild(li(s)));apW.style.display='block';}else apW.style.display='none';
+  if(chains&&chains.length){chains.forEach(s=>kc.appendChild(li(s)));kcW.style.display='block';}else kcW.style.display='none';
+  panel.style.display=((path&&path.length)||(chains&&chains.length))?'block':'none';}
 </script>
 </body>
 </html>

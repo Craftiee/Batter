@@ -488,11 +488,14 @@ func publishToDashboard(dash *livedash.Server, e pipeline.CampaignEvent) {
 			Cvss        float64 `json:"cvss"`
 			Confidence  string  `json:"confidence"`
 			Description string  `json:"description"`
+			Verified    bool    `json:"verified"`
+			VerifiedBy  string  `json:"verified_by"`
 		}
 		if json.Unmarshal(e.Data, &d) == nil && d.Title != "" {
 			dash.PublishFinding(livedash.Event{
 				Severity: d.Severity, Title: d.Title, Category: d.Category,
 				Cvss: d.Cvss, Confidence: d.Confidence, Description: d.Description,
+				Verified: d.Verified, VerifiedBy: d.VerifiedBy,
 			})
 			return
 		}

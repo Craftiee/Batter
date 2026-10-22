@@ -149,6 +149,7 @@ type FindingDisplay struct {
 	Severity pipeline.Severity
 	Title    string
 	Target   string
+	Verified bool // proven against the live target by an external oracle (--verify)
 }
 
 // PhaseInfo tracks phase progress.
@@ -315,10 +316,12 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 		// ({"severity","title",...}); fall back to text if it's absent.
 		title := event.Detail
 		var sev pipeline.Severity = pipeline.SeverityMedium
+		verified := false
 		if len(event.Data) > 0 {
 			var d struct {
 				Severity string `json:"severity"`
 				Title    string `json:"title"`
+				Verified bool   `json:"verified"`
 			}
 			if json.Unmarshal(event.Data, &d) == nil {
 				if d.Title != "" {
@@ -327,6 +330,7 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 				if d.Severity != "" {
 					sev = pipeline.Severity(strings.ToLower(d.Severity))
 				}
+				verified = d.Verified
 			}
 		} else {
 			switch {
@@ -339,7 +343,7 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 			}
 		}
 		m.severityMap[sev]++
-		m.findings = append(m.findings, FindingDisplay{Severity: sev, Title: title})
+		m.findings = append(m.findings, FindingDisplay{Severity: sev, Title: title, Verified: verified})
 		m.bumpAgent("exploit")
 
 	case pipeline.EventMilestone:
@@ -875,7 +879,13 @@ func (m Model) renderFindings(colW int) string {
 		default:
 			style = findingLow
 		}
-		b.WriteString(" " + style.Render("●") + " " + truncateStr(f.Title, titleW) + "\n")
+		mark := ""
+		tw := titleW
+		if f.Verified {
+			mark = findingLow.Render("✓ ") // green check — proven against the live target
+			tw -= 2
+		}
+		b.WriteString(" " + style.Render("●") + " " + mark + truncateStr(f.Title, tw) + "\n")
 	}
 
 	if len(m.findings) == 0 {

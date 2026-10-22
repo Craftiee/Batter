@@ -324,6 +324,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 				data, _ := json.Marshal(map[string]any{
 					"severity": string(cf.Severity), "title": cf.Title, "category": cf.AttackCategory,
 					"cvss": cf.CVSSScore, "confidence": string(cf.Confidence), "description": desc,
+					"verified": cf.Verified, "verified_by": cf.VerifiedBy,
 				})
 				onEvent(pipeline.CampaignEvent{
 					ID:         uuid.New(),
@@ -638,6 +639,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 			exploitSwarm.SetSSRFVerifier(oobVerifier)
 			exploitSwarm.SetCmdInjectionVerifier(oobVerifier)
+			exploitSwarm.SetXXEVerifier(oobVerifier)
 		}
 
 		// The exploit agent's adaptive sweep re-proves 403 bypasses with the same
@@ -652,6 +654,14 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 		// differential oracle (an arithmetic payload whose product appears only
 		// when the engine evaluates it).
 		exploitSwarm.SetSSTIVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
+			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
+
+		// The exploit agent's adaptive sweep re-proves NoSQL auth bypass with the
+		// same differential oracle (operator-object login vs wrong-creds control).
+		exploitSwarm.SetNoSQLVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
 			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
 			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
 			return err == nil && v == verify.Proven, receipt

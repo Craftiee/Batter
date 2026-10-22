@@ -16,9 +16,22 @@ import (
 // available (config/env/keychain), so the launcher won't prompt for one.
 // APIKey is an output: a key the user pasted into the launcher for a
 // key-based provider (empty otherwise).
+// LabChoice is a bundled practice target shown in the launcher's lab picker.
+// The caller (cli) fills Labs from the lab registry so every registered target
+// appears automatically.
+type LabChoice struct {
+	Name    string // --lab-target value
+	Display string // human-facing name
+	Note    string // optional heads-up (resources / first-run steps)
+}
+
 type LaunchConfig struct {
-	IsLab      bool
-	Lab        string
+	IsLab bool
+	Lab   string
+	// Labs is the bundled-target list rendered in the picker. When empty the
+	// launcher falls back to a built-in default (keeps tests/standalone use
+	// working).
+	Labs       []LabChoice
 	Target     string
 	Mode       string
 	Provider   string
@@ -169,7 +182,7 @@ type launchModel struct {
 	ti            textinput.Model
 	tiKey         textinput.Model
 	tType         int // 0 = custom URL, 1 = bundled lab
-	labs          []string
+	labChoices    []LabChoice
 	labIdx        int
 	modes         []string
 	modeIdx       int
@@ -191,6 +204,23 @@ type launchModel struct {
 	focus            int
 	launched         bool
 	err              string
+}
+
+// labDisplays returns the human-facing names for the picker row.
+func (m launchModel) labDisplays() []string {
+	out := make([]string, len(m.labChoices))
+	for i, c := range m.labChoices {
+		out[i] = c.Display
+	}
+	return out
+}
+
+// labName returns the --lab-target value for the current selection.
+func (m launchModel) labName() string {
+	if m.labIdx < 0 || m.labIdx >= len(m.labChoices) {
+		return ""
+	}
+	return m.labChoices[m.labIdx].Name
 }
 
 func indexOf(ss []string, v string) int {
@@ -231,7 +261,15 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 		providers = []string{"together", "openrouter", "ollama", "claude", "openai", "gemini", "lmstudio", "orcarouter", "bedrock"}
 	}
 	modes := []string{"manual", "bugbounty", "ctf", "asm"}
-	labs := []string{"crapi", "juiceshop", "vampi", "dvga"}
+	labChoices := def.Labs
+	if len(labChoices) == 0 {
+		// Fallback for standalone/test use; the cli caller normally supplies the
+		// full registry so every bundled lab appears.
+		labChoices = []LabChoice{
+			{Name: "juiceshop", Display: "juiceshop"}, {Name: "crapi", Display: "crapi"},
+			{Name: "vampi", Display: "vampi"}, {Name: "dvga", Display: "dvga"},
+		}
+	}
 	mi := indexOf(modes, def.Mode)
 	if mi < 0 {
 		mi = 0
@@ -241,7 +279,7 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 		pi = 0
 	}
 	return launchModel{
-		ti: ti, tiKey: tiKey, tiJev: tiJev, tType: 0, labs: labs, labIdx: 0, modes: modes, modeIdx: mi,
+		ti: ti, tiKey: tiKey, tiJev: tiJev, tType: 0, labChoices: labChoices, labIdx: 0, modes: modes, modeIdx: mi,
 		providers: providers, provIdx: pi, swarm: def.Swarm, active: def.ActiveScan,
 		budget: budgetOrDefault(def.BudgetUSD), liveIdx: liveViewIndex(def.LiveView),
 		keyConfigured: def.KeyConfigured, jevKeyConfigured: def.JevKeyConfigured, status: def.Status, focus: 0,
@@ -310,7 +348,7 @@ func (m *launchModel) adjust(d int) {
 		m.refocus()
 	case fTargetOrLab:
 		if m.tType == 1 {
-			m.labIdx = (m.labIdx + d + len(m.labs)) % len(m.labs)
+			m.labIdx = (m.labIdx + d + len(m.labChoices)) % len(m.labChoices)
 		}
 	case fMode:
 		m.modeIdx = (m.modeIdx + d + len(m.modes)) % len(m.modes)
@@ -468,7 +506,7 @@ func (m launchModel) View() string {
 		}
 		b.WriteString(row(fTargetOrLab, "Target URL", field) + "\n")
 	} else {
-		b.WriteString(row(fTargetOrLab, "Lab target", m.sel(m.labs, m.labIdx)) + "\n")
+		b.WriteString(row(fTargetOrLab, "Lab target", m.sel(m.labDisplays(), m.labIdx)) + "\n")
 	}
 	b.WriteString(row(fMode, "Scan mode", m.sel(m.modes, m.modeIdx)) + "\n")
 	if d := modeDesc(m.modes[m.modeIdx]); d != "" {
@@ -662,7 +700,7 @@ func RunLauncher(providers []string, def LaunchConfig) (LaunchConfig, bool, erro
 	}
 	return LaunchConfig{
 		IsLab:       fm.tType == 1,
-		Lab:         fm.labs[fm.labIdx],
+		Lab:         fm.labName(),
 		Target:      strings.TrimSpace(fm.ti.Value()),
 		Mode:        fm.modes[fm.modeIdx],
 		Provider:    prov,

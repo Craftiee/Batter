@@ -43,6 +43,10 @@ type Event struct {
 	Cvss        float64 `json:"cvss,omitempty"`
 	Confidence  string  `json:"confidence,omitempty"`
 	Description string  `json:"description,omitempty"`
+	// Verified is true when an external (non-LLM) oracle PROVED the finding
+	// against the live target; VerifiedBy is the proof receipt (--verify).
+	Verified   bool   `json:"verified,omitempty"`
+	VerifiedBy string `json:"verifiedBy,omitempty"`
 	Status      string  `json:"status,omitempty"` // "running" | "complete", for "status"
 	// Attack-chain fields ("chain" carries ChainID+ChainName+Steps; "chainstep"
 	// carries ChainID+Step+Ok).
