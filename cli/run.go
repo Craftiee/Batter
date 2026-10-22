@@ -48,6 +48,11 @@ func launchInteractive() error {
 	}
 
 	def := ui.LaunchConfig{Mode: "manual", Swarm: true, ActiveScan: true, LiveView: "both"}
+	// Populate the launcher's lab picker from the real registry so every
+	// bundled --lab target appears automatically (no hard-coded list to drift).
+	for _, lt := range LabTargets() {
+		def.Labs = append(def.Labs, ui.LabChoice{Name: lt.Name, Display: lt.Display, Note: lt.Note})
+	}
 	// Together AI (hosted Llama/Qwen/DeepSeek) leads the list — the most
 	// common "bring your own hosted open-weight model" choice.
 	providers := []string{"together", "openrouter", "ollama", "claude", "musespark", "openai", "gemini", "lmstudio", "orcarouter", "bedrock"}

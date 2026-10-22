@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -521,9 +523,59 @@ func resolveLabProfile(name string) (labProfile, error) {
 	p, ok := labProfiles[name]
 	if !ok {
 		return labProfile{}, fmt.Errorf(
-			"unknown --lab-target %q; available targets: juiceshop, crapi, vampi, dvga, dvwa, webgoat, bwapp, mutillidae", name)
+			"unknown --lab-target %q; available targets: %s", name, strings.Join(labTargetNames(), ", "))
 	}
 	return p, nil
+}
+
+// LabTarget is a bundled practice target surfaced in the `run` launcher's picker
+// (and anywhere else that needs the list). It is the public, UI-facing view of a
+// labProfile so callers don't re-hardcode the set.
+type LabTarget struct {
+	Name    string // --lab-target value
+	Display string // human-facing name
+	Note    string // optional one-line heads-up (resources, first-run steps)
+}
+
+// labTargetNames returns the registered --lab target names in a stable,
+// demo-friendly order (the well-known API/GraphQL labs first, then the newer
+// web-app labs), falling back to alphabetical for anything unlisted. Keeping
+// one ordering here means the CLI error, the TUI picker, and docs agree.
+func labTargetNames() []string {
+	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae"}
+	seen := map[string]bool{}
+	var out []string
+	for _, n := range order {
+		if _, ok := labProfiles[n]; ok {
+			out = append(out, n)
+			seen[n] = true
+		}
+	}
+	rest := make([]string, 0)
+	for n := range labProfiles {
+		if !seen[n] {
+			rest = append(rest, n)
+		}
+	}
+	sort.Strings(rest)
+	return append(out, rest...)
+}
+
+// LabTargets returns the bundled targets for the launcher picker, in the stable
+// order above. This is the single source of truth — adding a labProfile makes it
+// appear in the TUI automatically.
+func LabTargets() []LabTarget {
+	names := labTargetNames()
+	out := make([]LabTarget, 0, len(names))
+	for _, n := range names {
+		p := labProfiles[n]
+		display := p.display
+		if display == "" {
+			display = n
+		}
+		out = append(out, LabTarget{Name: n, Display: display, Note: p.note})
+	}
+	return out
 }
 
 // startLab writes the profile's compose file to a temp dir, brings the lab

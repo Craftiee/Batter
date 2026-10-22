@@ -73,3 +73,32 @@ func stripANSI(s string) string {
 	}
 	return b.String()
 }
+
+func TestLauncher_LabPickerUsesSuppliedRegistry(t *testing.T) {
+	def := LaunchConfig{Labs: []LabChoice{
+		{Name: "dvwa", Display: "DVWA (Damn Vulnerable Web Application)"},
+		{Name: "webgoat", Display: "OWASP WebGoat"},
+	}}
+	m := newLaunchModel(nil, def)
+	disp := m.labDisplays()
+	if len(disp) != 2 || disp[0] != "DVWA (Damn Vulnerable Web Application)" {
+		t.Fatalf("picker should render supplied displays, got %v", disp)
+	}
+	if m.labName() != "dvwa" {
+		t.Errorf("labName()=%q, want dvwa", m.labName())
+	}
+	m.labIdx = 1
+	if m.labName() != "webgoat" {
+		t.Errorf("labName() after cycle=%q, want webgoat", m.labName())
+	}
+}
+
+func TestLauncher_LabPickerFallbackWhenEmpty(t *testing.T) {
+	m := newLaunchModel(nil, LaunchConfig{}) // no Labs supplied
+	if len(m.labChoices) == 0 {
+		t.Fatal("empty Labs should fall back to a built-in default, not an empty picker")
+	}
+	if m.labName() == "" {
+		t.Error("fallback should yield a selectable lab name")
+	}
+}
