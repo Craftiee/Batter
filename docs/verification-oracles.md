@@ -168,7 +168,11 @@ verdict — a no-op otherwise, never a downgrade.
   (evil.pentestswarm.invalid). A 3xx whose Location points at that attacker host
   proves it — read from the response HEADER by a dedicated non-redirect-following
   oracle. Producer: `exploit.OpenRedirectSpec`.
+- **Path traversal / LFI** (differential): the adaptive sweep traverses file-ish
+  parameters (file/path/page/doc/...) to /etc/passwd; the `root:` signature in
+  the attack response but not the control proves arbitrary file read. Producers:
+  `exploit.PathTraversalSpec` / `PathTraversalSpecs`.
 
-Twelve classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Thirteen classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
 (header-aware open-redirect/CORS, LDAP injection, …).
