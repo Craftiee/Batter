@@ -159,7 +159,11 @@ verdict — a no-op otherwise, never a downgrade.
   to XML-accepting endpoints (path contains xml/import/soap/rpc); a parser that
   resolves the entity calls back. Needs `interactsh-client`. Producer:
   `exploit.XXEOOBSpec`.
+- **LDAP injection** (differential): the adaptive sweep sends a wildcard filter
+  value to LDAP-ish search endpoints (path contains ldap); the wildcard result
+  set diverging from a specific control proves the filter is injectable.
+  Producers: `exploit.LDAPInjectionSpec` / `LDAPInjectionSpecs`.
 
-Ten classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Eleven classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
 (header-aware open-redirect/CORS, LDAP injection, …).
