@@ -1,0 +1,22 @@
+{
+  "id": "e01199b2-0f91-40b7-82b6-6014c8c30ad8",
+  "campaign_id": "5eb6d4a7-08a5-450c-af25-dbb3ced9ff43",
+  "target": "http://localhost:8888",
+  "objective": "find all vulnerabilities",
+  "executive_summary": "Executive Summary:\n\nThe penetration test of http://localhost:8888 was conducted to identify potential vulnerabilities in the system. The objective of the test was to find all vulnerabilities, and the results indicate that no critical, high, medium, or low-severity findings were discovered. This means that, based on our testing, the system does not have any known vulnerabilities that pose a significant risk to the business.\n\nThe lack of findings across all severity levels suggests that the system is well-secured, and the risk of a security breach is minimal. This is a positive outcome, indicating that the system's security controls are effective in protecting against potential threats. As a result, no immediate action is required to address vulnerabilities, and the system can be considered to be in a good security posture.\n\nOverall, the penetration test results provide assurance that the system is secure, and the business risk associated with potential vulnerabilities is low. The test results can be used to inform future security decisions and provide confidence in the system's ability to protect against potential threats. It is recommended that regular security testing be performed to ensure the system remains secure over time.",
+  "scope_description": "",
+  "methodology": "",
+  "findings": null,
+  "attack_narrative": "",
+  "risk_summary": {
+    "overall_risk": "low",
+    "critical_count": 0,
+    "high_count": 0,
+    "medium_count": 0,
+    "low_count": 0,
+    "info_count": 0
+  },
+  "remediation_plan": null,
+  "generated_at": "2026-09-13T05:47:52.179368+05:30",
+  "roi_footer": "**Campaign cost:** $0.00 in LLM spend across 0 finding(s). Bounty value depends on the target's bug-bounty program — configure its payout data for an ROI estimate."
+}

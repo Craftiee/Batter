@@ -1,0 +1,293 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Pentest Swarm AI",
+          "informationUri": "https://github.com/Armur-Ai/Pentest-Swarm-AI",
+          "version": "0.2",
+          "rules": [
+            {
+              "id": "pentestswarm/crapi-nosql-injection-coupon-validation-operator-i",
+              "name": "crAPI NoSQL injection: coupon validation operator injection",
+              "shortDescription": {
+                "text": "crAPI NoSQL injection: coupon validation operator injection"
+              },
+              "fullDescription": {
+                "text": "The coupon-validation endpoint (/community/api/v2/coupon/validate-coupon) interpolates the coupon_code into a MongoDB query without sanitisation. Submitting a query operator object ({\"coupon_code\":{\"$ne\":1}}) instead of a string matches an arbitrary stored coupon and returns it, where a non-existent string returns nothing — proving NoSQL operator injection.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI NoSQL injection vulnerability in the coupon-validation endpoint, follow these steps:\n\n1. **Input Validation and Sanitization**: Implement strict input validation and sanitization for the `coupon_code` parameter to ensure it only accepts expected string formats. This can be achieved by using a whitelist approach, where only specific characters and formats are allowed.\n\n2. **Use Parameterized Queries**: Modify the MongoDB query to use parameterized queries or prepared statements. This will separate the code from the data, preventing attackers from injecting malicious query operators.\n\n3. **Escape Special Characters**: Ensure that any special characters in the `coupon_code` are properly escaped before being interpolated into the MongoDB query. However, relying solely on escaping is not recommended as it may not cover all possible injection scenarios.\n\n4. **Use a Query Builder**: Consider using a query builder library that can safely construct MongoDB queries without the risk of injection. These libraries often provide a safe and structured way to build queries.\n\n5. **Implement Additional Security Measures**: Apply additional security measures such as rate limiting and IP blocking to prevent brute-force attacks and limit the potential damage from a successful injection.\n\n6. **Regular Security Audits and Testing**: Perform regular security audits and penetration testing to identify and address any similar vulnerabilities before they can be exploited.\n\n7. **Update Dependencies and Libraries**: Ensure all dependencies and libraries used in the application are up-to-date, as newer versions may include security patches for known vulnerabilities.\n\n8. **Code Review**: Conduct a thorough code review to identify any other instances of unsanitized user input being used in database queries and address them accordingly.\n\nBy following these steps, the risk of NoSQL injection attacks against the coupon-validation endpoint can be significantly mitigated.",
+                "markdown": "To remediate the crAPI NoSQL injection vulnerability in the coupon-validation endpoint, follow these steps:\n\n1. **Input Validation and Sanitization**: Implement strict input validation and sanitization for the `coupon_code` parameter to ensure it only accepts expected string formats. This can be achieved by using a whitelist approach, where only specific characters and formats are allowed.\n\n2. **Use Parameterized Queries**: Modify the MongoDB query to use parameterized queries or prepared statements. This will separate the code from the data, preventing attackers from injecting malicious query operators.\n\n3. **Escape Special Characters**: Ensure that any special characters in the `coupon_code` are properly escaped before being interpolated into the MongoDB query. However, relying solely on escaping is not recommended as it may not cover all possible injection scenarios.\n\n4. **Use a Query Builder**: Consider using a query builder library that can safely construct MongoDB queries without the risk of injection. These libraries often provide a safe and structured way to build queries.\n\n5. **Implement Additional Security Measures**: Apply additional security measures such as rate limiting and IP blocking to prevent brute-force attacks and limit the potential damage from a successful injection.\n\n6. **Regular Security Audits and Testing**: Perform regular security audits and penetration testing to identify and address any similar vulnerabilities before they can be exploited.\n\n7. **Update Dependencies and Libraries**: Ensure all dependencies and libraries used in the application are up-to-date, as newer versions may include security patches for known vulnerabilities.\n\n8. **Code Review**: Conduct a thorough code review to identify any other instances of unsanitized user input being used in database queries and address them accordingly.\n\nBy following these steps, the risk of NoSQL injection attacks against the coupon-validation endpoint can be significantly mitigated."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/crapi-excessive-data-exposure-community-feed-leaks",
+              "name": "crAPI excessive data exposure: community feed leaks user PII",
+              "shortDescription": {
+                "text": "crAPI excessive data exposure: community feed leaks user PII"
+              },
+              "fullDescription": {
+                "text": "The community feed (/community/api/v2/community/posts/recent) returns every post author's email address and internal vehicle id to any authenticated user. A normal account can harvest other users' personal data wholesale — and the vehicle ids feed the cross-user BOLA on the vehicle-location API.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI excessive data exposure vulnerability, the following steps should be taken:\n\n1. **Modify the community feed API endpoint** (`/community/api/v2/community/posts/recent`) to exclude sensitive user data, such as email addresses and internal vehicle IDs, from the response.\n2. **Implement data filtering and masking**: Only return necessary and non-sensitive information about post authors, such as usernames or display names.\n3. **Enforce strict access controls**: Limit access to sensitive user data to authorized personnel or services that require it to function, using techniques such as role-based access control (RBAC) or attribute-based access control (ABAC).\n4. **Update API documentation**: Reflect the changes made to the community feed API endpoint and ensure that all API consumers are aware of the new data exposure policies.\n5. **Conduct a thorough review**: Examine all API endpoints for similar data exposure vulnerabilities and apply the same remediation steps as necessary.\n6. **Test and verify**: Perform thorough testing of the updated community feed API endpoint to ensure that sensitive user data is no longer exposed and that the changes do not introduce any new vulnerabilities.\n7. **Monitor and audit**: Regularly monitor API activity and audit logs to detect and respond to any potential data exposure incidents.",
+                "markdown": "To remediate the crAPI excessive data exposure vulnerability, the following steps should be taken:\n\n1. **Modify the community feed API endpoint** (`/community/api/v2/community/posts/recent`) to exclude sensitive user data, such as email addresses and internal vehicle IDs, from the response.\n2. **Implement data filtering and masking**: Only return necessary and non-sensitive information about post authors, such as usernames or display names.\n3. **Enforce strict access controls**: Limit access to sensitive user data to authorized personnel or services that require it to function, using techniques such as role-based access control (RBAC) or attribute-based access control (ABAC).\n4. **Update API documentation**: Reflect the changes made to the community feed API endpoint and ensure that all API consumers are aware of the new data exposure policies.\n5. **Conduct a thorough review**: Examine all API endpoints for similar data exposure vulnerabilities and apply the same remediation steps as necessary.\n6. **Test and verify**: Perform thorough testing of the updated community feed API endpoint to ensure that sensitive user data is no longer exposed and that the changes do not introduce any new vulnerabilities.\n7. **Monitor and audit**: Regularly monitor API activity and audit logs to detect and respond to any potential data exposure incidents."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-200",
+                  "owasp/A05:2021-Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/crapi-bola-cross-user-vehicle-location-disclosure",
+              "name": "crAPI BOLA: cross-user vehicle-location disclosure",
+              "shortDescription": {
+                "text": "crAPI BOLA: cross-user vehicle-location disclosure"
+              },
+              "fullDescription": {
+                "text": "Broken Object Level Authorization on the vehicle-location API. A freshly registered attacker reads another user's live GPS coordinates by supplying that user's vehicle id — harvested from an excessive-data-exposure leak in the community feed — with their own valid token. Chain: register -\u003e login (capture JWT) -\u003e read community feed (capture a victim's vehicle id) -\u003e read the victim's vehicle location.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI BOLA vulnerability, follow these steps:\n\n1. **Implement Object Level Authorization (OLA)**: Modify the vehicle-location API to validate that the requesting user has permission to access the requested vehicle's location. This can be achieved by checking the user's ID or role against the vehicle's owner ID or authorized users list.\n2. **Validate User Ownership**: Ensure that the vehicle-location API checks the ownership or authorization of the vehicle ID being requested. This can be done by maintaining a mapping of user IDs to vehicle IDs and verifying that the requesting user is authorized to access the requested vehicle's location.\n3. **Restrict Community Feed Data**: Limit the exposure of sensitive data, such as vehicle IDs, in the community feed. Consider implementing data masking, filtering, or access controls to prevent unauthorized users from harvesting vehicle IDs.\n4. **Enhance JWT Validation**: Modify the login and authentication mechanisms to include additional validation checks for JWT tokens. Ensure that the token is not only valid but also authorized to access the requested resource (in this case, the vehicle-location API).\n5. **Input Validation and Sanitization**: Validate and sanitize all user-input data, including vehicle IDs, to prevent malicious input from being processed by the API.\n6. **Implement Rate Limiting and Monitoring**: Introduce rate limiting and monitoring mechanisms to detect and prevent brute-force attacks or suspicious activity targeting the vehicle-location API.\n7. **Conduct a Security Audit**: Perform a thorough security audit of the API and related systems to identify and address any additional vulnerabilities or weaknesses that could be exploited in a similar manner.\n\nBy following these remediation steps, you can effectively address the crAPI BOLA vulnerability and prevent unauthorized disclosure of vehicle locations.",
+                "markdown": "To remediate the crAPI BOLA vulnerability, follow these steps:\n\n1. **Implement Object Level Authorization (OLA)**: Modify the vehicle-location API to validate that the requesting user has permission to access the requested vehicle's location. This can be achieved by checking the user's ID or role against the vehicle's owner ID or authorized users list.\n2. **Validate User Ownership**: Ensure that the vehicle-location API checks the ownership or authorization of the vehicle ID being requested. This can be done by maintaining a mapping of user IDs to vehicle IDs and verifying that the requesting user is authorized to access the requested vehicle's location.\n3. **Restrict Community Feed Data**: Limit the exposure of sensitive data, such as vehicle IDs, in the community feed. Consider implementing data masking, filtering, or access controls to prevent unauthorized users from harvesting vehicle IDs.\n4. **Enhance JWT Validation**: Modify the login and authentication mechanisms to include additional validation checks for JWT tokens. Ensure that the token is not only valid but also authorized to access the requested resource (in this case, the vehicle-location API).\n5. **Input Validation and Sanitization**: Validate and sanitize all user-input data, including vehicle IDs, to prevent malicious input from being processed by the API.\n6. **Implement Rate Limiting and Monitoring**: Introduce rate limiting and monitoring mechanisms to detect and prevent brute-force attacks or suspicious activity targeting the vehicle-location API.\n7. **Conduct a Security Audit**: Perform a thorough security audit of the API and related systems to identify and address any additional vulnerabilities or weaknesses that could be exploited in a similar manner.\n\nBy following these remediation steps, you can effectively address the crAPI BOLA vulnerability and prevent unauthorized disclosure of vehicle locations."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-639",
+                  "owasp/A01:2021-Broken Access Control",
+                  "attack/T1190"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/generic-env-file-disclosure",
+              "name": "Generic Env File Disclosure",
+              "shortDescription": {
+                "text": "Generic Env File Disclosure"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: generic-env)."
+              },
+              "help": {
+                "text": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be achieved by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to deny access to .env files. For example, in Apache, add the following line to the configuration file: `\u003cFiles ~ \"\\.env$\"\u003e Require all denied \u003c/Files\u003e`. In Nginx, add the following line: `location ~ /\\.env$ { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive data in a .env file, consider using a secrets management system or environment variables that are set outside of the application code.\n4. **Implement a Web Application Firewall (WAF)**: Consider implementing a WAF to detect and prevent attempts to access sensitive files, including .env files.\n5. **Regularly review and update file permissions**: Regularly review file permissions and access controls to ensure that sensitive files, including .env files, are not accessible to unauthorized users.\n6. **Remove sensitive data from .env files**: Remove any sensitive data, such as database credentials or API keys, from .env files and store them securely using a secrets management system or environment variables.",
+                "markdown": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be achieved by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to deny access to .env files. For example, in Apache, add the following line to the configuration file: `\u003cFiles ~ \"\\.env$\"\u003e Require all denied \u003c/Files\u003e`. In Nginx, add the following line: `location ~ /\\.env$ { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive data in a .env file, consider using a secrets management system or environment variables that are set outside of the application code.\n4. **Implement a Web Application Firewall (WAF)**: Consider implementing a WAF to detect and prevent attempts to access sensitive files, including .env files.\n5. **Regularly review and update file permissions**: Regularly review file permissions and access controls to ensure that sensitive files, including .env files, are not accessible to unauthorized users.\n6. **Remove sensitive data from .env files**: Remove any sensitive data, such as database credentials or API keys, from .env files and store them securely using a secrets management system or environment variables."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/laravel-sensitive-information-disclosure",
+              "name": "Laravel - Sensitive Information Disclosure",
+              "shortDescription": {
+                "text": "Laravel - Sensitive Information Disclosure"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: laravel-env)."
+              },
+              "help": {
+                "text": "To remediate the Laravel Sensitive Information Disclosure vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~/.env]\u003e Deny from all \u003c/Files\u003e`. For Nginx, add the following line to the server block: `location ~ /\\.env { deny all; }`.\n\n2. **Move .env File Outside of Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server configuration is misconfigured, the .env file remains inaccessible.\n\n3. **Use Environment Variables**: Instead of storing sensitive information in the .env file, consider using environment variables provided by the operating system or containerization platform (if applicable). This approach helps to further decouple sensitive data from the application codebase.\n\n4. **Regularly Review and Update Configuration**: Regularly review the web server and application configurations to ensure that sensitive files, including the .env file, are properly secured and not inadvertently exposed.\n\n5. **Implement Access Controls and Monitoring**: Implement strict access controls to the server and application, and monitor for any unauthorized access attempts to sensitive files, including the .env file. Utilize logging and intrusion detection systems to quickly identify and respond to potential security incidents.\n\nBy following these steps, you can effectively remediate the Laravel Sensitive Information Disclosure vulnerability and protect your application from potential exploits.",
+                "markdown": "To remediate the Laravel Sensitive Information Disclosure vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~/.env]\u003e Deny from all \u003c/Files\u003e`. For Nginx, add the following line to the server block: `location ~ /\\.env { deny all; }`.\n\n2. **Move .env File Outside of Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server configuration is misconfigured, the .env file remains inaccessible.\n\n3. **Use Environment Variables**: Instead of storing sensitive information in the .env file, consider using environment variables provided by the operating system or containerization platform (if applicable). This approach helps to further decouple sensitive data from the application codebase.\n\n4. **Regularly Review and Update Configuration**: Regularly review the web server and application configurations to ensure that sensitive files, including the .env file, are properly secured and not inadvertently exposed.\n\n5. **Implement Access Controls and Monitoring**: Implement strict access controls to the server and application, and monitor for any unauthorized access attempts to sensitive files, including the .env file. Utilize logging and intrusion detection systems to quickly identify and respond to potential security incidents.\n\nBy following these steps, you can effectively remediate the Laravel Sensitive Information Disclosure vulnerability and protect your application from potential exploits."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-200",
+                  "owasp/A05:2021-Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/codeigniter-env-file-discovery",
+              "name": "Codeigniter - .env File Discovery",
+              "shortDescription": {
+                "text": "Codeigniter - .env File Discovery"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: codeigniter-env)."
+              },
+              "help": {
+                "text": "To remediate the Codeigniter .env file discovery vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `RewriteRule ^\\.env$ - [F,L]`.\n\n2. **Move .env File Outside Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server is configured to serve the file, it will not be accessible because it is located outside the directory that the web server is configured to serve.\n\n3. **Configure Web Server to Hide .env Files**: Configure the web server to hide files starting with a dot (.), which includes the .env file. For Nginx, you can add the following configuration to your server block: `location ~ /\\. { deny all; }`. For Apache, you can use the `Files` directive in your .htaccess file: `Files ~ \"^\\.ht\" { Order allow,deny Deny from all }`, adjusting the pattern to match .env if necessary.\n\n4. **Monitor for Unauthorized Access**: Regularly monitor server logs for attempts to access the .env file or other sensitive files to detect potential security breaches early.\n\n5. **Use Environment Variables**: Instead of storing sensitive data in a .env file, consider using environment variables set by the operating system or containerization platform (if applicable), which can provide an additional layer of security by not storing sensitive data in files within the application directory.\n\n6. **Update Nuclei and Dependencies**: Ensure that Nuclei and all dependencies, including Codeigniter, are updated to the latest versions to mitigate any known vulnerabilities.\n\nBy following these steps, you can effectively remediate the Codeigniter .env file discovery vulnerability and protect sensitive environment variables from unauthorized access.",
+                "markdown": "To remediate the Codeigniter .env file discovery vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `RewriteRule ^\\.env$ - [F,L]`.\n\n2. **Move .env File Outside Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server is configured to serve the file, it will not be accessible because it is located outside the directory that the web server is configured to serve.\n\n3. **Configure Web Server to Hide .env Files**: Configure the web server to hide files starting with a dot (.), which includes the .env file. For Nginx, you can add the following configuration to your server block: `location ~ /\\. { deny all; }`. For Apache, you can use the `Files` directive in your .htaccess file: `Files ~ \"^\\.ht\" { Order allow,deny Deny from all }`, adjusting the pattern to match .env if necessary.\n\n4. **Monitor for Unauthorized Access**: Regularly monitor server logs for attempts to access the .env file or other sensitive files to detect potential security breaches early.\n\n5. **Use Environment Variables**: Instead of storing sensitive data in a .env file, consider using environment variables set by the operating system or containerization platform (if applicable), which can provide an additional layer of security by not storing sensitive data in files within the application directory.\n\n6. **Update Nuclei and Dependencies**: Ensure that Nuclei and all dependencies, including Codeigniter, are updated to the latest versions to mitigate any known vulnerabilities.\n\nBy following these steps, you can effectively remediate the Codeigniter .env file discovery vulnerability and protect sensitive environment variables from unauthorized access."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "pentestswarm/crapi-nosql-injection-coupon-validation-operator-i",
+          "level": "error",
+          "message": {
+            "text": "crAPI NoSQL injection: coupon validation operator injection (CVSS 8.2)\n\nThe coupon-validation endpoint (/community/api/v2/coupon/validate-coupon) interpolates the coupon_code into a MongoDB query without sanitisation. Submitting a query operator object ({\"coupon_code\":{\"$ne\":1}}) instead of a string matches an arbitrary stored coupon and returns it, where a non-existent string returns nothing — proving NoSQL operator injection.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/crapi-excessive-data-exposure-community-feed-leaks",
+          "level": "error",
+          "message": {
+            "text": "crAPI excessive data exposure: community feed leaks user PII (CVSS 8.2)\n\nThe community feed (/community/api/v2/community/posts/recent) returns every post author's email address and internal vehicle id to any authenticated user. A normal account can harvest other users' personal data wholesale — and the vehicle ids feed the cross-user BOLA on the vehicle-location API.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/crapi-bola-cross-user-vehicle-location-disclosure",
+          "level": "error",
+          "message": {
+            "text": "crAPI BOLA: cross-user vehicle-location disclosure (CVSS 8.2)\n\nBroken Object Level Authorization on the vehicle-location API. A freshly registered attacker reads another user's live GPS coordinates by supplying that user's vehicle id — harvested from an excessive-data-exposure leak in the community feed — with their own valid token. Chain: register -\u003e login (capture JWT) -\u003e read community feed (capture a victim's vehicle id) -\u003e read the victim's vehicle location.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/generic-env-file-disclosure",
+          "level": "error",
+          "message": {
+            "text": "Generic Env File Disclosure (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: generic-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/laravel-sensitive-information-disclosure",
+          "level": "error",
+          "message": {
+            "text": "Laravel - Sensitive Information Disclosure (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: laravel-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/codeigniter-env-file-discovery",
+          "level": "error",
+          "message": {
+            "text": "Codeigniter - .env File Discovery (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: codeigniter-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        }
+      ],
+      "automationDetails": {
+        "id": "ba1eb06e-52aa-4c3e-8cd0-310b7104c879"
+      }
+    }
+  ]
+}

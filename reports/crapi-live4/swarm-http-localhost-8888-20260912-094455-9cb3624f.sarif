@@ -1,0 +1,156 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Pentest Swarm AI",
+          "informationUri": "https://github.com/Armur-Ai/Pentest-Swarm-AI",
+          "version": "0.2",
+          "rules": [
+            {
+              "id": "pentestswarm/generic-env-file-disclosure",
+              "name": "Generic Env File Disclosure",
+              "shortDescription": {
+                "text": "Generic Env File Disclosure"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: generic-env)."
+              },
+              "help": {
+                "text": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be done by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to deny access to .env files by adding a rule to the server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~ \"\\.env$\"\u003e Require all denied \u003c/Files\u003e`. In Nginx, add the following line to the server block: `location ~ /\\.env$ { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive data in a .env file, consider using a secure secrets management system or environment variables that are set outside of the application code.\n4. **Verify file permissions**: Ensure that the .env file has restrictive permissions (e.g., 600) to prevent unauthorized access.\n5. **Monitor for similar vulnerabilities**: Regularly scan the application and web server for similar vulnerabilities using tools like nuclei.\n6. **Implement a Web Application Firewall (WAF)**: Consider implementing a WAF to detect and prevent similar attacks in the future.\n\nBy following these steps, you can effectively remediate the Generic Env File Disclosure vulnerability and prevent unauthorized access to sensitive data.",
+                "markdown": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be done by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to deny access to .env files by adding a rule to the server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~ \"\\.env$\"\u003e Require all denied \u003c/Files\u003e`. In Nginx, add the following line to the server block: `location ~ /\\.env$ { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive data in a .env file, consider using a secure secrets management system or environment variables that are set outside of the application code.\n4. **Verify file permissions**: Ensure that the .env file has restrictive permissions (e.g., 600) to prevent unauthorized access.\n5. **Monitor for similar vulnerabilities**: Regularly scan the application and web server for similar vulnerabilities using tools like nuclei.\n6. **Implement a Web Application Firewall (WAF)**: Consider implementing a WAF to detect and prevent similar attacks in the future.\n\nBy following these steps, you can effectively remediate the Generic Env File Disclosure vulnerability and prevent unauthorized access to sensitive data."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/laravel-sensitive-information-disclosure",
+              "name": "Laravel - Sensitive Information Disclosure",
+              "shortDescription": {
+                "text": "Laravel - Sensitive Information Disclosure"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: laravel-env)."
+              },
+              "help": {
+                "text": "To remediate the Laravel Sensitive Information Disclosure vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~/.env\u003e` and `Deny from all`.\n\n2. **Move .env File Outside of Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server configuration is compromised, the .env file remains inaccessible.\n\n3. **Use Environment Variables**: Instead of storing sensitive information in the .env file, consider using environment variables provided by the operating system or containerization platform (if applicable). This approach helps to further decouple sensitive data from the application codebase.\n\n4. **Regularly Review and Update Configuration**: Regularly review the application's configuration and the .env file to ensure that no sensitive information is unnecessarily exposed. Update the configuration as needed to reflect changes in the application's environment or security requirements.\n\n5. **Implement Access Controls**: Implement strict access controls to the .env file and the web server configuration files. Limit access to these files to only those users or roles that require it for administrative or development tasks.\n\n6. **Monitor for Unauthorized Access**: Regularly monitor the web server logs for attempts to access the .env file or other sensitive areas of the application. Implement an intrusion detection system (IDS) or a web application firewall (WAF) to detect and alert on potential security incidents.\n\nBy following these steps, you can effectively remediate the Laravel Sensitive Information Disclosure vulnerability and protect your application from potential exploits.",
+                "markdown": "To remediate the Laravel Sensitive Information Disclosure vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server configuration file. For example, in Apache, add the following line to the .htaccess file: `\u003cFiles ~/.env\u003e` and `Deny from all`.\n\n2. **Move .env File Outside of Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server configuration is compromised, the .env file remains inaccessible.\n\n3. **Use Environment Variables**: Instead of storing sensitive information in the .env file, consider using environment variables provided by the operating system or containerization platform (if applicable). This approach helps to further decouple sensitive data from the application codebase.\n\n4. **Regularly Review and Update Configuration**: Regularly review the application's configuration and the .env file to ensure that no sensitive information is unnecessarily exposed. Update the configuration as needed to reflect changes in the application's environment or security requirements.\n\n5. **Implement Access Controls**: Implement strict access controls to the .env file and the web server configuration files. Limit access to these files to only those users or roles that require it for administrative or development tasks.\n\n6. **Monitor for Unauthorized Access**: Regularly monitor the web server logs for attempts to access the .env file or other sensitive areas of the application. Implement an intrusion detection system (IDS) or a web application firewall (WAF) to detect and alert on potential security incidents.\n\nBy following these steps, you can effectively remediate the Laravel Sensitive Information Disclosure vulnerability and protect your application from potential exploits."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-200",
+                  "owasp/A05:2021-Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/codeigniter-env-file-discovery",
+              "name": "Codeigniter - .env File Discovery",
+              "shortDescription": {
+                "text": "Codeigniter - .env File Discovery"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: codeigniter-env)."
+              },
+              "help": {
+                "text": "To remediate the Codeigniter .env file discovery vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server's configuration file. For example, in Apache, add the following line to the .htaccess file: `RewriteRule ^\\.env$ - [F,L]`.\n\n2. **Move .env File Outside Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server is configured to serve the file, it will not be accessible because it is located outside the directory that the web server serves files from.\n\n3. **Configure Web Server to Hide .env Files**: Configure your web server to hide files starting with a dot (.), which includes the .env file. For Nginx, you can add the following configuration to your server block: `location ~ /\\. { deny all; }`. For Apache, you can use the `Files` directive in your .htaccess file: `Files ~ \"^\\.ht\" { Order allow,deny Deny from all }`, adjusting it to match .env files specifically.\n\n4. **Use Environment Variables**: Instead of storing sensitive data in a .env file, consider using environment variables set by the operating system or containerization platform (if applicable). This approach keeps sensitive information out of version control and reduces the risk of exposure.\n\n5. **Monitor for Unauthorized Access**: Regularly monitor your web server logs for attempts to access the .env file or other sensitive files. This can help in early detection of potential security breaches.\n\n6. **Update Codeigniter and Dependencies**: Ensure that Codeigniter and all its dependencies are updated to the latest versions. Sometimes, vulnerabilities are patched in newer versions, so keeping your application updated can mitigate known vulnerabilities.\n\nBy following these steps, you can effectively remediate the Codeigniter .env file discovery vulnerability and protect sensitive information from unauthorized access.",
+                "markdown": "To remediate the Codeigniter .env file discovery vulnerability, follow these steps:\n\n1. **Restrict Access to .env File**: Ensure that the .env file is not accessible through the web server by configuring the server to deny access to the file. This can be achieved by adding a rule to the web server's configuration file. For example, in Apache, add the following line to the .htaccess file: `RewriteRule ^\\.env$ - [F,L]`.\n\n2. **Move .env File Outside Web Root**: Move the .env file outside of the web root directory to prevent it from being accessed directly through the web server. This ensures that even if the web server is configured to serve the file, it will not be accessible because it is located outside the directory that the web server serves files from.\n\n3. **Configure Web Server to Hide .env Files**: Configure your web server to hide files starting with a dot (.), which includes the .env file. For Nginx, you can add the following configuration to your server block: `location ~ /\\. { deny all; }`. For Apache, you can use the `Files` directive in your .htaccess file: `Files ~ \"^\\.ht\" { Order allow,deny Deny from all }`, adjusting it to match .env files specifically.\n\n4. **Use Environment Variables**: Instead of storing sensitive data in a .env file, consider using environment variables set by the operating system or containerization platform (if applicable). This approach keeps sensitive information out of version control and reduces the risk of exposure.\n\n5. **Monitor for Unauthorized Access**: Regularly monitor your web server logs for attempts to access the .env file or other sensitive files. This can help in early detection of potential security breaches.\n\n6. **Update Codeigniter and Dependencies**: Ensure that Codeigniter and all its dependencies are updated to the latest versions. Sometimes, vulnerabilities are patched in newer versions, so keeping your application updated can mitigate known vulnerabilities.\n\nBy following these steps, you can effectively remediate the Codeigniter .env file discovery vulnerability and protect sensitive information from unauthorized access."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "pentestswarm/generic-env-file-disclosure",
+          "level": "error",
+          "message": {
+            "text": "Generic Env File Disclosure (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: generic-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/laravel-sensitive-information-disclosure",
+          "level": "error",
+          "message": {
+            "text": "Laravel - Sensitive Information Disclosure (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: laravel-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/codeigniter-env-file-discovery",
+          "level": "error",
+          "message": {
+            "text": "Codeigniter - .env File Discovery (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: codeigniter-env)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        }
+      ],
+      "automationDetails": {
+        "id": "b67dd82a-498f-4119-adff-ee790afeb762"
+      }
+    }
+  ]
+}

@@ -424,6 +424,19 @@ const labMutillidaeCompose = `services:
       - "127.0.0.1:8085:80"
 `
 
+// labTiredfulCompose is Tiredful API (payatu), a Django REST Framework app that
+// teaches API flaws — IDOR/BOLA on resource-by-id routes, information disclosure,
+// broken access control, SQL injection and JWT scenarios — with its API under
+// /api/v1/. The insecureapps/tiredful-api image is a self-contained single
+// container (SQLite-backed, gunicorn on :8000), so it needs no linked database.
+// Kept in sync with deploy/lab/tiredful/docker-compose.yml.
+const labTiredfulCompose = `services:
+  tiredful:
+    image: insecureapps/tiredful-api:latest
+    ports:
+      - "127.0.0.1:8000:8000"
+`
+
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -511,6 +524,17 @@ var labProfiles = map[string]labProfile{
 		readyTimeout: 3 * time.Minute,
 		note:         "Mutillidae first run: visit /set-up-database.php once to initialise the DB",
 	},
+	"tiredful": {
+		name:         "tiredful",
+		display:      "Tiredful API (Django REST Framework)",
+		compose:      labTiredfulCompose,
+		target:       "http://localhost:8000",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8000/",
+		upTimeout:    5 * time.Minute,
+		readyTimeout: 3 * time.Minute,
+		note:         "API lives under /api/v1/; grab a token via the app's token flow, then replay other users' resource ids (IDOR)",
+	},
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -542,7 +566,7 @@ type LabTarget struct {
 // web-app labs), falling back to alphabetical for anything unlisted. Keeping
 // one ordering here means the CLI error, the TUI picker, and docs agree.
 func labTargetNames() []string {
-	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae"}
+	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful"}
 	seen := map[string]bool{}
 	var out []string
 	for _, n := range order {

@@ -1,0 +1,250 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Pentest Swarm AI",
+          "informationUri": "https://github.com/Armur-Ai/Pentest-Swarm-AI",
+          "version": "0.2",
+          "rules": [
+            {
+              "id": "pentestswarm/crapi-broken-authentication-jwt-forgery-account-ta",
+              "name": "crAPI broken authentication: JWT forgery → account takeover",
+              "shortDescription": {
+                "text": "crAPI broken authentication: JWT forgery → account takeover"
+              },
+              "fullDescription": {
+                "text": "crAPI accepts insecurely-verified JWTs — an unsigned alg:none token (and an HS256 token signed with the hardcoded secret 'crapi'). An attacker forges a token for any user and is authenticated as them with no password. Chain: register -\u003e read the community feed to harvest a victim's email -\u003e forge an alg:none token as that victim -\u003e read their dashboard (full PII) = account takeover.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the critical vulnerability of broken authentication due to JWT forgery in crAPI, follow these steps:\n\n1. **Implement Secure JWT Verification**:\n   - Ensure that the algorithm (alg) parameter in the JWT header is verified to be a secure algorithm such as RS256 or ES256. Reject any tokens with \"alg:none\" or any other insecure algorithm.\n   - Validate the signature of the JWT using a secure secret key that is not hardcoded. The secret key should be stored securely, such as in an environment variable or a secrets management system.\n\n2. **Remove Hardcoded Secret**:\n   - Immediately remove the hardcoded secret 'crapi' from the codebase. This secret should be considered compromised.\n   - Generate a new, unique secret key for signing JWTs and store it securely.\n\n3. **Enhance Token Validation**:\n   - Implement additional validation checks for JWTs, including but not limited to:\n     - Checking the issuer (iss) claim to ensure it matches the expected domain.\n     - Verifying the audience (aud) claim, if applicable.\n     - Checking the expiration time (exp) to prevent the use of expired tokens.\n     - Validating the \"not before\" (nbf) claim to prevent premature token usage.\n\n4. **Implement Rate Limiting and Monitoring**:\n   - Apply rate limiting to JWT validation endpoints to prevent brute-force attacks.\n   - Monitor authentication attempts for suspicious activity, such as a high volume of failed logins from a single IP address.\n\n5. **Update Dependency and Libraries**:\n   - Ensure all libraries and dependencies related to JWT handling are updated to the latest versions to mitigate any known vulnerabilities.\n\n6. **Conduct Security Audit and Testing**:\n   - Perform a thorough security audit of the authentication mechanism to identify and address any other potential vulnerabilities.\n   - Conduct regular penetration testing and vulnerability assessments to ensure the security of the authentication system.\n\n7. **Notify Affected Users**:\n   - Consider notifying users of the potential account takeover vulnerability, especially if there is evidence or suspicion of exploitation.\n   - Advise users to change their passwords and monitor their accounts for any suspicious activity.\n\n8. **Implement Additional Security Measures**:\n   - Consider implementing additional security measures such as two-factor authentication (2FA) to provide an extra layer of protection against account takeovers.",
+                "markdown": "To remediate the critical vulnerability of broken authentication due to JWT forgery in crAPI, follow these steps:\n\n1. **Implement Secure JWT Verification**:\n   - Ensure that the algorithm (alg) parameter in the JWT header is verified to be a secure algorithm such as RS256 or ES256. Reject any tokens with \"alg:none\" or any other insecure algorithm.\n   - Validate the signature of the JWT using a secure secret key that is not hardcoded. The secret key should be stored securely, such as in an environment variable or a secrets management system.\n\n2. **Remove Hardcoded Secret**:\n   - Immediately remove the hardcoded secret 'crapi' from the codebase. This secret should be considered compromised.\n   - Generate a new, unique secret key for signing JWTs and store it securely.\n\n3. **Enhance Token Validation**:\n   - Implement additional validation checks for JWTs, including but not limited to:\n     - Checking the issuer (iss) claim to ensure it matches the expected domain.\n     - Verifying the audience (aud) claim, if applicable.\n     - Checking the expiration time (exp) to prevent the use of expired tokens.\n     - Validating the \"not before\" (nbf) claim to prevent premature token usage.\n\n4. **Implement Rate Limiting and Monitoring**:\n   - Apply rate limiting to JWT validation endpoints to prevent brute-force attacks.\n   - Monitor authentication attempts for suspicious activity, such as a high volume of failed logins from a single IP address.\n\n5. **Update Dependency and Libraries**:\n   - Ensure all libraries and dependencies related to JWT handling are updated to the latest versions to mitigate any known vulnerabilities.\n\n6. **Conduct Security Audit and Testing**:\n   - Perform a thorough security audit of the authentication mechanism to identify and address any other potential vulnerabilities.\n   - Conduct regular penetration testing and vulnerability assessments to ensure the security of the authentication system.\n\n7. **Notify Affected Users**:\n   - Consider notifying users of the potential account takeover vulnerability, especially if there is evidence or suspicion of exploitation.\n   - Advise users to change their passwords and monitor their accounts for any suspicious activity.\n\n8. **Implement Additional Security Measures**:\n   - Consider implementing additional security measures such as two-factor authentication (2FA) to provide an extra layer of protection against account takeovers."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.1",
+                "tags": [
+                  "security",
+                  "critical",
+                  "external/cwe/cwe-287",
+                  "owasp/A07:2021-Identification and Authentication Failures",
+                  "attack/T1078"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/crapi-nosql-injection-coupon-validation-operator-i",
+              "name": "crAPI NoSQL injection: coupon validation operator injection",
+              "shortDescription": {
+                "text": "crAPI NoSQL injection: coupon validation operator injection"
+              },
+              "fullDescription": {
+                "text": "The coupon-validation endpoint (/community/api/v2/coupon/validate-coupon) interpolates the coupon_code into a MongoDB query without sanitisation. Submitting a query operator object ({\"coupon_code\":{\"$ne\":1}}) instead of a string matches an arbitrary stored coupon and returns it, where a non-existent string returns nothing — proving NoSQL operator injection.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI NoSQL injection vulnerability in the coupon validation endpoint, follow these steps:\n\n1. **Input Validation and Sanitization**: Implement strict input validation and sanitization for the `coupon_code` parameter to ensure it only accepts expected string formats. This can be achieved by using a whitelist approach, where only specific, predefined characters are allowed.\n\n2. **Use Parameterized Queries**: Modify the MongoDB query to use parameterized queries or prepared statements. This will separate the code from the data, preventing attackers from injecting malicious query operators.\n\n3. **Escape Special Characters**: Ensure that any special characters within the `coupon_code` are properly escaped before being interpolated into the MongoDB query. This prevents attackers from using special characters to inject malicious query operators.\n\n4. **Implement Query Operator Whitelisting**: Only allow specific, predefined query operators to be executed. In this case, since the endpoint is for validating a coupon, it's likely that only the `$eq` operator is necessary. Block any other query operators from being executed.\n\n5. **Error Handling and Logging**: Improve error handling to prevent information leakage. Ensure that error messages do not reveal sensitive information about the database or the query. Implement logging to detect and respond to potential injection attacks.\n\n6. **Regular Security Audits and Testing**: Perform regular security audits and penetration testing to identify and address any similar vulnerabilities in the application.\n\n7. **Update Dependencies and Libraries**: Ensure that all dependencies and libraries used by the application are up-to-date, as newer versions may include security patches for known vulnerabilities.\n\n8. **Code Review**: Conduct a thorough code review to identify any other instances of unsanitized user input being interpolated into database queries, and apply the same remediation steps to those areas.\n\nBy following these steps, the vulnerability to NoSQL injection attacks in the coupon validation endpoint can be effectively remediated, significantly reducing the risk of unauthorized access to sensitive data.",
+                "markdown": "To remediate the crAPI NoSQL injection vulnerability in the coupon validation endpoint, follow these steps:\n\n1. **Input Validation and Sanitization**: Implement strict input validation and sanitization for the `coupon_code` parameter to ensure it only accepts expected string formats. This can be achieved by using a whitelist approach, where only specific, predefined characters are allowed.\n\n2. **Use Parameterized Queries**: Modify the MongoDB query to use parameterized queries or prepared statements. This will separate the code from the data, preventing attackers from injecting malicious query operators.\n\n3. **Escape Special Characters**: Ensure that any special characters within the `coupon_code` are properly escaped before being interpolated into the MongoDB query. This prevents attackers from using special characters to inject malicious query operators.\n\n4. **Implement Query Operator Whitelisting**: Only allow specific, predefined query operators to be executed. In this case, since the endpoint is for validating a coupon, it's likely that only the `$eq` operator is necessary. Block any other query operators from being executed.\n\n5. **Error Handling and Logging**: Improve error handling to prevent information leakage. Ensure that error messages do not reveal sensitive information about the database or the query. Implement logging to detect and respond to potential injection attacks.\n\n6. **Regular Security Audits and Testing**: Perform regular security audits and penetration testing to identify and address any similar vulnerabilities in the application.\n\n7. **Update Dependencies and Libraries**: Ensure that all dependencies and libraries used by the application are up-to-date, as newer versions may include security patches for known vulnerabilities.\n\n8. **Code Review**: Conduct a thorough code review to identify any other instances of unsanitized user input being interpolated into database queries, and apply the same remediation steps to those areas.\n\nBy following these steps, the vulnerability to NoSQL injection attacks in the coupon validation endpoint can be effectively remediated, significantly reducing the risk of unauthorized access to sensitive data."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/crapi-excessive-data-exposure-community-feed-leaks",
+              "name": "crAPI excessive data exposure: community feed leaks user PII",
+              "shortDescription": {
+                "text": "crAPI excessive data exposure: community feed leaks user PII"
+              },
+              "fullDescription": {
+                "text": "The community feed (/community/api/v2/community/posts/recent) returns every post author's email address and internal vehicle id to any authenticated user. A normal account can harvest other users' personal data wholesale — and the vehicle ids feed the cross-user BOLA on the vehicle-location API.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI excessive data exposure vulnerability, follow these steps:\n\n1. **Modify the community feed API endpoint** (`/community/api/v2/community/posts/recent`) to exclude sensitive user data, specifically:\n\t* Remove the `email` field from the response payload.\n\t* Remove the `internal_vehicle_id` field from the response payload or replace it with a non-sensitive, publicly accessible identifier (e.g., a UUID).\n2. **Implement data filtering and masking**:\n\t* Filter out sensitive data from the response payload for all authenticated users who do not have explicit permission to access the data.\n\t* Mask or hash sensitive data (e.g., email addresses) to prevent unauthorized access.\n3. **Enforce role-based access control (RBAC)**:\n\t* Restrict access to sensitive data based on user roles and permissions.\n\t* Ensure that only authorized users with a legitimate need to access sensitive data can do so.\n4. **Update API documentation and usage guidelines**:\n\t* Reflect the changes to the community feed API endpoint in the official API documentation.\n\t* Provide guidance to developers on how to handle sensitive user data and ensure compliance with data protection regulations.\n5. **Conduct thorough testing and verification**:\n\t* Perform comprehensive testing of the updated API endpoint to ensure that sensitive data is no longer exposed.\n\t* Verify that the changes do not introduce any new vulnerabilities or unintended consequences.\n6. **Monitor and audit API usage**:\n\t* Implement logging and monitoring to detect and respond to potential abuse or exploitation of the community feed API endpoint.\n\t* Regularly review API usage patterns and adjust access controls and data filtering as needed to prevent similar vulnerabilities.",
+                "markdown": "To remediate the crAPI excessive data exposure vulnerability, follow these steps:\n\n1. **Modify the community feed API endpoint** (`/community/api/v2/community/posts/recent`) to exclude sensitive user data, specifically:\n\t* Remove the `email` field from the response payload.\n\t* Remove the `internal_vehicle_id` field from the response payload or replace it with a non-sensitive, publicly accessible identifier (e.g., a UUID).\n2. **Implement data filtering and masking**:\n\t* Filter out sensitive data from the response payload for all authenticated users who do not have explicit permission to access the data.\n\t* Mask or hash sensitive data (e.g., email addresses) to prevent unauthorized access.\n3. **Enforce role-based access control (RBAC)**:\n\t* Restrict access to sensitive data based on user roles and permissions.\n\t* Ensure that only authorized users with a legitimate need to access sensitive data can do so.\n4. **Update API documentation and usage guidelines**:\n\t* Reflect the changes to the community feed API endpoint in the official API documentation.\n\t* Provide guidance to developers on how to handle sensitive user data and ensure compliance with data protection regulations.\n5. **Conduct thorough testing and verification**:\n\t* Perform comprehensive testing of the updated API endpoint to ensure that sensitive data is no longer exposed.\n\t* Verify that the changes do not introduce any new vulnerabilities or unintended consequences.\n6. **Monitor and audit API usage**:\n\t* Implement logging and monitoring to detect and respond to potential abuse or exploitation of the community feed API endpoint.\n\t* Regularly review API usage patterns and adjust access controls and data filtering as needed to prevent similar vulnerabilities."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-200",
+                  "owasp/A05:2021-Security Misconfiguration"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/crapi-bola-cross-user-vehicle-location-disclosure",
+              "name": "crAPI BOLA: cross-user vehicle-location disclosure",
+              "shortDescription": {
+                "text": "crAPI BOLA: cross-user vehicle-location disclosure"
+              },
+              "fullDescription": {
+                "text": "Broken Object Level Authorization on the vehicle-location API. A freshly registered attacker reads another user's live GPS coordinates by supplying that user's vehicle id — harvested from an excessive-data-exposure leak in the community feed — with their own valid token. Chain: register -\u003e login (capture JWT) -\u003e read community feed (capture a victim's vehicle id) -\u003e read the victim's vehicle location.\n\nProven by executing the verified attack chain against the live target."
+              },
+              "help": {
+                "text": "To remediate the crAPI BOLA vulnerability, follow these steps:\n\n1. **Implement Object Level Authorization (OLA) checks**: Modify the vehicle-location API to validate that the requesting user has permission to access the requested vehicle's location. This can be achieved by checking the user's role, ownership, or explicit access grants for the specified vehicle ID.\n\n2. **Validate user ownership or access rights**: Before returning a vehicle's location, verify that the requesting user is the owner of the vehicle or has been explicitly granted access to the vehicle's location by the owner. This check should be performed server-side, using the user's ID and the vehicle ID provided in the request.\n\n3. **Use a secure token validation mechanism**: Ensure that the JSON Web Token (JWT) validation mechanism is secure and properly implemented. Validate the token on each request to prevent unauthorized access. Consider using a library or framework that provides secure JWT validation.\n\n4. **Limit exposed data in the community feed**: Review the community feed API to prevent excessive data exposure. Remove or restrict access to sensitive information, such as vehicle IDs, to prevent attackers from harvesting them.\n\n5. **Implement rate limiting and monitoring**: Introduce rate limiting on the vehicle-location API to prevent brute-force attacks. Monitor API requests for suspicious activity, such as multiple requests for different vehicle IDs from the same user, and implement automated alerting and response mechanisms.\n\n6. **Update authentication and authorization documentation**: Review and update documentation for developers to ensure they understand the authorization requirements and implementation details for the vehicle-location API.\n\n7. **Perform thorough testing and validation**: Conduct comprehensive testing, including penetration testing and vulnerability scanning, to ensure the remediation steps have effectively addressed the crAPI BOLA vulnerability. Validate that the Object Level Authorization checks are correctly implemented and functioning as expected.",
+                "markdown": "To remediate the crAPI BOLA vulnerability, follow these steps:\n\n1. **Implement Object Level Authorization (OLA) checks**: Modify the vehicle-location API to validate that the requesting user has permission to access the requested vehicle's location. This can be achieved by checking the user's role, ownership, or explicit access grants for the specified vehicle ID.\n\n2. **Validate user ownership or access rights**: Before returning a vehicle's location, verify that the requesting user is the owner of the vehicle or has been explicitly granted access to the vehicle's location by the owner. This check should be performed server-side, using the user's ID and the vehicle ID provided in the request.\n\n3. **Use a secure token validation mechanism**: Ensure that the JSON Web Token (JWT) validation mechanism is secure and properly implemented. Validate the token on each request to prevent unauthorized access. Consider using a library or framework that provides secure JWT validation.\n\n4. **Limit exposed data in the community feed**: Review the community feed API to prevent excessive data exposure. Remove or restrict access to sensitive information, such as vehicle IDs, to prevent attackers from harvesting them.\n\n5. **Implement rate limiting and monitoring**: Introduce rate limiting on the vehicle-location API to prevent brute-force attacks. Monitor API requests for suspicious activity, such as multiple requests for different vehicle IDs from the same user, and implement automated alerting and response mechanisms.\n\n6. **Update authentication and authorization documentation**: Review and update documentation for developers to ensure they understand the authorization requirements and implementation details for the vehicle-location API.\n\n7. **Perform thorough testing and validation**: Conduct comprehensive testing, including penetration testing and vulnerability scanning, to ensure the remediation steps have effectively addressed the crAPI BOLA vulnerability. Validate that the Object Level Authorization checks are correctly implemented and functioning as expected."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": [
+                  "security",
+                  "high",
+                  "external/cwe/cwe-639",
+                  "owasp/A01:2021-Broken Access Control",
+                  "attack/T1190"
+                ]
+              }
+            },
+            {
+              "id": "pentestswarm/generic-env-file-disclosure",
+              "name": "Generic Env File Disclosure",
+              "shortDescription": {
+                "text": "Generic Env File Disclosure"
+              },
+              "fullDescription": {
+                "text": "http://localhost:8888/.env\n\nReported by nuclei (ref: generic-env).\n\nAlso reported by: Laravel - Sensitive Information Disclosure, Codeigniter - .env File Discovery."
+              },
+              "help": {
+                "text": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be achieved by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to return a 404 error or deny access when attempting to access the .env file. For example, in Apache, add the following line to the configuration file: `\u003cFiles ~/.env]\u003e Order allow,deny Deny from all \u003c/Files\u003e`. In Nginx, add the following line: `location ~ /\\.env { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive information in the .env file, consider using a secrets management system or environment variables that are set outside of the application code.\n4. **Implement access controls**: Restrict access to the .env file by setting appropriate permissions and ownership. Ensure that only authorized users and processes have read access to the file.\n5. **Monitor for unauthorized access**: Regularly monitor web server logs for attempts to access the .env file and investigate any suspicious activity.\n6. **Update application code**: If the application is using a framework such as Laravel or Codeigniter, update the code to follow best practices for handling sensitive information and environment variables.\n\nBy following these steps, you can effectively remediate the Generic Env File Disclosure vulnerability and prevent unauthorized access to sensitive information.",
+                "markdown": "To remediate the Generic Env File Disclosure vulnerability, follow these steps:\n\n1. **Remove or restrict access to the .env file**: Ensure that the .env file is not accessible through the web server. This can be achieved by moving the file outside of the web root directory or by configuring the web server to deny access to the file.\n2. **Update web server configuration**: Configure the web server to return a 404 error or deny access when attempting to access the .env file. For example, in Apache, add the following line to the configuration file: `\u003cFiles ~/.env]\u003e Order allow,deny Deny from all \u003c/Files\u003e`. In Nginx, add the following line: `location ~ /\\.env { deny all; }`.\n3. **Use environment variables securely**: Instead of storing sensitive information in the .env file, consider using a secrets management system or environment variables that are set outside of the application code.\n4. **Implement access controls**: Restrict access to the .env file by setting appropriate permissions and ownership. Ensure that only authorized users and processes have read access to the file.\n5. **Monitor for unauthorized access**: Regularly monitor web server logs for attempts to access the .env file and investigate any suspicious activity.\n6. **Update application code**: If the application is using a framework such as Laravel or Codeigniter, update the code to follow best practices for handling sensitive information and environment variables.\n\nBy following these steps, you can effectively remediate the Generic Env File Disclosure vulnerability and prevent unauthorized access to sensitive information."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "high"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "pentestswarm/crapi-broken-authentication-jwt-forgery-account-ta",
+          "level": "error",
+          "message": {
+            "text": "crAPI broken authentication: JWT forgery → account takeover (CVSS 9.1)\n\ncrAPI accepts insecurely-verified JWTs — an unsigned alg:none token (and an HS256 token signed with the hardcoded secret 'crapi'). An attacker forges a token for any user and is authenticated as them with no password. Chain: register -\u003e read the community feed to harvest a victim's email -\u003e forge an alg:none token as that victim -\u003e read their dashboard (full PII) = account takeover.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/identity/api/v2/user/dashboard"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 9.1,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/crapi-nosql-injection-coupon-validation-operator-i",
+          "level": "error",
+          "message": {
+            "text": "crAPI NoSQL injection: coupon validation operator injection (CVSS 8.2)\n\nThe coupon-validation endpoint (/community/api/v2/coupon/validate-coupon) interpolates the coupon_code into a MongoDB query without sanitisation. Submitting a query operator object ({\"coupon_code\":{\"$ne\":1}}) instead of a string matches an arbitrary stored coupon and returns it, where a non-existent string returns nothing — proving NoSQL operator injection.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/community/api/v2/coupon/validate-coupon"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/crapi-excessive-data-exposure-community-feed-leaks",
+          "level": "error",
+          "message": {
+            "text": "crAPI excessive data exposure: community feed leaks user PII (CVSS 8.2)\n\nThe community feed (/community/api/v2/community/posts/recent) returns every post author's email address and internal vehicle id to any authenticated user. A normal account can harvest other users' personal data wholesale — and the vehicle ids feed the cross-user BOLA on the vehicle-location API.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/community/api/v2/community/posts/recent"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/crapi-bola-cross-user-vehicle-location-disclosure",
+          "level": "error",
+          "message": {
+            "text": "crAPI BOLA: cross-user vehicle-location disclosure (CVSS 8.2)\n\nBroken Object Level Authorization on the vehicle-location API. A freshly registered attacker reads another user's live GPS coordinates by supplying that user's vehicle id — harvested from an excessive-data-exposure leak in the community feed — with their own valid token. Chain: register -\u003e login (capture JWT) -\u003e read community feed (capture a victim's vehicle id) -\u003e read the victim's vehicle location.\n\nProven by executing the verified attack chain against the live target."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/identity/api/v2/vehicle/{{victim_vehicle}}/location"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8.2,
+            "cvss_vector": ""
+          }
+        },
+        {
+          "ruleId": "pentestswarm/generic-env-file-disclosure",
+          "level": "error",
+          "message": {
+            "text": "Generic Env File Disclosure (CVSS 8.0)\n\nhttp://localhost:8888/.env\n\nReported by nuclei (ref: generic-env).\n\nAlso reported by: Laravel - Sensitive Information Disclosure, Codeigniter - .env File Discovery."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://localhost:8888/.env"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "cvss_score": 8,
+            "cvss_vector": ""
+          }
+        }
+      ],
+      "automationDetails": {
+        "id": "7daa8fd3-99ca-4f01-b612-48aa4de5b782"
+      }
+    }
+  ]
+}
