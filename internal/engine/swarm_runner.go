@@ -639,6 +639,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 			exploitSwarm.SetSSRFVerifier(oobVerifier)
 			exploitSwarm.SetCmdInjectionVerifier(oobVerifier)
+			exploitSwarm.SetXXEVerifier(oobVerifier)
 		}
 
 		// The exploit agent's adaptive sweep re-proves 403 bypasses with the same
