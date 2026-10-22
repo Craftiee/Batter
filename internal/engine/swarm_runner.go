@@ -685,6 +685,14 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			return err == nil && v == verify.Proven, receipt
 		})
 
+		// The exploit agent's adaptive sweep re-proves path traversal / LFI with
+		// the same differential oracle (traversal leaks /etc/passwd vs the control).
+		exploitSwarm.SetLFIVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			d := oracle.NewDifferential(oracle.LiveDiffProbe(guardedDoer))
+			v, _, receipt, err := d.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
+
 		// The recon agent re-proves a sqlmap-confirmed blind SQLi with the timing
 		// oracle (it holds the injection point + DBMS the oracle needs). Ladder
 		// mode: the induced latency must SCALE with the injected delay before the
