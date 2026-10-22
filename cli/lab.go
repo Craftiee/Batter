@@ -437,6 +437,37 @@ const labTiredfulCompose = `services:
       - "127.0.0.1:8000:8000"
 `
 
+// labNodeGoatCompose is OWASP NodeGoat (Express/MongoDB), the Top-10-in-Node
+// teaching app. The rbrayner/nodegoat image is multi-arch (native arm64 + amd64)
+// and reads its Mongo URL from MONGODB_URI, so it pairs with a one-container
+// Mongo named nodegoat-db. Three details make the boot deterministic: the Mongo
+// healthcheck gates app start (the app's old mongodb-core driver does not retry
+// a first-connect failure), restart:on-failure is a belt-and-braces net, and the
+// explicit `node server.js` command overrides the image's bare `node` default
+// (which would otherwise drop into a REPL and never launch the app). Mongo 4.4
+// is pinned because its legacy `mongo` shell is what the healthcheck invokes.
+// Kept in sync with deploy/lab/nodegoat/docker-compose.yml.
+const labNodeGoatCompose = `services:
+  nodegoat-db:
+    image: mongo:4.4
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  nodegoat:
+    image: rbrayner/nodegoat:latest
+    environment:
+      - MONGODB_URI=mongodb://nodegoat-db:27017/nodegoat
+    command: ["node", "server.js"]
+    restart: on-failure
+    depends_on:
+      nodegoat-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
+`
+
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -535,6 +566,17 @@ var labProfiles = map[string]labProfile{
 		readyTimeout: 3 * time.Minute,
 		note:         "API lives under /api/v1/; grab a token via the app's token flow, then replay other users' resource ids (IDOR)",
 	},
+	"nodegoat": {
+		name:         "nodegoat",
+		display:      "OWASP NodeGoat (Express/MongoDB)",
+		compose:      labNodeGoatCompose,
+		target:       "http://localhost:4000",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:4000/login",
+		upTimeout:    6 * time.Minute,
+		readyTimeout: 4 * time.Minute,
+		note:         "cookie-session app — register at /signup; headline flaws: IDOR on /allocations/:userId, server-side JS injection on /contributions, open-redirect/SSRF on /learn?url=",
+	},
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -566,7 +608,7 @@ type LabTarget struct {
 // web-app labs), falling back to alphabetical for anything unlisted. Keeping
 // one ordering here means the CLI error, the TUI picker, and docs agree.
 func labTargetNames() []string {
-	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful"}
+	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful", "nodegoat"}
 	seen := map[string]bool{}
 	var out []string
 	for _, n := range order {

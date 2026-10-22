@@ -3,9 +3,15 @@
 NodeGoat is OWASP's intentionally-vulnerable Express/MongoDB app demonstrating
 the OWASP Top 10 in Node. Project: https://github.com/OWASP/NodeGoat (Apache-2.0).
 
-Not a `--lab` one-command target (it builds from source and needs MongoDB), but
-recon fingerprints it via `internal/agent/recon/apiprofile_nodegoat.go` and
-emits its flawed routes. Run it from the upstream repo, then scan:
+It **is** a one-command `--lab` target: the multi-arch `rbrayner/nodegoat` image
+(native arm64 + amd64) is paired with a one-container Mongo, and recon
+fingerprints it via `internal/agent/recon/apiprofile_nodegoat.go`:
+
+```sh
+pentestswarm scan --lab --lab-target nodegoat --verify --follow
+```
+
+Run it yourself instead:
 
 ```sh
 git clone https://github.com/OWASP/NodeGoat
@@ -18,7 +24,7 @@ pentestswarm scan http://localhost:4000 --scope 127.0.0.1/32,localhost --swarm -
 docker compose down -v
 ```
 
-NodeGoat is **cookie-session** based (no bearer token): login sets `connect.sid`.
-Headline flaws the profile points at: IDOR on `/allocations/:userId`, server-side
-JS injection on `/contributions` (eval), open redirect / SSRF on `/learn?url=`,
-and stored XSS on `/profile` and `/memos`.
+NodeGoat is **cookie-session** based (no bearer token): register at `/signup`,
+login sets `connect.sid`. Headline flaws the profile points at: IDOR on
+`/allocations/:userId`, server-side JS injection on `/contributions` (eval),
+open redirect / SSRF on `/learn?url=`, and stored XSS on `/profile` and `/memos`.

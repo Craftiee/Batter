@@ -1,0 +1,22 @@
+# OWASP NodeGoat (Express/MongoDB) — one-command --lab target.
+# `pentestswarm scan --lab --lab-target nodegoat --verify`. Kept in sync with
+# the embedded copy in cli/lab.go (labNodeGoatCompose).
+services:
+  nodegoat-db:
+    image: mongo:4.4
+    healthcheck:
+      test: ["CMD","mongo","--eval","db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  nodegoat:
+    image: rbrayner/nodegoat:latest
+    environment:
+      - MONGODB_URI=mongodb://nodegoat-db:27017/nodegoat
+    command: ["node","server.js"]
+    restart: on-failure
+    depends_on:
+      nodegoat-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
