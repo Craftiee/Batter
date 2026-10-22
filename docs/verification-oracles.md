@@ -149,7 +149,13 @@ verdict — a no-op otherwise, never a downgrade.
   breakouts) into query parameters. The target's machine fetching the callback
   is the proof — no response signal needed. Needs `interactsh-client` on PATH.
   Producer: `exploit.CmdInjectionOOBSpec`.
+- **NoSQL authentication bypass** (differential): the adaptive sweep probes
+  discovered login endpoints with a MongoDB operator-object credential
+  (`{"$gt":""}`) across common field pairs (user/pass, username/password,
+  email/password). An operator-object login that succeeds where wrong string
+  creds are denied is the proof. Producers: `exploit.NoSQLAuthBypassSpec` /
+  `NoSQLAuthBypassSpecs`.
 
-Eight classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Nine classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
-(XXE OOB exfiltration, …).
+(XXE OOB exfiltration, header-aware open-redirect/CORS, …).
