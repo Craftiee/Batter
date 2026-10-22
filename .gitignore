@@ -83,3 +83,7 @@ NEXT_SESSION.md
 
 # Local-only legal working records (never committed/pushed)
 /.legal-private/
+
+# Local scan output and editor/session state (never commit)
+/reports/
+.claude/
