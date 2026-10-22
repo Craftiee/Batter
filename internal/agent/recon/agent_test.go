@@ -113,3 +113,27 @@ func TestAnalyze_ParseFailureFallbackPreservesToolFindings(t *testing.T) {
 		}
 	})
 }
+
+// A transient LLM outage during analysis must DEGRADE to a tool-only surface,
+// not abort the campaign (plan U/resilience: observed 2026-09-13). Execute
+// should return a non-nil surface and no error, and warn via the error sink.
+func TestExecute_DegradesOnLLMFailure(t *testing.T) {
+	boom := errors.New("llm provider unavailable")
+	prov := &scriptedProvider{errors: []error{boom, boom}} // initial + retry both fail
+	var degraded error
+	agent := NewReconAgent(prov, tools.NewCoordinator(), WithErrorSink(func(e error) { degraded = e }))
+
+	// No tools selected (empty ToolOrder) → fast, hermetic; port 0 → API
+	// discovery probes fail quickly and contribute nothing.
+	surface, err := agent.Execute(context.Background(),
+		ReconPlan{Target: "http://127.0.0.1:0"}, nil, uuid.New())
+	if err != nil {
+		t.Fatalf("degrade must not return an error, got %v", err)
+	}
+	if surface == nil {
+		t.Fatal("expected a non-nil tool-only surface after degrade")
+	}
+	if degraded == nil {
+		t.Error("expected a degrade warning via the error sink")
+	}
+}
