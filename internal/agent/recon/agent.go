@@ -137,7 +137,16 @@ func (r *ReconAgent) Execute(ctx context.Context, plan ReconPlan, scopeDef *scop
 	// Analyze results with LLM (extracts endpoints/hosts/tech into the surface).
 	surface, err := r.Analyze(ctx, results, campaignID)
 	if err != nil {
-		return nil, fmt.Errorf("analyzing recon results: %w", err)
+		// DEGRADE, don't abort. A transient LLM outage during analysis must not
+		// kill the whole campaign — the exploit phase can still work from a
+		// deterministically-parsed surface. Recover hosts/subdomains/endpoints
+		// from the raw tool output; the vuln extraction and active API discovery
+		// below are LLM-free and still run on top of this.
+		if r.onErr != nil {
+			r.onErr(fmt.Errorf("recon LLM analysis failed — degrading to tool-only surface: %w", err))
+		}
+		surface = &pipeline.AttackSurface{Target: plan.Target}
+		reconcileToolResults(surface, results)
 	}
 
 	// Extract the actual vulnerabilities the tools reported. This is separate
