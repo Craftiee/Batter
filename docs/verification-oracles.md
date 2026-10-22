@@ -155,7 +155,11 @@ verdict — a no-op otherwise, never a downgrade.
   email/password). An operator-object login that succeeds where wrong string
   creds are denied is the proof. Producers: `exploit.NoSQLAuthBypassSpec` /
   `NoSQLAuthBypassSpecs`.
+- **XXE** (out-of-band): the adaptive sweep POSTs an XML external-entity payload
+  to XML-accepting endpoints (path contains xml/import/soap/rpc); a parser that
+  resolves the entity calls back. Needs `interactsh-client`. Producer:
+  `exploit.XXEOOBSpec`.
 
-Nine classes now have live producers. The spec API (`verify.NewOOBSpec` /
+Ten classes now have live producers. The spec API (`verify.NewOOBSpec` /
 `NewDifferentialSpec` / `NewTimingSpec`) remains open for further classes
-(XXE OOB exfiltration, header-aware open-redirect/CORS, …).
+(header-aware open-redirect/CORS, LDAP injection, …).
