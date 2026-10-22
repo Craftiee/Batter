@@ -20,6 +20,7 @@ type ReconAgent struct {
 	coordinator    *tools.Coordinator
 	strict         bool
 	onErr          func(error)
+	onInfo         func(string)
 	nucleiSeverity []string
 	activeScan     bool
 	session        *session.Session
@@ -54,6 +55,13 @@ func WithActiveScan(on bool) Option {
 // emitting degraded-mode warnings to the event stream.
 func WithErrorSink(fn func(error)) Option {
 	return func(r *ReconAgent) { r.onErr = fn }
+}
+
+// WithInfoSink installs a callback for positive, user-facing recon milestones
+// (e.g. "fingerprinted crAPI — N API endpoints primed"). Useful for surfacing
+// progress to the live TUI/dashboard.
+func WithInfoSink(fn func(string)) Option {
+	return func(r *ReconAgent) { r.onInfo = fn }
 }
 
 // WithSession attaches an authenticated session (Bearer/cookies/headers) so API
@@ -159,8 +167,14 @@ func (r *ReconAgent) Execute(ctx context.Context, plan ReconPlan, scopeDef *scop
 	// business-logic flaws — BOLA/IDOR, mass assignment — live, and where the
 	// exploit agent's authenticated httpreq chains do their work.
 	if isURLTarget(plan.Target) {
-		discovered := DiscoverAPISurface(ctx, plan.Target, scopeDef, r.session)
+		discovered, matched := DiscoverAPISurface(ctx, plan.Target, scopeDef, r.session)
 		surface.Endpoints = mergeEndpoints(surface.Endpoints, discovered)
+		if len(matched) > 0 && len(discovered) > 0 && r.onInfo != nil {
+			// Positive demo milestone: recon recognized the app(s) and primed
+			// their attack surface for the exploit/--verify agents.
+			r.onInfo(fmt.Sprintf("fingerprinted %s — %d API endpoints primed for attack",
+				strings.Join(matched, ", "), len(discovered)))
+		}
 		// Headless-browser recon (opt-in): render the frontend and harvest the
 		// back-end API calls it makes — the SPA surface a plain HTTP client can't
 		// see, and a path past JS challenges that block the default client.

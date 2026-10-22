@@ -444,6 +444,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	})
 	reconOpts := []reconpkg.Option{
 		reconpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "recon", err.Error()) }),
+		reconpkg.WithInfoSink(func(m string) { emit(pipeline.EventMilestone, "recon", m) }),
 	}
 	classifierOpts := []classifierpkg.Option{
 		classifierpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "classifier", err.Error()) }),

@@ -29,7 +29,7 @@ func TestDiscoverAPISurface_CrapiMatch(t *testing.T) {
 	srv := crapiStub()
 	defer srv.Close()
 
-	eps := DiscoverAPISurface(context.Background(), srv.URL, nil, nil)
+	eps, _ := DiscoverAPISurface(context.Background(), srv.URL, nil, nil)
 	if len(eps) == 0 {
 		t.Fatal("expected crAPI profile to match and emit endpoints, got none")
 	}
@@ -108,13 +108,13 @@ func TestDiscoverAPISurface_NoMatchOnUnrelatedTarget(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if eps := DiscoverAPISurface(context.Background(), srv.URL, nil, nil); len(eps) != 0 {
+	if eps, _ := DiscoverAPISurface(context.Background(), srv.URL, nil, nil); len(eps) != 0 {
 		t.Errorf("expected no endpoints for a non-crAPI target, got %d", len(eps))
 	}
 }
 
 func TestDiscoverAPISurface_EmptyTarget(t *testing.T) {
-	if eps := DiscoverAPISurface(context.Background(), "", nil, nil); eps != nil {
+	if eps, _ := DiscoverAPISurface(context.Background(), "", nil, nil); eps != nil {
 		t.Errorf("expected nil for empty target, got %v", eps)
 	}
 }
@@ -143,5 +143,25 @@ func TestMergeEndpoints_EmptyMethodTreatedAsGET(t *testing.T) {
 	discovered := []pipeline.EndpointRecord{{URL: "http://x/a", Method: "GET"}}
 	if merged := mergeEndpoints(existing, discovered); len(merged) != 1 {
 		t.Errorf("empty method should collide with GET; got %d endpoints", len(merged))
+	}
+}
+
+// DiscoverAPISurface reports which profile(s) it fingerprinted, so recon can
+// surface a "fingerprinted <app>" milestone.
+func TestDiscoverAPISurface_ReturnsMatchedProfile(t *testing.T) {
+	srv := signatureServer("/", "/users/v1") // VAmPI's signature routes
+	defer srv.Close()
+	eps, matched := DiscoverAPISurface(context.Background(), srv.URL, nil, nil)
+	if len(eps) == 0 {
+		t.Fatal("expected VAmPI endpoints")
+	}
+	found := false
+	for _, m := range matched {
+		if m == "vampi" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("matched = %v, want it to include vampi", matched)
 	}
 }
