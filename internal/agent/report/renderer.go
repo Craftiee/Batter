@@ -3,10 +3,45 @@ package report
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
+
+// severityRank orders severities most-severe first for report ordering.
+func severityRank(s pipeline.Severity) int {
+	switch s {
+	case pipeline.SeverityCritical:
+		return 0
+	case pipeline.SeverityHigh:
+		return 1
+	case pipeline.SeverityMedium:
+		return 2
+	case pipeline.SeverityLow:
+		return 3
+	default:
+		return 4
+	}
+}
+
+// orderFindings returns the findings sorted most-severe first and, within the
+// same severity, VERIFIED (oracle-proven) ones first — so the report leads with
+// proven, high-impact findings. Stable, and operates on a copy.
+func orderFindings(fs []pipeline.ReportFinding) []pipeline.ReportFinding {
+	out := append([]pipeline.ReportFinding(nil), fs...)
+	sort.SliceStable(out, func(i, j int) bool {
+		ri, rj := severityRank(out[i].Severity), severityRank(out[j].Severity)
+		if ri != rj {
+			return ri < rj
+		}
+		if out[i].Verified != out[j].Verified {
+			return out[i].Verified // proven first
+		}
+		return false
+	})
+	return out
+}
 
 // Renderer converts a PentestReport to various output formats.
 type Renderer struct{}
@@ -47,9 +82,9 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 			v, len(report.Findings)))
 	}
 
-	// Findings
+	// Findings — most-severe first, proven (VERIFIED) first within each severity.
 	b.WriteString("## Findings\n\n")
-	for i, f := range report.Findings {
+	for i, f := range orderFindings(report.Findings) {
 		b.WriteString(fmt.Sprintf("### %d. [%s] %s (CVSS: %.1f)\n\n", i+1, strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore))
 
 		// VERIFIED badge: an external oracle proved this finding against the
