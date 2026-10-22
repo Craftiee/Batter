@@ -399,6 +399,29 @@ const labWebGoatCompose = `services:
       - "127.0.0.1:8082:8080"
 `
 
+// labBwappCompose is bWAPP (buggy web application), a PHP/MySQL app with 100+
+// documented bugs across the OWASP Top 10. The all-in-one community image bundles
+// Apache+PHP+MySQL on :80. First run needs a one-time DB install at /install.php
+// (login bee/bug). Kept in sync with deploy/lab/bwapp/docker-compose.yml.
+const labBwappCompose = `services:
+  bwapp:
+    image: raesene/bwapp:latest
+    ports:
+      - "127.0.0.1:8084:80"
+`
+
+// labMutillidaeCompose is OWASP Mutillidae II, a PHP app with deliberately
+// vulnerable pages for the OWASP Top 10, each selectable at a chosen security
+// level. The citizenstig/nowasp all-in-one image serves on :80; first run
+// initialises its DB at /set-up-database.php. Kept in sync with
+// deploy/lab/mutillidae/docker-compose.yml.
+const labMutillidaeCompose = `services:
+  mutillidae:
+    image: citizenstig/nowasp:latest
+    ports:
+      - "127.0.0.1:8085:80"
+`
+
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -464,6 +487,28 @@ var labProfiles = map[string]labProfile{
 		readyTimeout: 5 * time.Minute,
 		note:         "WebGoat is Spring-Boot — slow first boot; most lessons need a registered login + lesson state",
 	},
+	"bwapp": {
+		name:         "bwapp",
+		display:      "bWAPP (buggy web application)",
+		compose:      labBwappCompose,
+		target:       "http://localhost:8084",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8084/login.php",
+		upTimeout:    5 * time.Minute,
+		readyTimeout: 3 * time.Minute,
+		note:         "bWAPP first run: visit /install.php once to create the DB, then log in bee/bug",
+	},
+	"mutillidae": {
+		name:         "mutillidae",
+		display:      "OWASP Mutillidae II",
+		compose:      labMutillidaeCompose,
+		target:       "http://localhost:8085",
+		scope:        "127.0.0.1/32,localhost",
+		readyURL:     "http://localhost:8085/index.php",
+		upTimeout:    5 * time.Minute,
+		readyTimeout: 3 * time.Minute,
+		note:         "Mutillidae first run: visit /set-up-database.php once to initialise the DB",
+	},
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -476,7 +521,7 @@ func resolveLabProfile(name string) (labProfile, error) {
 	p, ok := labProfiles[name]
 	if !ok {
 		return labProfile{}, fmt.Errorf(
-			"unknown --lab-target %q; available targets: juiceshop, crapi, vampi, dvga, dvwa, webgoat", name)
+			"unknown --lab-target %q; available targets: juiceshop, crapi, vampi, dvga, dvwa, webgoat, bwapp, mutillidae", name)
 	}
 	return p, nil
 }
