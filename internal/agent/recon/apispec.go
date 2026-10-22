@@ -23,15 +23,30 @@ import (
 var specLocations = []string{
 	"/openapi.json",
 	"/openapi.yaml",
+	"/openapi",
 	"/swagger.json",
 	"/swagger.yaml",
 	"/v3/api-docs",
 	"/v2/api-docs",
 	"/api-docs",
+	"/api-docs.json",
 	"/api/openapi.json",
 	"/api/swagger.json",
 	"/swagger/v1/swagger.json",
+	"/swagger/doc.json", // gin-swagger / go-swagger default
 	"/docs/openapi.json",
+	// NestJS (@nestjs/swagger) serves the JSON at /api-json or /<path>-json;
+	// several well-known vulnerable apps (e.g. brokencrystals) expose it here.
+	"/api-json",
+	"/api/docs-json",
+	"/api/spec",
+	"/api/spec.json",
+	// Django REST framework / drf-spectacular schema endpoints.
+	"/api/schema/",
+	"/api/schema",
+	"/schema/",
+	// DVWS-node publishes its spec at this (unusually-cased) path.
+	"/openAPI-spec.json",
 }
 
 // DiscoverOpenAPI probes a target for a self-published OpenAPI (v3) or

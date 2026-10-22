@@ -134,3 +134,24 @@ func TestDiscoverOpenAPI_EmptyTarget(t *testing.T) {
 		t.Errorf("expected nil for empty target, got %v", eps)
 	}
 }
+
+// A spec served at a non-default location (NestJS /api-json) must still be
+// discovered — guards the expanded specLocations list.
+func TestDiscoverOpenAPI_NestJSApiJson(t *testing.T) {
+	const spec = `{"openapi":"3.0.0","info":{"title":"x","version":"1"},"paths":{"/api/users/{id}":{"get":{"operationId":"getUser","parameters":[{"name":"id","in":"path"}]}}}}`
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api-json", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(spec))
+	})
+	srv := httptest.NewServer(mux) // everything but /api-json 404s
+	defer srv.Close()
+
+	eps := DiscoverOpenAPI(context.Background(), srv.URL, nil, nil)
+	if len(eps) != 1 {
+		t.Fatalf("expected 1 endpoint from the /api-json spec, got %d", len(eps))
+	}
+	if !strings.HasSuffix(eps[0].URL, "/api/users/{id}") || eps[0].Method != "GET" {
+		t.Errorf("unexpected endpoint %+v", eps[0])
+	}
+}
