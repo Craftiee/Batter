@@ -30,14 +30,14 @@ import (
 // host, identical to the tool-adapter path. Discovery is best-effort: probe
 // errors (host down, timeout) simply yield no endpoints rather than failing
 // the recon phase.
-func DiscoverAPISurface(ctx context.Context, target string, scopeDef *scope.ScopeDefinition, sess *session.Session) []pipeline.EndpointRecord {
+func DiscoverAPISurface(ctx context.Context, target string, scopeDef *scope.ScopeDefinition, sess *session.Session) (out []pipeline.EndpointRecord, matched []string) {
 	base := strings.TrimRight(target, "/")
 	if base == "" {
-		return nil
+		return nil, nil
 	}
 	if scopeDef != nil {
 		if err := scope.ValidateAndLog("api-discovery", base, *scopeDef); err != nil {
-			return nil
+			return nil, nil
 		}
 	}
 
@@ -49,18 +49,22 @@ func DiscoverAPISurface(ctx context.Context, target string, scopeDef *scope.Scop
 	}
 	client = sess.Wrap(client)
 
-	var out []pipeline.EndpointRecord
 	for _, p := range apiProfiles {
 		if p.matches(ctx, base, client) {
 			out = append(out, p.endpoints(base)...)
+			matched = append(matched, p.name)
 		}
 	}
 
 	// Generalize beyond the curated app profiles: any target that publishes
 	// its own OpenAPI/Swagger spec yields a real endpoint surface, not just
 	// the handful of named applications above.
+	before := len(out)
 	out = mergeEndpoints(out, DiscoverOpenAPI(ctx, base, scopeDef, sess))
-	return out
+	if len(out) > before {
+		matched = append(matched, "openapi-spec")
+	}
+	return out, matched
 }
 
 // DiscoverPlaybooks returns the verified attack chains of every fingerprinted
