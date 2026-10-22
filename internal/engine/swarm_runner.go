@@ -675,6 +675,15 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			return err == nil && v == verify.Proven, receipt
 		})
 
+		// Open redirect needs a NON-redirect-following client so the 3xx + Location
+		// are observable; otherwise scope-guarded + rate-limited like the others.
+		noRedirectDoer := oracle.RateLimited(oracle.Guarded(authSession.Wrap(oracle.DefaultClientNoRedirect()), guard), probeLimiter.Take)
+		exploitSwarm.SetOpenRedirectVerifier(func(vctx context.Context, target string, spec *verify.ProbeSpec) (bool, string) {
+			o := oracle.NewRedirect(oracle.LiveRedirectProbe(noRedirectDoer))
+			v, _, receipt, err := o.Probe(vctx, verify.Candidate{Target: target, Spec: spec})
+			return err == nil && v == verify.Proven, receipt
+		})
+
 		// The recon agent re-proves a sqlmap-confirmed blind SQLi with the timing
 		// oracle (it holds the injection point + DBMS the oracle needs). Ladder
 		// mode: the induced latency must SCALE with the injected delay before the
