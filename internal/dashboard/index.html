@@ -395,6 +395,11 @@
       <div class="head"><h2 class="sec">Proven Attack Chains</h2><span class="rule"></span><span class="tag mono" id="chainReportTag"></span></div>
       <div id="chainReport"></div>
     </div>
+    <div class="panel" id="chainPlanPanel" style="margin-bottom:16px;display:none">
+      <div class="head"><h2 class="sec">Vulnerability Chaining</h2><span class="rule"></span><span class="tag mono">how the findings combine</span></div>
+      <div id="attackPathWrap" style="display:none"><h4>Attack path to objective</h4><ol id="attackPath" class="chainplan"></ol></div>
+      <div id="killChainsWrap" style="display:none"><h4>Kill chains</h4><ul id="killChains" class="chainplan"></ul></div>
+    </div>
     <div class="panel"><div class="head"><h2 class="sec">Graded Findings</h2><span class="rule"></span></div>
       <div id="reportFindings"></div>
       <details class="fd" id="narrativeWrap" style="--sev:var(--hair)">
@@ -884,9 +889,19 @@ function renderReport(rep){document.getElementById('report').style.display='bloc
   renderChainReport();
   const fs=(rep.findings||[]).map(f=>({severity:f.severity,title:f.title,cvss:f.cvss_score,description:f.description,evidence:(f.evidence||[]).map(e=>e.content).filter(Boolean).join('\n\n'),remediation:f.remediation,category:f.category||'',confidence:f.confidence||'',target:(f.affected_components||[])[0]||'',verified:f.verified,verifiedBy:f.verified_by}));
   renderFindingList(fs.length?fs:S.findingList,'read finding');
+  renderChainPlan(rep.attack_path||[],rep.kill_chains||[]);
   const nar=(rep.attack_narrative||'').trim();document.getElementById('narrativeWrap').style.display=nar?'block':'none';
   document.getElementById('narrative').innerHTML=nar?esc(nar).replace(/\n/g,'<br>'):'';
   document.getElementById('roi').textContent=(rep.roi_footer||'').replace(/\*\*/g,'');}
+function renderChainPlan(path,chains){
+  const panel=document.getElementById('chainPlanPanel');
+  const apW=document.getElementById('attackPathWrap'),ap=document.getElementById('attackPath');
+  const kcW=document.getElementById('killChainsWrap'),kc=document.getElementById('killChains');
+  ap.innerHTML='';kc.innerHTML='';
+  const li=t=>{const el=document.createElement('li');el.style.cssText='font-family:var(--mono);font-size:12px;margin:.3rem 0;line-height:1.5';el.textContent=t;return el;};
+  if(path&&path.length){path.forEach(s=>ap.appendChild(li(s)));apW.style.display='block';}else apW.style.display='none';
+  if(chains&&chains.length){chains.forEach(s=>kc.appendChild(li(s)));kcW.style.display='block';}else kcW.style.display='none';
+  panel.style.display=((path&&path.length)||(chains&&chains.length))?'block':'none';}
 </script>
 </body>
 </html>
