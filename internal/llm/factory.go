@@ -162,9 +162,11 @@ func newProviderFromParams(cfg resolvedProviderConfig) (Provider, error) {
 		}
 		// The default orchestrator model is a Claude model; if the user
 		// picked Together but never set a Together model, fall back to a
-		// sensible hosted Llama so we don't send "claude-*" to Together.
+		// model Together still serves on its serverless tier. (The former
+		// default, meta-llama/Llama-3.3-70B-Instruct-Turbo, is no longer
+		// serverless and now 400s — "Unable to access non-serverless model".)
 		if model == "" || strings.HasPrefix(model, "claude") {
-			model = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+			model = "zai-org/GLM-5.3-Flash"
 		}
 		return NewOpenAIProvider(OpenAIProviderConfig{
 			APIKey:        apiKey,

@@ -6,27 +6,22 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 )
 
-// The reasoning-heavy roles run on GLM-5.3-Flash; bulk roles stay on the
-// cheap Llama model. This is the "mixture by task" the swarm advertises.
+// Every role runs on GLM-5.3-Flash — the model Together still serves on its
+// serverless tier. The former bulk default (Llama-3.3-70B-Instruct-Turbo) was
+// moved off serverless and now 400s, so routing to it silently degraded recon
+// to tool-only; the swarm uses one known-good serverless model instead.
 func TestTogetherModelFor(t *testing.T) {
-	cases := map[string]string{
-		"exploit":    "zai-org/GLM-5.3-Flash",
-		"classifier": "zai-org/GLM-5.3-Flash",
-		"recon":      "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-		"report":     "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-	}
-	for role, want := range cases {
-		if got := togetherModelFor(role); got != want {
-			t.Errorf("togetherModelFor(%q) = %q, want %q", role, got, want)
+	for _, role := range []string{"exploit", "classifier", "recon", "report"} {
+		if got := togetherModelFor(role); got != "zai-org/GLM-5.3-Flash" {
+			t.Errorf("togetherModelFor(%q) = %q, want %q", role, got, "zai-org/GLM-5.3-Flash")
 		}
 	}
 }
 
 // The cost meter must price at the *costliest* model in the active mix so the
-// budget cap never overspends. Because GLM-5.3-Flash is cheaper than the bulk
-// Llama model, the meter must pick Llama — not the exploit model — as its
-// pricing basis. This guards the "never overspend" guarantee against future
-// routing changes.
+// budget cap never overspends. With every role on one model, the meter must
+// price at that model. This guards the "never overspend" guarantee against
+// future routing changes.
 func TestTogetherMeterModelIsCostliest(t *testing.T) {
 	meter := mixtureMeterModel(togetherModelFor)
 	meterHi := hiPrice(llm.PricingFor(meter))
@@ -36,8 +31,8 @@ func TestTogetherMeterModelIsCostliest(t *testing.T) {
 				meter, meterHi, role, got)
 		}
 	}
-	if meter != "meta-llama/Llama-3.3-70B-Instruct-Turbo" {
-		t.Errorf("meter model = %q, want the Llama bulk model (currently the priciest per token)", meter)
+	if meter != "zai-org/GLM-5.3-Flash" {
+		t.Errorf("meter model = %q, want zai-org/GLM-5.3-Flash", meter)
 	}
 }
 

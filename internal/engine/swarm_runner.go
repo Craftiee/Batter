@@ -41,22 +41,18 @@ import (
 // (recon parsing, report formatting) and a stronger reasoner for the hard
 // exploit/classify steps.
 //
-// The reasoning roles run on Z.ai's GLM-5.3-Flash — the top-ranked open-weight
-// model on the agentic leaderboard as of Sept 2026, with near-frontier
-// exploitation reasoning at a fraction of the cost. It's both *stronger* and
-// *cheaper* than the DeepSeek-V3 / Qwen2.5 it replaces, so the swarm got
-// sharper and its per-run cost went down at the same time.
-//
-// Prices (per Mtok, integration-time snapshot): Llama-3.3-70B ~$0.88 flat,
-// GLM-5.3-Flash $0.15 in / $0.50 out ($0.03 cached). Keeping bulk work on
-// Llama holds a full run near the single-model baseline.
+// All roles run on Z.ai's GLM-5.3-Flash — a top-ranked open-weight model with
+// near-frontier exploitation reasoning at a "Flash"-tier price ($0.15 in /
+// $0.50 out per Mtok, $0.03 cached), and — critically — one Together still
+// serves on its SERVERLESS tier. The previous bulk default,
+// meta-llama/Llama-3.3-70B-Instruct-Turbo, was moved off serverless (Together
+// now 400s it: "Unable to access non-serverless model …"), which silently
+// degraded recon to tool-only and killed LLM-driven exploitation. GLM-5.3-Flash
+// is cheap enough that a per-role mixture buys little, so we keep every role on
+// one known-good serverless model rather than risk another deprecated string.
+// To route a different model per role, set orchestrator.model (or --model).
 func togetherModelFor(role string) string {
-	switch role {
-	case "classifier", "exploit":
-		return "zai-org/GLM-5.3-Flash"
-	default: // recon, report — bulk work, cheapest capable model
-		return "meta-llama/Llama-3.3-70B-Instruct-Turbo"
-	}
+	return "zai-org/GLM-5.3-Flash"
 }
 
 // openrouterModelFor picks a model per agent role for the OpenRouter gateway —

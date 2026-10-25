@@ -199,7 +199,7 @@ func (o *OpenAIProvider) Complete(ctx context.Context, req CompletionRequest) (*
 		if httpResp.StatusCode != http.StatusOK {
 			respBody, _ := io.ReadAll(httpResp.Body)
 			httpResp.Body.Close()
-			return nil, fmt.Errorf("openai returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
+			return nil, fmt.Errorf("openai returned status %d: %s%s", httpResp.StatusCode, truncate(string(respBody), 256), modelAccessHint(string(respBody)))
 		}
 
 		var oaiResp oaiChatResponse
@@ -419,4 +419,19 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// modelAccessHint returns actionable guidance when an OpenAI-compatible endpoint
+// (e.g. Together AI) rejects a request because the chosen model isn't on its
+// serverless tier. Together moves models off serverless over time, and the raw
+// 400 ("Unable to access non-serverless model …") doesn't tell the operator the
+// fix is simply to pick a model that's still serverless. Empty for other errors.
+func modelAccessHint(body string) string {
+	b := strings.ToLower(body)
+	if strings.Contains(b, "non-serverless") || strings.Contains(b, "unable to access") {
+		return "\n  hint: that model is no longer on the provider's serverless tier. " +
+			"Pick a serverless model via --model or orchestrator.model " +
+			"(for Together, e.g. zai-org/GLM-5.3-Flash). See the provider's model list for current serverless options."
+	}
+	return ""
 }

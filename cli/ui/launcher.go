@@ -79,7 +79,7 @@ type providerInfo struct {
 
 var providerMeta = map[string]providerInfo{
 	// Multi-model / local modes lead — the two most powerful ways to run.
-	"together":   {true, true, false, "MULTI-MODEL — routes the best open models (GLM-5.3-Flash · Llama) per task for max impact"},
+	"together":   {true, true, false, "OPEN-WEIGHT — runs on Z.ai GLM-5.3-Flash (serverless), near-frontier exploitation reasoning at a Flash-tier price"},
 	"openrouter": {true, true, false, "MULTI-MODEL gateway — 400+ models on one key; DeepSeek V4.1 Flash for bulk + GLM-5.3-Flash for exploitation, auto-fallback"},
 	"ollama":     {false, false, true, "LOCAL — fully on your box, no key, no cost, air-gapped"},
 	// Single-model cloud providers.
