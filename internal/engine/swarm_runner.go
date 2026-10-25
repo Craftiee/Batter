@@ -419,7 +419,14 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 				if json.Unmarshal(f.Data, &w) != nil || w.Step == "" {
 					continue
 				}
-				data, _ := json.Marshal(map[string]any{"chain_id": w.ChainID, "step": w.Step, "success": w.Result.Success})
+				// Carry a short slice of the step's live output as proof so the
+				// dashboard can show the actual evidence (the leaked field, the
+				// 204) under the step — "it fired", not just a green check.
+				proof := strings.TrimSpace(w.Result.Output)
+				if len(proof) > 400 {
+					proof = proof[:400] + "…"
+				}
+				data, _ := json.Marshal(map[string]any{"chain_id": w.ChainID, "step": w.Step, "success": w.Result.Success, "proof": proof})
 				onEvent(pipeline.CampaignEvent{ID: uuid.New(), CampaignID: campaignID, Timestamp: time.Now(),
 					EventType: pipeline.EventChainStep, AgentName: "exploit", Data: data})
 			}

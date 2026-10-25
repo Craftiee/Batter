@@ -208,6 +208,7 @@
   .step.ok .s-tech{border-color:var(--line-2);color:var(--green-hi)}
   .step.fail{opacity:.48;border-color:rgba(255,93,110,.35)}
   .step.fail .s-state{color:var(--crit)}.step.fail .s-state::after{content:"✕"}
+  .step .s-proof{margin-top:8px;padding:7px 9px;border-left:2px solid var(--green-deep);background:rgba(124,227,139,.05);border-radius:0 3px 3px 0;font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--green-hi);white-space:pre-wrap;word-break:break-word;max-height:116px;overflow:auto}
   .chains-empty{color:var(--ink-faint);font-family:var(--mono);font-size:13px;display:flex;align-items:center;gap:12px;padding:8px 2px}
   .chains-empty .scan{width:14px;height:14px;border:1.5px solid var(--hair);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
   .feed-panel{margin-top:16px}
@@ -697,6 +698,7 @@ function stepChain(ev){const c=CHAINS[ev.chainId];if(!c)return;
   if(idx<0)return;
   const cur=steps[idx],st8=ev.ok?'ok':'fail';
   cur.classList.remove('run');cur.classList.add(st8);
+  if(ev.proof&&!cur.querySelector('.s-proof')){const pr=document.createElement('div');pr.className='s-proof';pr.textContent=ev.proof;cur.appendChild(pr);}
   if(pips[idx]){pips[idx].classList.remove('run');pips[idx].classList.add(st8);}
   c.done++;c.lastOk=ev.ok;
   const nextIdx=steps.findIndex(s=>!s.classList.contains('ok')&&!s.classList.contains('fail'));

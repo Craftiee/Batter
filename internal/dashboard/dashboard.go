@@ -55,6 +55,10 @@ type Event struct {
 	Steps     []ChainStep `json:"steps,omitempty"`
 	Step      string      `json:"step,omitempty"`
 	Ok        bool        `json:"ok,omitempty"`
+	// Proof is a short snippet of the step's live evidence (e.g. the HTTP
+	// response showing a leaked password or a 204) shown under a chain step so a
+	// viewer sees the exploit actually fired, not just a green check.
+	Proof string `json:"proof,omitempty"`
 }
 
 // ChainStep is one step of an attack chain sent to the dashboard.

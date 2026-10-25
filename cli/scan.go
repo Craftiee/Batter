@@ -537,9 +537,10 @@ func publishToDashboard(dash *livedash.Server, e pipeline.CampaignEvent) {
 			ChainID string `json:"chain_id"`
 			Step    string `json:"step"`
 			Success bool   `json:"success"`
+			Proof   string `json:"proof"`
 		}
 		if json.Unmarshal(e.Data, &d) == nil {
-			dash.Publish(livedash.Event{Kind: "chainstep", ChainID: d.ChainID, Step: d.Step, Ok: d.Success})
+			dash.Publish(livedash.Event{Kind: "chainstep", ChainID: d.ChainID, Step: d.Step, Ok: d.Success, Proof: d.Proof})
 		}
 		return
 	}
