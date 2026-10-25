@@ -17,14 +17,14 @@ var installToolsCmd = &cobra.Command{
 	Use:   "install-tools",
 	Short: "Install the Go-based recon/scanning tool chain",
 	Long: `Runs 'go install' for the core Go-based security tools (httpx, nuclei,
-katana, subfinder, dnsx, naabu, gau, ffuf, gowitness) — the same list as
-the repo Makefile's 'tools' target — into pentestswarm's own managed
-tool directory. 'pentestswarm scan' finds them there automatically via
-internal/toolpath, so no PATH edits are required.
+katana, subfinder, dnsx, naabu, gau, ffuf, gowitness, dalfox, Gxss,
+crlfuzz) — the same list as the repo Makefile's 'tools' target — into
+pentestswarm's own managed tool directory. 'pentestswarm scan' finds them
+there automatically via internal/toolpath, so no PATH edits are required.
 
-Extras that need a package manager (nmap, sqlmap, semgrep, ...) aren't
-installed by this command; run 'pentestswarm doctor' afterwards to see
-what's still missing and how to get it.`,
+Extras that need a package manager (nmap, sqlmap, semgrep, nikto, ...)
+aren't installed by this command; run 'pentestswarm doctor' afterwards to
+see what's still missing and how to get it.`,
 	Example: `  pentestswarm install-tools`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runInstallTools()
@@ -56,6 +56,12 @@ func goToolsList() []goTool {
 		{Name: "gau", Package: "github.com/lc/gau/v2/cmd/gau@latest"},
 		{Name: "ffuf", Package: "github.com/ffuf/ffuf/v2@latest"},
 		{Name: "gowitness", Package: "github.com/sensepost/gowitness@latest"},
+		// Active web-attack probes the scan pipeline shells out to. These were
+		// invoked by the tools layer but missing from both this installer and
+		// doctor, so a scan logged "binary not found" with no way to fix it.
+		{Name: "dalfox", Package: "github.com/hahwul/dalfox/v2@latest"},
+		{Name: "Gxss", Package: "github.com/KathanP19/Gxss@latest"},
+		{Name: "crlfuzz", Package: "github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"},
 	}
 }
 
@@ -142,7 +148,7 @@ func runInstallTools() error {
 	}
 	fmt.Println()
 	fmt.Println(colorDim("Extras that need a package manager (not installed by this command):"))
-	fmt.Println(colorDim("  brew install nmap sqlmap amass gobuster trufflehog gitleaks"))
+	fmt.Println(colorDim("  brew install nmap sqlmap amass gobuster trufflehog gitleaks nikto"))
 	fmt.Println(colorDim("  pip install semgrep"))
 	fmt.Println(colorDim("Then run ") + colorCyan("pentestswarm doctor") + colorDim(" to verify everything is wired up."))
 	return nil

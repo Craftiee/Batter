@@ -7,6 +7,8 @@ package toolprobe
 import (
 	"os/exec"
 	"runtime"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
 )
 
 // Tool is one external binary that Pentest Swarm AI can use if present.
@@ -60,6 +62,15 @@ func AllGroups() []Group {
 			},
 		},
 		{
+			Title: "Active web attacks",
+			Tools: []Tool{
+				{Name: "dalfox", Purpose: "XSS scanning", InstallHint: "go install github.com/hahwul/dalfox/v2@latest"},
+				{Name: "Gxss", Purpose: "reflected-param discovery", InstallHint: "go install github.com/KathanP19/Gxss@latest"},
+				{Name: "crlfuzz", Purpose: "CRLF injection", InstallHint: "go install github.com/dwisiswant0/crlfuzz/cmd/crlfuzz@latest"},
+				{Name: "nikto", Purpose: "web-server misconfig scan", InstallHint: installBrew + " nikto"},
+			},
+		},
+		{
 			Title: "Content discovery",
 			Tools: []Tool{
 				{Name: "ffuf", Purpose: "URL + param fuzzing", InstallHint: "go install github.com/ffuf/ffuf/v2@latest"},
@@ -99,6 +110,13 @@ func Probe() []Result {
 
 // IsPresent returns true when the binary exists in PATH.
 func IsPresent(name string) bool {
+	// Check pentestswarm's managed tool dir first — the same place the scan
+	// resolves tools (internal/toolpath). `install-tools` lands binaries there,
+	// not on the shell PATH, so a PATH-only check would report a just-installed
+	// tool as missing and disagree with what the scan can actually run.
+	if _, ok := toolpath.Resolve(name); ok {
+		return true
+	}
 	_, err := exec.LookPath(name)
 	return err == nil
 }
