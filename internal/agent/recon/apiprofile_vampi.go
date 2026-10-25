@@ -13,9 +13,8 @@ import "github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 // /createdb bootstrap route and documented users/v1 and books/v1 surface).
 // Notes are written for the exploit planner: concrete body shapes for
 // register/login so it can build a real httpreq chain rather than guessing.
-// No chains are included here — this profile has not been verified against a
-// live instance, so only the endpoint pack (with attack-hint notes) is
-// provided; leave chain construction to the planner.
+// Deterministic, live-verified playbooks are wired via chains (below) —
+// see apiprofile_vampi_chains.go.
 var vampiProfile = apiProfile{
 	name: "vampi",
 	// Signature routes: VAmPI mounts / (a landing/index route with version
@@ -134,10 +133,11 @@ var vampiProfile = apiProfile{
 			},
 		}
 	},
-	// No chains: this profile has not been exercised against a live VAmPI
-	// instance, so exact response shapes (JWT field name, book secret field,
-	// _debug schema) are not confirmed. The endpoint notes above give the
-	// exploit planner everything needed to build the register -> login ->
-	// harvest -> cross-user-read/write chains itself.
-	chains: nil,
+	// Deterministic playbooks verified against a live VAmPI (see
+	// apiprofile_vampi_chains.go): the _debug password dump, cross-user password
+	// reset → account takeover, cross-user record read, and mass-assignment
+	// admin. These run step-for-step so VAmPI's criticals land regardless of the
+	// model driving the swarm; the endpoint notes above still feed the planner
+	// for anything the playbooks don't script.
+	chains: vampiChains,
 }
