@@ -462,7 +462,10 @@ const labNodeGoatCompose = `services:
     image: rbrayner/nodegoat:latest
     environment:
       - MONGODB_URI=mongodb://nodegoat-db:27017/nodegoat
-    command: ["node", "server.js"]
+    # Seed the DB (users 1-3, the counters collection) before starting, else
+    # the signup handler dereferences a null counter and crashes. Idempotent,
+    # so safe on every (re)start.
+    command: ["sh", "-c", "node artifacts/db-reset.js && node server.js"]
     restart: on-failure
     depends_on:
       nodegoat-db:
