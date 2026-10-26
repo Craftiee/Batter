@@ -85,13 +85,11 @@ var dvgaProfile = apiProfile{
 			},
 		}
 	},
-	// No chains: DVGA's attack surface is a single dynamic GraphQL endpoint
-	// whose exact schema (mutation/field names, argument shapes) is only
-	// known after introspecting a live instance, and this profile has not
-	// been run against one. A hardcoded step-by-step chain here would have to
-	// guess field names, which risks fabricating behavior that doesn't match
-	// the deployed schema version. The Notes above give the planner the
-	// documented attack classes and a safe order of operations to build a
-	// real chain from the introspected schema instead.
-	chains: nil,
+	// Deterministic chains built AFTER introspecting a live DVGA, so the field
+	// and argument names are the deployed ones (systemDiagnostics/systemDebug/
+	// __schema), not guesses: default-credential RCE, command injection, and
+	// the introspection disclosure. See apiprofile_dvga_chains.go. The Notes
+	// above still guide the LLM planner toward the schema-dependent vectors
+	// (SQLi in pastes/search filters, batching/alias DoS) that vary by version.
+	chains: dvgaChains,
 }
