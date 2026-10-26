@@ -3,11 +3,14 @@ package cli
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -709,13 +712,37 @@ func startLab(profile labProfile, quiet bool) (target, scope string, teardown fu
 		return "", "", nil, fmt.Errorf("writing lab compose file: %w", err)
 	}
 
+	// Stable project name per target (not the random temp-dir basename), so a
+	// re-run of the same target reconciles the existing stack instead of
+	// standing up a second copy that collides on the fixed host ports, and so
+	// teardown reliably finds the stack even if an earlier run was Ctrl-C'd.
+	project := labProjectName(profile.name)
+
 	teardown = func() {
 		if !quiet {
 			fmt.Println("  " + colorDim("[lab] tearing down the practice target…"))
 		}
-		down := exec.Command("docker", "compose", "-f", composePath, "down", "-v")
+		down := exec.Command("docker", "compose", "-p", project, "-f", composePath, "down", "-v")
 		_ = down.Run()
 		_ = os.RemoveAll(dir)
+	}
+
+	// Reclaim any prior instance of THIS target first (e.g. a run that was
+	// Ctrl-C'd and left containers up). Idempotent and quiet.
+	reclaim := exec.Command("docker", "compose", "-p", project, "-f", composePath, "down", "-v")
+	_ = reclaim.Run()
+
+	// Pre-flight the fixed host ports this lab binds. If one is taken by some
+	// other process (another lab target, a stray forward, a real service), say
+	// so clearly instead of letting Docker emit a cryptic "port is already
+	// allocated" from deep in the bring-up.
+	if busy := busyLabPorts(profile.compose); len(busy) > 0 {
+		_ = os.RemoveAll(dir)
+		return "", "", nil, fmt.Errorf(
+			"can't start %s — %s already in use on 127.0.0.1.\n"+
+				"  Free it, or clear a leftover lab:  docker rm -f $(docker ps -aq --filter name=pentestswarm-lab)\n"+
+				"  (see what holds a port with:  lsof -nP -iTCP:%s -sTCP:LISTEN )",
+			profile.display, describePorts(busy), busy[0])
 	}
 
 	if !quiet {
@@ -729,7 +756,7 @@ func startLab(profile labProfile, quiet bool) (target, scope string, teardown fu
 
 	ctx, cancel := context.WithTimeout(context.Background(), profile.upTimeout)
 	defer cancel()
-	up := exec.CommandContext(ctx, "docker", "compose", "-f", composePath, "up", "-d")
+	up := exec.CommandContext(ctx, "docker", "compose", "-p", project, "-f", composePath, "up", "-d")
 	// Surface docker's pull progress so a slow first run doesn't look like
 	// a hang.
 	up.Stdout = os.Stderr
@@ -776,4 +803,58 @@ func startLab(profile labProfile, quiet bool) (target, scope string, teardown fu
 		fmt.Println()
 	}
 	return profile.target, profile.scope, teardown, nil
+}
+
+// labProjectName is the stable Docker Compose project name for a lab target,
+// e.g. "pentestswarm-lab-crapi". Using a fixed name (rather than the random
+// temp-dir basename Compose would otherwise derive) means a second run of the
+// same target reconciles the existing stack instead of colliding with it.
+func labProjectName(target string) string {
+	return "pentestswarm-lab-" + target
+}
+
+// labHostPortRE matches a Compose port mapping's HOST port, with or without a
+// bind address: `- "127.0.0.1:8025:8025"`, `- "8888:80"`, `- "3000:3000"`.
+var labHostPortRE = regexp.MustCompile(`(?m)-\s*"?(?:\d{1,3}(?:\.\d{1,3}){3}:)?(\d{2,5}):\d{2,5}`)
+
+// hostPortsFromCompose extracts the fixed host ports a compose file binds, so
+// we can pre-flight them before handing off to Docker.
+func hostPortsFromCompose(compose string) []string {
+	var ports []string
+	seen := map[string]struct{}{}
+	for _, m := range labHostPortRE.FindAllStringSubmatch(compose, -1) {
+		p := m[1]
+		if _, dup := seen[p]; dup {
+			continue
+		}
+		seen[p] = struct{}{}
+		ports = append(ports, p)
+	}
+	return ports
+}
+
+// busyLabPorts returns the subset of the compose's host ports that are already
+// in use on loopback (after this target's own prior stack has been reclaimed).
+func busyLabPorts(compose string) []string {
+	var busy []string
+	for _, p := range hostPortsFromCompose(compose) {
+		if n, err := strconv.Atoi(p); err != nil || n <= 0 || n > 65535 {
+			continue
+		}
+		ln, err := net.Listen("tcp", "127.0.0.1:"+p)
+		if err != nil {
+			busy = append(busy, p)
+			continue
+		}
+		_ = ln.Close()
+	}
+	return busy
+}
+
+// describePorts renders a port list as "port 8025" or "ports 8025, 8888".
+func describePorts(ports []string) string {
+	if len(ports) == 1 {
+		return "port " + ports[0]
+	}
+	return "ports " + strings.Join(ports, ", ")
 }

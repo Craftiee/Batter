@@ -53,3 +53,34 @@ func TestResolveLabProfile_Unknown(t *testing.T) {
 		t.Error("unknown --lab-target should error")
 	}
 }
+
+// TestHostPortsFromCompose checks the pre-flight port parser handles every
+// mapping form the bundled labs use (bind-address, host:container, bare).
+func TestHostPortsFromCompose(t *testing.T) {
+	compose := `services:
+  web:
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "8888:80"
+      - 127.0.0.1:30080:80
+      - "3000:3000"
+      - "127.0.0.1:8025:8025"`
+	got := hostPortsFromCompose(compose)
+	want := []string{"8025", "8888", "30080", "3000"} // deduped, in order
+	if len(got) != len(want) {
+		t.Fatalf("hostPortsFromCompose = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("port[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+// TestLabProjectName pins the stable per-target project name so re-runs
+// reconcile the same stack instead of colliding.
+func TestLabProjectName(t *testing.T) {
+	if got := labProjectName("crapi"); got != "pentestswarm-lab-crapi" {
+		t.Errorf("labProjectName(crapi) = %q", got)
+	}
+}
