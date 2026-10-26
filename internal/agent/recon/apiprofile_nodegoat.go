@@ -90,5 +90,5 @@ var nodegoatProfile = apiProfile{
 			},
 		}
 	},
-	chains: nil,
+	chains: nodegoatChains,
 }
