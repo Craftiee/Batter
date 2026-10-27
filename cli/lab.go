@@ -614,17 +614,13 @@ var labProfiles = map[string]labProfile{
 		readyTimeout: 4 * time.Minute,
 		note:         "cookie-session app — register at /signup; headline flaws: IDOR on /allocations/:userId, server-side JS injection on /contributions, open-redirect/SSRF on /learn?url=",
 	},
-	"pixi": {
-		name:         "pixi",
-		display:      "Pixi (DevSlop, web build)",
-		compose:      labPixiCompose,
-		target:       "http://localhost:8090",
-		scope:        "127.0.0.1/32,localhost",
-		readyURL:     "http://localhost:8090/login",
-		upTimeout:    6 * time.Minute,
-		readyTimeout: 4 * time.Minute,
-		note:         "web build (amd64, emulated on Apple Silicon); register at /register, BOLA on /other_users_profile/:id, mass assignment + admin routes. Reached via crawl + --verify sweeps (the curated /api profile targets the source-built API build)",
-	},
+	// NOTE: pixi is intentionally NOT a one-command --lab target. The only
+	// working prebuilt image (insecureapps/pixi-app) applies csurf CSRF
+	// protection globally, so every API write (login/register/edit) returns
+	// "form tampered with" and no reachable route issues a usable CSRF token
+	// for the api sub-app — it cannot be exploited by the swarm (or by a human
+	// with curl). It stays documented under deploy/lab/pixi as experimental so
+	// we don't advertise a target that finds nothing. See deploy/lab/pixi/README.
 }
 
 // resolveLabProfile looks up a lab target by name, defaulting to Juice Shop
@@ -656,7 +652,7 @@ type LabTarget struct {
 // web-app labs), falling back to alphabetical for anything unlisted. Keeping
 // one ordering here means the CLI error, the TUI picker, and docs agree.
 func labTargetNames() []string {
-	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful", "nodegoat", "pixi"}
+	order := []string{"juiceshop", "crapi", "vampi", "dvga", "dvwa", "webgoat", "bwapp", "mutillidae", "tiredful", "nodegoat"}
 	seen := map[string]bool{}
 	var out []string
 	for _, n := range order {

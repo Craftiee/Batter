@@ -5,12 +5,22 @@ cross-user reads, mass assignment of admin, admin functions behind a bare token
 check, and a JWT that embeds the user's password.
 Project: https://github.com/DevSlop/Pixi (MIT).
 
-It **is** a one-command `--lab` target, using the only reliable prebuilt image
-(`insecureapps/pixi-app`) — the older **web build** (server-rendered routes),
-paired with a one-container Mongo (the app hardcodes the Mongo host `pixidb`):
+> **Experimental — not a one-command `--lab` target.** The only reliable
+> prebuilt image (`insecureapps/pixi-app`) applies `csurf` CSRF protection
+> *globally*, so every API write (login/register/edit) returns
+> `form tampered with`, and no reachable route issues a usable CSRF token for
+> the API sub-app (the HTML routes are registered *before* the csurf
+> middleware). The result: Pixi's documented bugs can't be driven by the swarm
+> — or by a human with curl. We removed it from the one-command target list so
+> we don't advertise a target that finds nothing; the compose below still works
+> for manual exploration. Re-promoting it needs an image without the global CSRF.
+
+It uses the only prebuilt image (`insecureapps/pixi-app`) — the older **web
+build** (server-rendered routes), paired with a one-container Mongo (the app
+hardcodes the Mongo host `pixidb`):
 
 ```sh
-pentestswarm scan --lab --lab-target pixi --verify --follow
+docker compose -f deploy/lab/pixi/docker-compose.yml up -d
 ```
 
 Two honest caveats:

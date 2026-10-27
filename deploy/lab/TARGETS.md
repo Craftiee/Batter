@@ -15,9 +15,13 @@ pentestswarm scan --lab --lab-target webgoat    --verify --follow   # slow Sprin
 pentestswarm scan --lab --lab-target bwapp      --verify --follow   # first run: /install.php (bee/bug)
 pentestswarm scan --lab --lab-target mutillidae --verify --follow   # first run: /set-up-database.php
 pentestswarm scan --lab --lab-target tiredful   --verify --follow   # DRF API under /api/v1/ (SQLite, self-contained)
-pentestswarm scan --lab --lab-target nodegoat   --verify --follow   # Express/Mongo; register at /signup
-pentestswarm scan --lab --lab-target pixi       --verify --follow   # DevSlop web build (amd64, emulated on Apple Silicon)
+pentestswarm scan --lab --lab-target nodegoat   --verify --follow   # Express/Mongo; register at /signup (DB auto-seeded on boot)
 ```
+
+Deterministic, model-independent attack playbooks (verified live) ship for
+**crapi, vampi, dvga, nodegoat** — these land known criticals every run with no
+LLM/internet, so they are the demo-reliable targets. The others rely on recon +
+the LLM swarm + `--verify` sweeps.
 
 ## B. Recon API profile — run the app (see per-target README), then scan its base URL
 
@@ -40,6 +44,14 @@ endpoints.
 |---|---|---|
 | DVWS-node | `deploy/lab/dvws/README.md` | `pentestswarm scan http://localhost --scope 127.0.0.1/32,localhost --swarm --verify --follow` |
 | brokencrystals | `deploy/lab/brokencrystals/README.md` | `pentestswarm scan http://localhost:3000 --scope 127.0.0.1/32,localhost --swarm --verify --follow` |
+
+## Experimental (not wired as targets)
+
+- **Pixi (DevSlop)** — `deploy/lab/pixi/` still boots for manual exploration, but
+  it is **not** a `--lab` target: the only prebuilt image applies `csurf` CSRF
+  protection globally and hands out no usable token, so its API bugs can't be
+  driven by the swarm (or curl). Re-promoting it needs a CSRF-free image. See the
+  README.
 
 ## Deferred
 
