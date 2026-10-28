@@ -107,6 +107,16 @@ type Model struct {
 	// blackboard, mesh and pheromone trails cycle even between events.
 	frame int
 
+	// flash is a short-lived "a serious finding just landed" pulse: set to a few
+	// frames on a critical/high finding and decayed each tick, it strobes a
+	// full-width banner so a 9.8 feels like an event, not a log line. flashSev is
+	// the severity that triggered it (drives the banner color).
+	flash    int
+	flashSev pipeline.Severity
+	// lastFindingFrame is the frame the most recent finding landed on, so the
+	// findings reel can briefly highlight it ("slide-in" fresh state).
+	lastFindingFrame int
+
 	// progressPct is a smoothly-animated 0..100 completion estimate for the
 	// headline progress bar. It eases toward a target derived from phase
 	// progress and is nudged forward by live activity so it always moves.
@@ -340,6 +350,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Advance the animation clock and sample the live time-series so every
 		// telemetry panel scrolls and moves each second.
 		m.frame++
+		if m.flash > 0 {
+			m.flash-- // the critical-finding strobe decays back to calm
+			if m.flash == 0 {
+				m.resizeViewport() // banner vanished — give the log its row back
+			}
+		}
 		m.sampleSeries()
 		// Decay per-agent activity so the swarm pulses reflect current work.
 		for id, v := range m.agentPulse {
@@ -420,6 +436,16 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 		m.severityMap[sev]++
 		m.findings = append(m.findings, FindingDisplay{Severity: sev, Title: title, Verified: verified})
 		m.bumpAgent("exploit")
+		m.lastFindingFrame = m.frame
+		// A serious finding fires the attention strobe — longer for a critical.
+		switch sev {
+		case pipeline.SeverityCritical:
+			m.flash, m.flashSev = 6, sev
+		case pipeline.SeverityHigh:
+			if m.flash < 4 { // don't let a high stomp a still-strobing critical
+				m.flash, m.flashSev = 4, sev
+			}
+		}
 
 	case pipeline.EventMilestone:
 		// The scheduler streams cumulative spend as a "cost" milestone
@@ -812,6 +838,12 @@ func (m Model) headView() string {
 	meta += "   " + stFaint.Render(el)
 	b.WriteString(" " + meta + "\n")
 
+	// Critical/high-finding strobe — a short-lived full-width banner so a serious
+	// finding lands as an event, not a log line. Decays after a few ticks.
+	if fb := m.flashBanner(full); fb != "" {
+		b.WriteString(fb + "\n")
+	}
+
 	// Error banner — surfaces LLM/provider/tool errors prominently. The whole
 	// message is plain text, so truncate it to fit the banner's border+padding.
 	if m.errCount > 0 {
@@ -869,7 +901,11 @@ func (m Model) headView() string {
 			now = "starting up…"
 		}
 	}
-	b.WriteString(" " + stGreen.Render("NOW ▸ ") + stInk.Render(truncateStr(now, full-9)) + "\n")
+	nowArrow := stGreen.Render("NOW ▸ ")
+	if m.frame%2 == 0 && !m.done { // the live cursor pulses to gold
+		nowArrow = lipgloss.NewStyle().Foreground(hCrest).Bold(true).Render("NOW ▸ ")
+	}
+	b.WriteString(" " + nowArrow + stInk.Render(truncateStr(now, full-9)) + "\n")
 	counters := fmt.Sprintf("surface %d · chains %d · probes %d · findings %d",
 		m.endpoints, m.chains, m.probes, len(m.findings))
 	b.WriteString(" " + stFaint.Render(truncateStr(counters, full-2)) + "\n")
@@ -884,10 +920,10 @@ func (m Model) headView() string {
 	// log keeps its rows.
 	switch {
 	case full >= 58 && m.contentHeight() >= 30:
-		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		b.WriteString(animRule(full, m.frame) + "\n")
 		b.WriteString(" " + stCyan.Render("ARCHITECTURE") + stFaint.Render("  ── stigmergic blackboard · live") + "\n")
 		b.WriteString(LiveBlackboard(states, len(m.findings)+m.endpoints, m.frame, full) + "\n")
-		if fan := ExploitFan(m.recentProbes, m.probes, full); fan != "" {
+		if fan := ExploitFan(m.recentProbes, m.probes, m.frame, full); fan != "" {
 			b.WriteString(fan + "\n")
 		}
 	case m.contentHeight() >= 18 && full >= 36:
@@ -899,8 +935,16 @@ func (m Model) headView() string {
 	// started and the window has a little vertical room (it's capped to 3
 	// reasoning lines + its steps, and resizeViewport gives the log the rest).
 	if len(m.chainList) > 0 && m.contentHeight() >= 22 && full >= 40 {
-		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		b.WriteString(animRule(full, m.frame) + "\n")
 		b.WriteString(m.renderChains(full) + "\n")
+	}
+
+	// Findings reel — a live, newest-first strip for windows that don't get the
+	// full findings panel (that panel needs a tall window). Gives medium panes a
+	// lively findings view; on a big screen the panel below covers it.
+	if len(m.findings) > 0 && m.panelRows() == 0 && m.contentHeight() >= 24 && full >= 40 {
+		b.WriteString(animRule(full, m.frame) + "\n")
+		b.WriteString(m.findingsReel(full) + "\n")
 	}
 
 	// Panel grid — only when the window is tall AND wide enough to afford it
@@ -908,7 +952,7 @@ func (m Model) headView() string {
 	// Below that we skip straight to the log, since the counters above already
 	// summarize it.
 	if m.panelRows() > 0 && full >= 40 {
-		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		b.WriteString(animRule(full, m.frame) + "\n")
 		switch {
 		case full >= 108:
 			colW := (full - 4) / 3
@@ -934,7 +978,7 @@ func (m Model) headView() string {
 		}
 	}
 
-	b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+	b.WriteString(animRule(full, m.frame) + "\n")
 	scroll := ""
 	if tc := m.viewport.TotalLineCount(); tc > m.viewport.Height {
 		scroll = stFaint.Render(fmt.Sprintf("  %d%%", int(m.viewport.ScrollPercent()*100)))
@@ -1056,6 +1100,12 @@ func (m Model) renderChains(full int) string {
 	b.WriteString(" " + stAmber.Render("▸ ") + stInk.Render(name) + "  " +
 		stFaint.Render(fmt.Sprintf("%d/%d", done, len(c.steps))) + "\n")
 
+	// ASCII attack-path — a horizontal node-edge map that draws itself as steps
+	// land (the TUI mirror of the dashboard's attack-path cinematic).
+	if path := attackPathLine(c.steps, m.frame, full); path != "" {
+		b.WriteString(path + "\n")
+	}
+
 	// Planner reasoning — wrapped to width, capped to 3 lines so one chain can't
 	// push the event log off a short screen.
 	if c.reasoning != "" {
@@ -1110,6 +1160,162 @@ func (m Model) renderChains(full int) string {
 		b.WriteString(" " + stFaint.Render(fmt.Sprintf("+ %d earlier chain(s)", len(m.chainList)-1)))
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// sevStyle maps a finding severity to its hero-palette style.
+func sevStyle(sev pipeline.Severity) lipgloss.Style {
+	switch sev {
+	case pipeline.SeverityCritical:
+		return findingCritical
+	case pipeline.SeverityHigh:
+		return findingHigh
+	case pipeline.SeverityMedium:
+		return findingMedium
+	default:
+		return findingLow
+	}
+}
+
+// flashBanner is the short-lived attention strobe shown when a critical/high
+// finding lands: a full-width filled bar that alternates between the severity
+// color and gold each frame, naming the finding — so a 9.8 reads as an EVENT,
+// not a quiet log line. Returns "" once the flash has decayed. Always exactly
+// `full` cells wide and a single line (Inline + Width), so it never overflows.
+func (m Model) flashBanner(full int) string {
+	if m.flash <= 0 {
+		return ""
+	}
+	label, base := "CRITICAL FINDING", hRed
+	if m.flashSev == pipeline.SeverityHigh {
+		label, base = "HIGH-SEVERITY FINDING", lipgloss.Color("#F97316")
+	}
+	title := ""
+	if len(m.findings) > 0 {
+		title = m.findings[len(m.findings)-1].Title
+	}
+	text := " ⚠  " + label + "  ▸  " + title
+	text = truncateStr(text, full-3) // leave slack for wide glyphs before padding
+	bg := base
+	if m.frame%2 == 0 {
+		bg = hCrest // strobe to gold on alternating frames
+	}
+	return lipgloss.NewStyle().Background(bg).Foreground(hVoid).Bold(true).
+		Inline(true).MaxWidth(full).Width(full).Render(text)
+}
+
+// findingsReel is the live findings strip: the most recent findings, newest at
+// the top, each a severity-colored dot + optional verified ✓ + title, with the
+// freshest one briefly highlighted (a gold ▸ cursor) so new findings visibly
+// slide in. Bounded to reelCap rows; every line truncated to `full`.
+const reelCap = 3
+
+func (m Model) findingsReel(full int) string {
+	if len(m.findings) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(" " + stCyan.Render("FINDINGS") + stFaint.Render("  live") + "\n")
+	start := 0
+	if len(m.findings) > reelCap {
+		start = len(m.findings) - reelCap
+	}
+	fresh := m.frame-m.lastFindingFrame < 3
+	hot := lipgloss.NewStyle().Foreground(hCrest).Bold(true)
+	// Newest first so a new finding appears at the top of the strip.
+	for i := len(m.findings) - 1; i >= start; i-- {
+		f := m.findings[i]
+		newest := i == len(m.findings)-1
+		cur := "   "
+		if newest && fresh {
+			cur = " " + hot.Render("▸") + " "
+		}
+		mark, markW := "", 0
+		if f.Verified {
+			mark, markW = stGreen.Render("✓ "), 2
+		}
+		budget := full - 6 - markW
+		if budget < 8 {
+			budget = 8
+		}
+		title := truncateStr(f.Title, budget)
+		tr := stInk.Render(title)
+		if newest && fresh {
+			tr = hot.Render(title)
+		}
+		b.WriteString(cur + sevStyle(f.Severity).Render("●") + " " + mark + tr + "\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// attackPathLine draws the chain as a horizontal node-edge path that "draws" as
+// steps land: ◉━━●──○──◆ where completed nodes are green, the running node
+// pulses amber, failed go red, pending stay faint, and the final node is the
+// objective (◆/◇). Edges fill solid (━, green) once the preceding step is ok.
+// Stays within `width` (edge width shrinks to fit); returns "" if there's no
+// room or no steps.
+func attackPathLine(steps []chainStepView, frame, width int) string {
+	n := len(steps)
+	if n == 0 {
+		return ""
+	}
+	budget := width - 11 // room for the "   path ▸ " prefix
+	if budget < n {
+		return "" // not even one cell per node — caller also width-gates
+	}
+	edgeW := 3
+	for edgeW > 1 && n+(n-1)*edgeW > budget {
+		edgeW--
+	}
+	if n+(n-1)*edgeW > budget {
+		return ""
+	}
+	running := -1
+	for i := range steps {
+		if steps[i].status == "pending" {
+			running = i
+			break
+		}
+	}
+	var b strings.Builder
+	b.WriteString("   " + stFaint.Render("path ▸ "))
+	for i, s := range steps {
+		last := i == n-1
+		var node string
+		switch {
+		case s.status == "ok":
+			g := "●"
+			if last {
+				g = "◆"
+			}
+			node = stGreen.Render(g)
+		case s.status == "fail":
+			node = stRed.Render("✗")
+		case i == running:
+			g := "◉"
+			if frame%2 == 1 {
+				g = "●"
+			}
+			if last {
+				g = "◆"
+			}
+			node = stAmber.Render(g)
+		default:
+			g := "○"
+			if last {
+				g = "◇"
+			}
+			node = stFaint.Render(g)
+		}
+		b.WriteString(node)
+		if !last {
+			if s.status == "ok" {
+				b.WriteString(stGreen.Render(strings.Repeat("━", edgeW)))
+			} else {
+				b.WriteString(stFaint.Render(strings.Repeat("─", edgeW)))
+			}
+		}
+	}
+	return b.String()
 }
 
 // contentWidth is the real drawable width the head must fit into: the live
@@ -1239,25 +1445,23 @@ func (m Model) renderFindings(colW int) string {
 	if len(m.findings) > 6 {
 		start = len(m.findings) - 6
 	}
-	for _, f := range m.findings[start:] {
-		var style lipgloss.Style
-		switch f.Severity {
-		case pipeline.SeverityCritical:
-			style = findingCritical
-		case pipeline.SeverityHigh:
-			style = findingHigh
-		case pipeline.SeverityMedium:
-			style = findingMedium
-		default:
-			style = findingLow
-		}
+	fresh := m.frame-m.lastFindingFrame < 3
+	for i := start; i < len(m.findings); i++ {
+		f := m.findings[i]
+		style := sevStyle(f.Severity)
 		mark := ""
 		tw := titleW
 		if f.Verified {
 			mark = findingLow.Render("✓ ") // green check — proven against the live target
 			tw -= 2
 		}
-		b.WriteString(" " + style.Render("●") + " " + mark + truncateStr(f.Title, tw) + "\n")
+		// The freshest finding briefly pops with a gold cursor (slide-in feel).
+		lead := " " + style.Render("●") + " "
+		if i == len(m.findings)-1 && fresh {
+			lead = lipgloss.NewStyle().Foreground(hCrest).Bold(true).Render("▸") + style.Render("●") + " "
+			tw--
+		}
+		b.WriteString(lead + mark + truncateStr(f.Title, tw) + "\n")
 	}
 
 	if len(m.findings) == 0 {

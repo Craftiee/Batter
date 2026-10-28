@@ -245,43 +245,63 @@ func SwarmCluster(agents map[string]AgentStatus, pulse map[string]int, frame, wi
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// ExploitFan renders the exploit phase's BOLA probe fan-out as a compact spray
-// of tiny worker marks branching off the EXPLOIT node — the terminal echo of
-// the dashboard's decentralized probe mesh. total is the lifetime probe count
-// (shown as the label); recent is the current burst, which sets how wide the
-// spray reaches. The leading (freshest) marks glow amber, the tail settles to
-// green. width bounds the spray so it never wraps. Returns "" before any probe.
-func ExploitFan(recent, total, width int) string {
+// ExploitFan renders the exploit phase's probe fan-out as a live "EXPLOIT SWARM"
+// line: worker marks spawning off the EXPLOIT node, the freshest ones popping in
+// bright (crest/amber) and animating glyph by glyph off the frame counter, the
+// tail settling to a quiet green — the terminal echo of the dashboard's probe
+// mesh. total is the lifetime worker count (the pulsing label); recent is the
+// current burst, which sets how far the spawn reaches. width bounds it so it
+// never wraps; frame drives the spawn + pulse animation. Returns "" before any
+// probe fires.
+func ExploitFan(recent, total, frame, width int) string {
 	if total <= 0 {
 		return ""
 	}
-	// Cap the spray to the space left after the label + stem so it never wraps.
-	maxMarks := (width - 30) / 2
-	if maxMarks < 4 {
-		maxMarks = 4
+	// Cap the spawn to the space left after the header + count label (the ⚡ is a
+	// double-width glyph, so reserve generously).
+	maxMarks := width - 44
+	if maxMarks < 6 {
+		maxMarks = 6
 	}
-	if maxMarks > 30 {
-		maxMarks = 30
+	if maxMarks > 40 {
+		maxMarks = 40
 	}
 	n := recent
-	if n < 3 {
-		n = 3 // keep a small live fan visible while probing, even between bursts
+	if n < 4 {
+		n = 4 // keep a small live swarm visible while probing, even between bursts
 	}
 	if n > maxMarks {
 		n = maxMarks
 	}
-	glyphs := []string{"·", "∴", "∵"}
-	var spray strings.Builder
+	// Freshly-spawned workers (the leading edge) cycle through growing glyphs so
+	// they read as "popping in"; the rest settle to a quiet green dot.
+	spawn := []rune("˙·∴✦")
+	crest := lipgloss.NewStyle().Foreground(hCrest).Bold(true)
+	settled := stGreen.Render("·")
+	fresh := recent / 2
+	var burst strings.Builder
 	for i := 0; i < n; i++ {
-		g := glyphs[i%len(glyphs)]
-		if i < recent/2 { // the freshest half of the burst is the live edge
-			spray.WriteString(stAmberF.Render(g))
+		if i < fresh {
+			g := string(spawn[(frame+i)%len(spawn)])
+			if i < 3 { // the very newest glow crest, the rest amber
+				burst.WriteString(crest.Render(g))
+			} else {
+				burst.WriteString(stAmberF.Render(g))
+			}
 		} else {
-			spray.WriteString(stGreen.Render(g))
+			burst.WriteString(settled)
 		}
 	}
-	label := stFaint.Render(fmt.Sprintf("  %d probes", total))
-	return "        " + stAmber.Render("EXPLOIT") + stFaint.Render(" ⟩⟩ ") + spray.String() + label
+	// The bolt + count pulse off frame so the line is alive even between bursts.
+	bolt := stAmber
+	count := stAmberF
+	if frame%2 == 0 {
+		bolt = crest
+	} else {
+		count = lipgloss.NewStyle().Foreground(hCrest)
+	}
+	return "   " + bolt.Render("⚡ EXPLOIT SWARM") + stFaint.Render(" ⟩⟩ ") +
+		burst.String() + count.Render(fmt.Sprintf("  %d workers", total))
 }
 
 // sparkline renders vals as a compact Unicode block-graph (▁▂▃▄▅▆▇█) of at
@@ -576,6 +596,34 @@ func swarmRule(width int) string {
 		}
 	}
 	return stAmberF.Render(b.String())
+}
+
+// animRule is a faint full-width divider with a small amber "pheromone comet"
+// that walks across it each frame — so even the section rules feel alive. It is
+// exactly width cells wide (the comet overlays the rule, never extends it).
+func animRule(width, frame int) string {
+	if width < 3 {
+		if width < 1 {
+			width = 1
+		}
+		return stFaint.Render(strings.Repeat("─", width))
+	}
+	cells := make([]string, width)
+	for i := range cells {
+		cells[i] = stFaint.Render("─")
+	}
+	pos := frame % width
+	// comet head (bright crest) + a short amber tail trailing behind it
+	set := func(off int, glyph string, st lipgloss.Style) {
+		if p := pos - off; p >= 0 && p < width {
+			cells[p] = st.Render(glyph)
+		}
+	}
+	crest := lipgloss.NewStyle().Foreground(hCrest).Bold(true)
+	set(0, "◆", crest)
+	set(1, "◇", stAmberF)
+	set(2, "·", stAmberF)
+	return strings.Join(cells, "")
 }
 
 // artWidth is the widest wordmark line plus a little indent — below this the

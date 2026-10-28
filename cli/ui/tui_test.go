@@ -39,12 +39,12 @@ func TestProbeEventsRenderFanAndCounter(t *testing.T) {
 // ExploitFan is empty before any probe and non-empty once probes exist, so the
 // idle view is unchanged.
 func TestExploitFan(t *testing.T) {
-	if got := ExploitFan(0, 0, 80); got != "" {
+	if got := ExploitFan(0, 0, 0, 80); got != "" {
 		t.Errorf("no probes: expected empty fan, got %q", got)
 	}
-	fan := stripANSI(ExploitFan(4, 12, 80))
-	if !strings.Contains(fan, "EXPLOIT") || !strings.Contains(fan, "12 probes") {
-		t.Errorf("active fan should label the EXPLOIT node and probe count, got %q", fan)
+	fan := stripANSI(ExploitFan(4, 12, 0, 80))
+	if !strings.Contains(fan, "EXPLOIT") || !strings.Contains(fan, "12 workers") {
+		t.Errorf("active fan should label the EXPLOIT swarm and worker count, got %q", fan)
 	}
 }
 
