@@ -153,7 +153,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		if !engine.DemoScenarioExists(demoTarget) {
 			demoTarget = "crapi" // default / fallback for an unknown key
 		}
-		target = engine.DemoScenarioDisplay(demoTarget) + " · demo replay (offline)"
+		// Just the app name — the dashboard/TUI show the target verbatim, and the
+		// presenter says "this is an offline demo" out loud, so no "(offline)" tag.
+		target = engine.DemoScenarioDisplay(demoTarget)
 		scopeStr = "127.0.0.1/32,localhost"
 	} else {
 		// Resolve the API key: env first (CI-friendly), then OS keychain
