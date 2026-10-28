@@ -41,7 +41,9 @@ func runCampaignTUI(
 		if dash != nil {
 			model.DashboardURL = dash.URL()
 		}
-		prog := tea.NewProgram(model, tea.WithAltScreen())
+		// Mouse motion is enabled so the event-log viewport responds to the
+		// scroll wheel (keyboard ↑↓/PgUp/PgDn work regardless).
+		prog := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
 
 		var findings int64
 		onEvent := func(e pipeline.CampaignEvent) {

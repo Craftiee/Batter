@@ -10,12 +10,12 @@ import (
 
 // AttackSurface is the structured output of the recon phase.
 type AttackSurface struct {
-	CampaignID   uuid.UUID            `json:"campaign_id"`
-	Target       string               `json:"target"`
-	Subdomains   []SubdomainRecord    `json:"subdomains"`
-	Hosts        []HostRecord         `json:"hosts"`
-	Endpoints    []EndpointRecord     `json:"endpoints"`
-	Technologies map[string]string    `json:"technologies"`
+	CampaignID   uuid.UUID         `json:"campaign_id"`
+	Target       string            `json:"target"`
+	Subdomains   []SubdomainRecord `json:"subdomains"`
+	Hosts        []HostRecord      `json:"hosts"`
+	Endpoints    []EndpointRecord  `json:"endpoints"`
+	Technologies map[string]string `json:"technologies"`
 	// Vulnerabilities holds the actual security issues the scanning tools
 	// reported (nuclei matches, dalfox XSS, sqlmap SQLi, nikto issues). These
 	// are the real findings — without this field the tool output was extracted
@@ -225,6 +225,21 @@ type AttackPath struct {
 	EstimatedSuccessProbability float64      `json:"estimated_success_probability"`
 	RequiredPrivileges          string       `json:"required_privileges,omitempty"`
 	ExpectedImpact              string       `json:"expected_impact"`
+}
+
+// ExploitChainWire is the blackboard payload for an EXPLOIT_CHAIN finding: the
+// chosen attack path PLUS the planner's reasoning for why these vulnerabilities
+// were chained this way. AttackPath is embedded so its fields stay top-level in
+// JSON — existing consumers that unmarshal the payload straight into an
+// AttackPath (the swarm runner's event relay, the report agent) keep working
+// and simply ignore the extra "reasoning" field. New consumers unmarshal into
+// this type to recover the reasoning and surface it to the operator.
+type ExploitChainWire struct {
+	AttackPath
+	// Reasoning is the LLM's chaining rationale (its <think> output), i.e. the
+	// "process of how it decided to chain these attacks". Empty for deterministic
+	// playbook chains, which never ran an LLM plan.
+	Reasoning string `json:"reasoning,omitempty"`
 }
 
 // AttackStep is a single action in an attack path.

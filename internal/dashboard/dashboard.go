@@ -47,14 +47,17 @@ type Event struct {
 	// against the live target; VerifiedBy is the proof receipt (--verify).
 	Verified   bool   `json:"verified,omitempty"`
 	VerifiedBy string `json:"verifiedBy,omitempty"`
-	Status      string  `json:"status,omitempty"` // "running" | "complete", for "status"
+	Status     string `json:"status,omitempty"` // "running" | "complete", for "status"
 	// Attack-chain fields ("chain" carries ChainID+ChainName+Steps; "chainstep"
 	// carries ChainID+Step+Ok).
 	ChainID   string      `json:"chainId,omitempty"`
 	ChainName string      `json:"chainName,omitempty"`
 	Steps     []ChainStep `json:"steps,omitempty"`
-	Step      string      `json:"step,omitempty"`
-	Ok        bool        `json:"ok,omitempty"`
+	// Reasoning is the planner's rationale for chaining these vulnerabilities
+	// (the LLM's <think> output) — the "why", shown under the chain header.
+	Reasoning string `json:"reasoning,omitempty"`
+	Step      string `json:"step,omitempty"`
+	Ok        bool   `json:"ok,omitempty"`
 	// Proof is a short snippet of the step's live evidence (e.g. the HTTP
 	// response showing a leaked password or a 204) shown under a chain step so a
 	// viewer sees the exploit actually fired, not just a green check.

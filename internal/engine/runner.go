@@ -35,6 +35,11 @@ type CampaignConfig struct {
 	Provider  string // override config provider
 	APIKey    string // override config API key
 
+	// DemoTarget selects which offline demo scenario RunDemoReplay replays
+	// (e.g. "crapi", "vampi", "dvga", "nodegoat"). Empty defaults to crAPI.
+	// Ignored outside the --demo path.
+	DemoTarget string
+
 	// ExplorationBias scales pheromone weights in the swarm path.
 	// "", "med" = default (1.0×); "low" = 0.7× (depth-first); "high" = 1.3× (breadth-first).
 	ExplorationBias string

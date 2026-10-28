@@ -77,6 +77,18 @@ func swarmConstellation() string {
 	return strings.Join(lines, "\n")
 }
 
+// CompactArch is the single-line fallback for the blackboard diagram, used when
+// the pane is too narrow or too short for the full constellation. It still shows
+// each specialist lit by live status around the shared core, just on one row.
+func CompactArch(states map[string]string, items int) string {
+	dot := func(id, short string) string { return agentStyle(states[id]).Render("◍" + short) }
+	core := stAmber.Render("◈")
+	sep := stFaint.Render("─")
+	return "  " + dot("recon", "rcn") + sep + dot("classifier", "cls") + sep +
+		core + sep + dot("exploit", "xpl") + sep + dot("report", "rpt") +
+		stFaint.Render(fmt.Sprintf("  %d items", items))
+}
+
 // agentStyle colors an agent node/label by its live status.
 func agentStyle(state string) lipgloss.Style {
 	switch state {
@@ -566,13 +578,32 @@ func swarmRule(width int) string {
 	return stAmberF.Render(b.String())
 }
 
+// artWidth is the widest wordmark line plus a little indent — below this the
+// block art can't render without wrapping, so callers fall back to a mark.
+const artWidth = 46
+
+// CompactMark is the one-line brand used whenever the block wordmark won't fit
+// the available width. It further degrades to a bare mark on a very narrow pane
+// so it never wraps into noise.
+func CompactMark(width int) string {
+	if width > 0 && width < 20 {
+		return stAmber.Render("◢ SWARM")
+	}
+	if width > 0 && width < 52 {
+		return stAmber.Render("◢ PENTEST SWARM")
+	}
+	return stAmber.Render("◢ PENTEST SWARM") + stMuted.Render("  ·  swarms of agents, one mission")
+}
+
+// FitsWordmark reports whether the block wordmark fits the given width.
+func FitsWordmark(width int) bool { return width <= 0 || width >= artWidth+6 }
+
 // Banner renders the full hero for the launcher: wordmark + tagline +
 // pheromone rule. When width is too narrow for the block art, it falls back
 // to a compact one-line mark so nothing wraps into noise.
 func Banner(width int) string {
-	const artWidth = 46 // widest wordmark line + a little indent
-	if width > 0 && width < artWidth+6 {
-		return stAmber.Render("◢ PENTEST SWARM") + stMuted.Render("  ·  swarms of agents, one mission")
+	if !FitsWordmark(width) {
+		return CompactMark(width)
 	}
 	var b strings.Builder
 	b.WriteString(SwarmWordmark(2) + "\n")

@@ -192,6 +192,9 @@
   .chain .ch-status{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)}
   .chain.done .ch-status{color:var(--green)}
   .chain.failed .ch-status{color:var(--crit)}
+  .chain .ch-why{display:none;margin-top:12px;padding:9px 11px;border-left:2px solid var(--line-2);background:rgba(124,227,139,.04);border-radius:0 3px 3px 0;font-size:11.5px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+  .chain .ch-why .ch-why-label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px}
+  .chain.open .ch-why{display:block}
   .steps{display:none;gap:26px;overflow-x:auto;padding:2px 2px 8px;margin-top:14px}
   .chain.open .steps{display:flex}
   .steps::-webkit-scrollbar{height:7px}
@@ -683,7 +686,13 @@ function addChain(ev){if(!ev.chainId||CHAINS[ev.chainId])return;if(chainCount>=1
   const wrap=document.createElement('div');wrap.className='chain run';
   const steps=(ev.steps||[]);
   const pips=steps.map((_,i)=>`<span class="pip" data-i="${i}"></span>`).join('');
+  // The planner's reasoning for chaining these vulns — the "why", shown when the
+  // chain is expanded. Prefer the LLM's <think> reasoning; fall back to the path
+  // description if that's all we have.
+  const why=(ev.reasoning||ev.description||'').trim();
+  const whyHTML=why?`<div class="ch-why"><span class="ch-why-label">why this chain · planner reasoning</span>${esc(why)}</div>`:'';
   wrap.innerHTML=`<div class="ch-head"><span class="ch-chev">▸</span><span class="ch-dot"></span><span class="ch-name">${esc(ev.chainName||'attack chain')}</span><span class="ch-pips">${pips}</span><span class="ch-status">running · 0/${steps.length}</span></div>
+    ${whyHTML}
     <div class="steps">${steps.map((s,i)=>`<div class="step" data-name="${esc(s.name)}"><div class="s-idx">STEP ${String(i+1).padStart(2,'0')}</div><div class="s-name">${esc(s.name)}</div>${s.technique?`<div class="s-tech">${esc(s.technique)}</div>`:''}<div class="s-state"></div></div>`).join('')}</div>`;
   chainsEl.prepend(wrap);
   wrap.querySelector('.ch-head').addEventListener('click',()=>wrap.classList.toggle('open'));

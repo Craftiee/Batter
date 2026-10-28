@@ -10,18 +10,27 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 	"github.com/spf13/cobra"
 )
 
 var demoCmd = &cobra.Command{
 	Use:   "demo",
-	Short: "Offline demo — replay a real crAPI campaign into the live TUI + dashboard (no network/LLM/key)",
-	Long: `demo replays a real crAPI campaign entirely offline — no network, no LLM,
-no API key, no Docker. It drives the SAME live views a real run does: the
-full-screen terminal TUI and the web dashboard on localhost:7777 both
-populate — recon surface, attack chains, the exploit probe fan-out, graded
-findings, the threat gauge and detection timeline — paced so it looks like
-the swarm is running for real.
+	Short: "Offline demo — replay a real campaign into the live TUI + dashboard (no network/LLM/key)",
+	Long: `demo replays a real campaign against a bundled vulnerable app entirely
+offline — no network, no LLM, no API key, no Docker. It drives the SAME live
+views a real run does: the full-screen terminal TUI and the web dashboard on
+localhost:7777 both populate — recon surface, attack chains (with the planner's
+reasoning), the exploit probe fan-out, graded findings, the threat gauge and
+detection timeline — paced so it looks like the swarm is running for real.
+
+Pick the target with --target. Every vulnerability shown is a REAL, known
+weakness of that app (the chains mirror the deterministic playbooks a live run
+uses), never fabricated:
+  crapi      OWASP crAPI — BOLA, NoSQL injection, excessive data exposure, JWT alg:none → ATO
+  vampi      VAmPI — unauth _debug password dump, BFLA password reset → ATO, BOLA, mass assignment
+  dvga       Damn Vulnerable GraphQL App — introspection, systemDebug injection, systemDiagnostics RCE
+  nodegoat   OWASP NodeGoat — allocations IDOR, server-side JS injection (eval) → RCE
 
 Built for talks where the venue wifi (or anything else) can't be trusted.
 Set PENTESTSWARM_DEMO_SPEED to pace it (e.g. 4 = 4x faster for a rehearsal).
@@ -29,7 +38,8 @@ Set PENTESTSWARM_DEMO_SPEED to pace it (e.g. 4 = 4x faster for a rehearsal).
   --classic   the old scripted printf walkthrough (used for the README GIF)
   --no-tui    web dashboard only (skip the full-screen terminal TUI)`,
 	Example: `  pentestswarm demo
-  pentestswarm demo --no-tui
+  pentestswarm demo --target vampi
+  pentestswarm demo --target dvga --no-tui
   PENTESTSWARM_DEMO_SPEED=4 pentestswarm demo`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if classic, _ := cmd.Flags().GetBool("classic"); classic {
@@ -41,6 +51,12 @@ Set PENTESTSWARM_DEMO_SPEED to pace it (e.g. 4 = 4x faster for a rehearsal).
 		f := scanCmd.Flags()
 		set := func(name, val string) { _ = f.Set(name, val) }
 		set("demo", "true")
+		// --target doubles as the scenario picker in the live replay: if it names
+		// a bundled demo app (crapi/vampi/dvga/nodegoat) replay that one, else
+		// fall back to crAPI. (In --classic it's still the simulated hostname.)
+		if t, _ := cmd.Flags().GetString("target"); engine.DemoScenarioExists(t) {
+			set("demo-target", strings.ToLower(strings.TrimSpace(t)))
+		}
 		set("swarm", "true")
 		set("dashboard", "true")
 		noTUI, _ := cmd.Flags().GetBool("no-tui")
@@ -519,7 +535,7 @@ func spinProgress(tool demoTool, tempo demoTempo) {
 }
 
 func init() {
-	demoCmd.Flags().String("target", "acme.corp", "the target to simulate scanning (--classic only)")
+	demoCmd.Flags().String("target", "acme.corp", "demo app to replay: crapi | vampi | dvga | nodegoat (or a hostname for --classic)")
 	demoCmd.Flags().String("speed", "normal", "playback speed: slow | normal | fast (--classic only)")
 	demoCmd.Flags().Bool("classic", false, "play the original scripted printf walkthrough instead of the live TUI+dashboard replay")
 	demoCmd.Flags().Bool("no-tui", false, "web dashboard only — skip the full-screen terminal TUI")

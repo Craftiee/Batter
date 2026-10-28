@@ -31,7 +31,13 @@ type LaunchConfig struct {
 	// Labs is the bundled-target list rendered in the picker. When empty the
 	// launcher falls back to a built-in default (keeps tests/standalone use
 	// working).
-	Labs       []LabChoice
+	Labs []LabChoice
+	// Demos is the offline-demo target list (crapi/vampi/dvga/nodegoat) shown in
+	// the launcher's "offline demo" picker. Demo (output) is true when the user
+	// chose that target type; DemoTarget (output) is the chosen scenario key.
+	Demos      []LabChoice
+	Demo       bool
+	DemoTarget string
 	Target     string
 	Mode       string
 	Provider   string
@@ -181,9 +187,11 @@ const budgetStepUSD = 0.5
 type launchModel struct {
 	ti            textinput.Model
 	tiKey         textinput.Model
-	tType         int // 0 = custom URL, 1 = bundled lab
+	tType         int // 0 = custom URL, 1 = bundled lab, 2 = offline demo
 	labChoices    []LabChoice
 	labIdx        int
+	demoChoices   []LabChoice
+	demoIdx       int
 	modes         []string
 	modeIdx       int
 	providers     []string
@@ -221,6 +229,39 @@ func (m launchModel) labName() string {
 		return ""
 	}
 	return m.labChoices[m.labIdx].Name
+}
+
+// demoDisplays returns the human-facing names for the demo picker row.
+func (m launchModel) demoDisplays() []string {
+	out := make([]string, len(m.demoChoices))
+	for i, c := range m.demoChoices {
+		out[i] = c.Display
+	}
+	return out
+}
+
+// demoName returns the --demo-target value for the current demo selection.
+func (m launchModel) demoName() string {
+	if m.demoIdx < 0 || m.demoIdx >= len(m.demoChoices) {
+		return ""
+	}
+	return m.demoChoices[m.demoIdx].Name
+}
+
+// targetTypes is the set of target-type options offered. "offline demo" only
+// appears when demo scenarios were supplied, so the toggle stays a 2-way on
+// standalone/test use.
+func (m launchModel) targetTypes() []string {
+	t := []string{"custom URL", "bundled lab"}
+	if len(m.demoChoices) > 0 {
+		t = append(t, "offline demo")
+	}
+	return t
+}
+
+// demoSelected reports whether the "offline demo" target type is chosen.
+func (m launchModel) demoSelected() bool {
+	return m.tType == 2 && len(m.demoChoices) > 0
 }
 
 func indexOf(ss []string, v string) int {
@@ -279,7 +320,8 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 		pi = 0
 	}
 	return launchModel{
-		ti: ti, tiKey: tiKey, tiJev: tiJev, tType: 0, labChoices: labChoices, labIdx: 0, modes: modes, modeIdx: mi,
+		ti: ti, tiKey: tiKey, tiJev: tiJev, tType: 0, labChoices: labChoices, labIdx: 0,
+		demoChoices: def.Demos, demoIdx: 0, modes: modes, modeIdx: mi,
 		providers: providers, provIdx: pi, swarm: def.Swarm, active: def.ActiveScan,
 		budget: budgetOrDefault(def.BudgetUSD), liveIdx: liveViewIndex(def.LiveView),
 		keyConfigured: def.KeyConfigured, jevKeyConfigured: def.JevKeyConfigured, status: def.Status, focus: 0,
@@ -304,6 +346,10 @@ func (m launchModel) Init() tea.Cmd { return textinput.Blink }
 // keyFieldActive reports whether the API-key field should be shown and
 // focusable: the selected provider needs a key and none is configured yet.
 func (m launchModel) keyFieldActive() bool {
+	// An offline demo needs no provider/key — it replays locally.
+	if m.demoSelected() {
+		return false
+	}
 	return providerNeedsKeyUI(m.providers[m.provIdx]) && !m.keyConfigured
 }
 
@@ -344,11 +390,13 @@ func (m *launchModel) move(d int) {
 func (m *launchModel) adjust(d int) {
 	switch m.focus {
 	case fTargetType:
-		m.tType = (m.tType + 1) % 2
+		m.tType = (m.tType + 1) % len(m.targetTypes())
 		m.refocus()
 	case fTargetOrLab:
 		if m.tType == 1 {
 			m.labIdx = (m.labIdx + d + len(m.labChoices)) % len(m.labChoices)
+		} else if m.demoSelected() {
+			m.demoIdx = (m.demoIdx + d + len(m.demoChoices)) % len(m.demoChoices)
 		}
 	case fMode:
 		m.modeIdx = (m.modeIdx + d + len(m.modes)) % len(m.modes)
@@ -498,14 +546,21 @@ func (m launchModel) View() string {
 	b.WriteString(lsRule.Render(strings.Repeat("─", formW)) + "\n")
 
 	// Target
-	b.WriteString(row(fTargetType, "Target type", m.sel([]string{"custom URL", "bundled lab"}, m.tType)) + "\n")
-	if m.tType == 0 {
+	b.WriteString(row(fTargetType, "Target type", m.sel(m.targetTypes(), m.tType)) + "\n")
+	switch {
+	case m.tType == 0:
 		field := m.ti.View()
 		if m.focus != fTargetOrLab {
 			field = lsVal.Render(orPlaceholder(m.ti.Value(), "http://localhost:8888"))
 		}
 		b.WriteString(row(fTargetOrLab, "Target URL", field) + "\n")
-	} else {
+	case m.demoSelected():
+		b.WriteString(row(fTargetOrLab, "Demo target", m.sel(m.demoDisplays(), m.demoIdx)) + "\n")
+		b.WriteString("    " + lsDim.Render("offline replay · no network, no key · real, known vulns") + "\n")
+		if note := m.demoChoices[m.demoIdx].Note; note != "" {
+			b.WriteString("    " + lsDim.Render(note) + "\n")
+		}
+	default: // bundled lab
 		b.WriteString(row(fTargetOrLab, "Lab target", m.sel(m.labDisplays(), m.labIdx)) + "\n")
 	}
 	b.WriteString(row(fMode, "Scan mode", m.sel(m.modes, m.modeIdx)) + "\n")
@@ -701,6 +756,8 @@ func RunLauncher(providers []string, def LaunchConfig) (LaunchConfig, bool, erro
 	return LaunchConfig{
 		IsLab:       fm.tType == 1,
 		Lab:         fm.labName(),
+		Demo:        fm.demoSelected(),
+		DemoTarget:  fm.demoName(),
 		Target:      strings.TrimSpace(fm.ti.Value()),
 		Mode:        fm.modes[fm.modeIdx],
 		Provider:    prov,

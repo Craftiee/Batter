@@ -392,10 +392,11 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			}
 			for f := range ch {
 				if f.Type == blackboard.TypeExploitChain {
-					var path pipeline.AttackPath
-					if json.Unmarshal(f.Data, &path) != nil {
+					var wire pipeline.ExploitChainWire
+					if json.Unmarshal(f.Data, &wire) != nil {
 						continue
 					}
+					path := wire.AttackPath
 					steps := make([]map[string]string, 0, len(path.Steps))
 					for _, s := range path.Steps {
 						if s.Command == "" {
@@ -406,7 +407,13 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 					if len(steps) == 0 {
 						continue
 					}
-					data, _ := json.Marshal(map[string]any{"id": f.ID.String(), "name": path.Name, "steps": steps})
+					// Carry the planner's reasoning (and the path description) so the
+					// live UIs can show WHY the swarm chained these vulns, not just
+					// the steps — the "how the LLM decided to chain" view.
+					data, _ := json.Marshal(map[string]any{
+						"id": f.ID.String(), "name": path.Name, "steps": steps,
+						"description": path.Description, "reasoning": wire.Reasoning,
+					})
 					onEvent(pipeline.CampaignEvent{ID: uuid.New(), CampaignID: campaignID, Timestamp: time.Now(),
 						EventType: pipeline.EventChainStarted, AgentName: "exploit", Data: data})
 					continue

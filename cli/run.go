@@ -11,6 +11,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/cli/ui"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	livedash "github.com/Armur-Ai/Pentest-Swarm-AI/internal/dashboard"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/keychain"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
 	"github.com/spf13/cobra"
@@ -52,6 +53,12 @@ func launchInteractive() error {
 	// bundled --lab target appears automatically (no hard-coded list to drift).
 	for _, lt := range LabTargets() {
 		def.Labs = append(def.Labs, ui.LabChoice{Name: lt.Name, Display: lt.Display, Note: lt.Note})
+	}
+	// Offline-demo targets (crapi/vampi/dvga/nodegoat): a no-network, no-key
+	// replay of a real campaign against a bundled vulnerable app, driven from
+	// the same registry as `pentestswarm demo --target`.
+	for _, key := range engine.DemoScenarioKeys() {
+		def.Demos = append(def.Demos, ui.LabChoice{Name: key, Display: engine.DemoScenarioDisplay(key)})
 	}
 	// Together AI (hosted Llama/Qwen/DeepSeek) leads the list — the most
 	// common "bring your own hosted open-weight model" choice.
@@ -145,6 +152,15 @@ func launchInteractive() error {
 	}
 	set("follow", "true")
 	set("format", "all")
+
+	// Offline demo: swap in the replay runner for the chosen target. No key,
+	// no network — runScan forces swarm mode and skips key/provider preflight
+	// when --demo is set.
+	if choice.Demo {
+		set("demo", "true")
+		set("demo-target", choice.DemoTarget)
+		return runScan(scanCmd, []string{})
+	}
 
 	if choice.IsLab {
 		set("lab", "true")

@@ -73,6 +73,9 @@ type Model struct {
 	// tallies for the live counters row
 	endpoints int
 	chains    int
+	// chainList holds the live attack chains (planner reasoning + per-step
+	// status) rendered in the dedicated chain panel. Capped at chainCap.
+	chainList []chainView
 	// probes counts adaptive BOLA probe work-units (the exploit fan-out).
 	// recentProbes decays each tick so the constellation fan reflects the
 	// *current* burst of activity, not the lifetime total.
@@ -158,6 +161,62 @@ type PhaseInfo struct {
 	Status string // pending, active, done
 }
 
+// chainStepView is one step of a live attack chain in the chain panel.
+type chainStepView struct {
+	name      string
+	technique string // MITRE ATT&CK id
+	status    string // pending, ok, fail
+}
+
+// chainView is one attack chain the exploit agent built: the planner's chosen
+// path, its reasoning for chaining these vulns, and each step's live status —
+// the "how the LLM decided to chain attacks" view the chain panel renders.
+type chainView struct {
+	id        string
+	name      string
+	reasoning string
+	steps     []chainStepView
+}
+
+// chainCap bounds how many chains the panel retains (most recent wins) so a
+// long campaign can't grow the model unbounded.
+const chainCap = 8
+
+// applyChainStep marks the named step of chain id with its execution result.
+// It advances the first still-pending step matching the name (falling back to
+// the first pending step), mirroring the dashboard's move-by-move progression.
+func (m *Model) applyChainStep(id, step string, ok bool) {
+	status := "fail"
+	if ok {
+		status = "ok"
+	}
+	for ci := range m.chainList {
+		if m.chainList[ci].id != id {
+			continue
+		}
+		steps := m.chainList[ci].steps
+		idx := -1
+		for i := range steps {
+			if steps[i].name == step && steps[i].status == "pending" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			for i := range steps {
+				if steps[i].status == "pending" {
+					idx = i
+					break
+				}
+			}
+		}
+		if idx >= 0 {
+			steps[idx].status = status
+		}
+		return
+	}
+}
+
 // NewModel creates the TUI model.
 func NewModel(campaignID, target, objective string) Model {
 	s := spinner.New()
@@ -229,18 +288,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.quitting = true
 				return m, tea.Quit
 			}
+		default:
+			// Any other navigation key scrolls the event-log viewport
+			// (↑/↓/j/k line, PgUp/PgDn page, Home/End jump, ←/→ pan wide lines).
+			var cmd tea.Cmd
+			m.viewport, cmd = m.viewport.Update(msg)
+			return m, cmd
 		}
+
+	case tea.MouseMsg:
+		// Wheel scroll over the event log.
+		var cmd tea.Cmd
+		m.viewport, cmd = m.viewport.Update(msg)
+		return m, cmd
 
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
-		m.viewport.Width = msg.Width - 4
-		m.viewport.Height = msg.Height - 20
+		m.viewport.SetHorizontalStep(6) // enable ←/→ panning for over-wide lines
+		m.resizeViewport()
 
 	case EventMsg:
 		event := pipeline.CampaignEvent(msg)
 		m.events = append(m.events, event)
 		m.handleEvent(event)
+		// The error banner / findings panel can change the header height, so
+		// re-fit the viewport before (re)wrapping the log content to its width.
+		m.resizeViewport()
 		m.updateViewport()
 
 	case DoneMsg:
@@ -255,6 +329,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		for i := range m.phases {
 			m.phases[i].Status = "done"
 		}
+		m.resizeViewport() // the footer grows (restart hint) when a run ends
 
 	case TickMsg:
 		// Decay the recent-probe window so the exploit fan reflects the current
@@ -400,6 +475,45 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 	case pipeline.EventChainStarted:
 		m.chains++
 		m.bumpAgent("exploit")
+		// Capture the chain so the dedicated chain panel can show the planner's
+		// reasoning and each step's live status — not just the counter.
+		var c struct {
+			ID          string `json:"id"`
+			Name        string `json:"name"`
+			Description string `json:"description"`
+			Reasoning   string `json:"reasoning"`
+			Steps       []struct {
+				Name      string `json:"name"`
+				Technique string `json:"technique"`
+			} `json:"steps"`
+		}
+		if len(event.Data) > 0 && json.Unmarshal(event.Data, &c) == nil && c.ID != "" {
+			why := strings.TrimSpace(c.Reasoning)
+			if why == "" {
+				why = strings.TrimSpace(c.Description)
+			}
+			cv := chainView{id: c.ID, name: c.Name, reasoning: why}
+			for _, s := range c.Steps {
+				cv.steps = append(cv.steps, chainStepView{name: s.Name, technique: s.Technique, status: "pending"})
+			}
+			m.chainList = append(m.chainList, cv)
+			if len(m.chainList) > chainCap {
+				m.chainList = m.chainList[len(m.chainList)-chainCap:]
+			}
+		}
+
+	case pipeline.EventChainStep:
+		// Mark the step's live result in its chain so the panel animates the
+		// chain executing move-by-move.
+		var w struct {
+			ChainID string `json:"chain_id"`
+			Step    string `json:"step"`
+			Success bool   `json:"success"`
+		}
+		if len(event.Data) > 0 && json.Unmarshal(event.Data, &w) == nil {
+			m.applyChainStep(w.ChainID, w.Step, w.Success)
+			m.bumpAgent("exploit")
+		}
 
 	case pipeline.EventProbe:
 		// Each probe is one concurrent BOLA work-unit fired by the exploit
@@ -602,67 +716,151 @@ func (m *Model) updateViewport() {
 			lines = append(lines, fmt.Sprintf("%s   [%s] %s", prefix, e.EventType, e.Detail))
 		}
 	}
-	m.viewport.SetContent(strings.Join(lines, "\n"))
-	m.viewport.GotoBottom()
+	// Soft-wrap each line to the viewport width so long tool output reflows
+	// instead of overflowing the pane (↑/↓ scroll through it; ←/→ pans if a
+	// line is still wider than the pane, e.g. a long unbroken URL).
+	content := strings.Join(lines, "\n")
+	if w := m.viewport.Width; w > 0 {
+		content = lipgloss.NewStyle().Width(w).Render(content)
+	}
+	wasAtBottom := m.viewport.AtBottom()
+	m.viewport.SetContent(content)
+	// Keep following the tail only while the operator is already at the bottom;
+	// if they've scrolled up to read history, don't yank them back down.
+	if wasAtBottom {
+		m.viewport.GotoBottom()
+	}
+}
+
+// resizeViewport fits the event-log viewport into the rows left after the
+// header and footer, and to the width left after the scrollbar gutter. It is
+// called whenever the window, header, or footer height can change, so View can
+// simply render head + viewport + footer and have it fill the screen exactly.
+func (m *Model) resizeViewport() {
+	if m.width <= 0 || m.height <= 0 {
+		return
+	}
+	headH := lipgloss.Height(m.headView())
+	footH := lipgloss.Height(m.footerView())
+	// head + "\n" + log + "\n" + footer  → two newlines join the three blocks.
+	logH := m.height - headH - footH - 2
+	if logH < 3 {
+		logH = 3
+	}
+	m.viewport.Height = logH
+	w := m.width - 2 // leave one column for the scrollbar gutter (+1 spacer)
+	if w < 10 {
+		w = 10
+	}
+	m.viewport.Width = w
 }
 
 func (m Model) View() string {
 	if m.quitting {
 		return ""
 	}
+	// Three stacked regions: a fixed header, the scrollable event log (sized by
+	// resizeViewport to fill the leftover rows) with a scrollbar gutter, and a
+	// fixed footer. Everything is width- and height-responsive (see headView).
+	head := m.headView()
+	foot := m.footerView()
+	log := lipgloss.JoinHorizontal(lipgloss.Top, m.viewport.View(), m.scrollbarCol())
+	return head + "\n" + log + "\n" + foot
+}
 
+// headView renders everything above the event log: the brand, campaign meta,
+// progress, live-now line and (as space allows) the architecture diagram and
+// panel grid. It degrades with BOTH dimensions — the block wordmark and the
+// full blackboard/panels appear only when the window is wide AND tall enough;
+// otherwise compact equivalents are used or heavy sections are dropped — so a
+// small window shows a clean, fitting layout instead of wrapped noise. It ends
+// with the " Event Log" label so the viewport sits directly beneath it.
+func (m Model) headView() string {
+	full := m.contentWidth()
 	var b strings.Builder
 
-	// Header — SWARM wordmark + campaign meta
+	// Brand + campaign meta. The block wordmark needs width AND a few spare
+	// rows; otherwise fall back to the one-line mark.
 	elapsed := time.Since(m.startTime).Round(time.Second)
-	b.WriteString(SwarmWordmark(1) + "\n")
-	b.WriteString(" " + stAmber.Render("PENTEST SWARM AI") + "   " +
-		stInk.Render(m.target) + "   " + stMuted.Render(truncateStr(m.objective, 40)) +
-		"   " + stFaint.Render(elapsed.String()) + "\n")
+	if FitsWordmark(m.width) && m.contentHeight() >= 20 {
+		b.WriteString(SwarmWordmark(1) + "\n")
+	} else {
+		b.WriteString(" " + CompactMark(m.width) + "\n")
+	}
+	// Build the meta line from plain, pre-truncated pieces (truncating styled
+	// text would cut through ANSI escapes) within a width budget, so it fits the
+	// real window. The brand shortens and the objective drops as width tightens.
+	el := elapsed.String()
+	brand := "PENTEST SWARM AI"
+	if full < 46 {
+		brand = "PSW"
+	}
+	// Reserve room for the brand, elapsed, and (only when wide) the objective,
+	// so the target gets whatever's left and the whole line fits the window.
+	obj := ""
+	if full >= 80 && strings.TrimSpace(m.objective) != "" {
+		obj = "   " + truncateStr(m.objective, 24)
+	}
+	tgtBudget := full - 1 - lipgloss.Width(brand) - 3 - lipgloss.Width(obj) - 3 - len(el)
+	if tgtBudget < 6 {
+		tgtBudget = 6
+	}
+	meta := stAmber.Render(brand) + "   " + stInk.Render(truncateStr(m.target, tgtBudget))
+	if obj != "" {
+		meta += stMuted.Render(obj)
+	}
+	meta += "   " + stFaint.Render(el)
+	b.WriteString(" " + meta + "\n")
 
-	// Error banner — surfaces LLM/provider/tool errors (e.g. a wrong-provider
-	// API key) prominently instead of only tinting an agent card. Persistent so
-	// it can't be missed; shows the count + the latest message.
+	// Error banner — surfaces LLM/provider/tool errors prominently. The whole
+	// message is plain text, so truncate it to fit the banner's border+padding.
 	if m.errCount > 0 {
 		msg := fmt.Sprintf(" ⚠ %d error", m.errCount)
 		if m.errCount != 1 {
 			msg += "s"
 		}
 		if m.lastErr != "" {
-			msg += " · " + truncateStr(m.lastErr, m.dividerWidth()-16)
+			msg += " · " + m.lastErr
 		}
-		b.WriteString(errorBanner.Render(msg) + "\n")
+		b.WriteString(errorBanner.Render(truncateStr(msg, full-4)) + "\n")
 	}
-	b.WriteString("\n")
 
-	// Headline animated progress bar — big, fast-moving, front and center.
+	// Headline progress — the big animated bar when it fits, else a compact
+	// percentage so a very narrow pane still shows progress without overflowing.
 	done := 0
 	for _, p := range m.phases {
 		if p.Status == "done" {
 			done++
 		}
 	}
-	barW := m.dividerWidth()
-	if barW > 80 {
-		barW = 80
-	}
-	b.WriteString("\n " + BigProgressBar(m.progressPct, barW, m.frame) + "\n")
-	b.WriteString(" " + stFaint.Render(fmt.Sprintf("phase %d/%d", done, len(m.phases))) + "\n")
-	var phases []string
-	for _, p := range m.phases {
-		switch p.Status {
-		case "done":
-			phases = append(phases, phaseDone.Render(p.Name+" ✓"))
-		case "active":
-			phases = append(phases, phaseActive.Render(m.spinner.View()+" "+p.Name))
-		default:
-			phases = append(phases, phasePending.Render(p.Name))
+	if full >= 24 {
+		barW := full
+		if barW > 80 {
+			barW = 80
 		}
+		b.WriteString(" " + BigProgressBar(m.progressPct, barW, m.frame) + "\n")
+	} else {
+		b.WriteString(" " + stGreen.Render(fmt.Sprintf("%3.0f%%", m.progressPct)) + stFaint.Render(" complete") + "\n")
 	}
-	b.WriteString(" " + strings.Join(phases, stFaint.Render(" → ")) + "\n")
+	// Phase chips are wide; show them only when they fit, else just "phase x/5".
+	phaseLine := stFaint.Render(fmt.Sprintf(" phase %d/%d", done, len(m.phases)))
+	if full >= 64 {
+		var phases []string
+		for _, p := range m.phases {
+			switch p.Status {
+			case "done":
+				phases = append(phases, phaseDone.Render(p.Name+" ✓"))
+			case "active":
+				phases = append(phases, phaseActive.Render(m.spinner.View()+" "+p.Name))
+			default:
+				phases = append(phases, phasePending.Render(p.Name))
+			}
+		}
+		phaseLine += stFaint.Render("  ") + strings.Join(phases, stFaint.Render(" → "))
+	}
+	b.WriteString(phaseLine + "\n")
 
-	// Live "what's happening now" line + counters — so progress is legible
-	// at a glance without reading the event log.
+	// Live "what's happening now" line + counters.
 	now := m.activity
 	if now == "" {
 		if m.done {
@@ -671,100 +869,274 @@ func (m Model) View() string {
 			now = "starting up…"
 		}
 	}
-	b.WriteString(" " + stGreen.Render("NOW ▸ ") + stInk.Render(truncateStr(now, m.dividerWidth()-24)) + "\n")
-	b.WriteString(" " + stFaint.Render(fmt.Sprintf("surface %d · chains %d · probes %d · findings %d",
-		m.endpoints, m.chains, m.probes, len(m.findings))) + "\n")
-	b.WriteString(dimStyle.Render(strings.Repeat("─", m.dividerWidth())) + "\n")
+	b.WriteString(" " + stGreen.Render("NOW ▸ ") + stInk.Render(truncateStr(now, full-9)) + "\n")
+	counters := fmt.Sprintf("surface %d · chains %d · probes %d · findings %d",
+		m.endpoints, m.chains, m.probes, len(m.findings))
+	b.WriteString(" " + stFaint.Render(truncateStr(counters, full-2)) + "\n")
 
-	// Architecture — the shared blackboard as the animated hero of the screen:
-	// a pulsing stigmergic core with the live item count and flowing pheromone
-	// edges, all driven off the frame counter.
 	states := map[string]string{
 		"recon": m.agents["recon"].Status, "classifier": m.agents["classifier"].Status,
 		"exploit": m.agents["exploit"].Status, "report": m.agents["report"].Status,
 	}
-	b.WriteString(" " + stCyan.Render("ARCHITECTURE") + stFaint.Render("  ── stigmergic blackboard · live") + "\n")
-	b.WriteString(LiveBlackboard(states, len(m.findings)+m.endpoints, m.frame, m.dividerWidth()) + "\n")
-	// Exploit fan-out: the BOLA probe workers spraying off the EXPLOIT node.
-	if fan := ExploitFan(m.recentProbes, m.probes, m.dividerWidth()); fan != "" {
-		b.WriteString(fan + "\n")
-	}
-	b.WriteString(dimStyle.Render(strings.Repeat("─", m.dividerWidth())) + "\n")
 
-	// Panel grid — swarm cluster, findings, and telemetry charts, laid out with
-	// JoinHorizontal so ANSI-styled blocks align by visible width. Wide
-	// terminals show all three side by side; narrower ones fall back to two
-	// columns (findings beside a swarm+telemetry stack); the narrowest stacks
-	// and drops the telemetry charts first.
-	full := m.dividerWidth()
+	// Architecture — the full animated blackboard needs a wide, tall window; a
+	// medium window gets the one-line mesh; a small one drops it entirely so the
+	// log keeps its rows.
 	switch {
-	case full >= 108:
-		colW := (full - 4) / 3
-		iw := colW - 4
-		b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,
-			panelBox(m.renderSwarm(iw), colW), " ",
-			panelBox(m.renderFindings(iw), colW), " ",
-			panelBox(m.renderTelemetry(iw), colW)) + "\n")
-	case full >= 64:
-		colW := (full - 3) / 2
-		if colW < 28 {
-			colW = 28
+	case full >= 58 && m.contentHeight() >= 30:
+		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		b.WriteString(" " + stCyan.Render("ARCHITECTURE") + stFaint.Render("  ── stigmergic blackboard · live") + "\n")
+		b.WriteString(LiveBlackboard(states, len(m.findings)+m.endpoints, m.frame, full) + "\n")
+		if fan := ExploitFan(m.recentProbes, m.probes, full); fan != "" {
+			b.WriteString(fan + "\n")
 		}
-		iw := colW - 4
-		left := lipgloss.JoinVertical(lipgloss.Left,
-			panelBox(m.renderSwarm(iw), colW), panelBox(m.renderTelemetry(iw), colW))
-		right := panelBox(m.renderFindings(iw), colW)
-		b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, left, " ", right) + "\n")
-	default:
-		iw := full - 4
-		b.WriteString(panelBox(m.renderSwarm(iw), full) + "\n")
-		b.WriteString(panelBox(m.renderFindings(iw), full) + "\n")
+	case m.contentHeight() >= 18 && full >= 36:
+		b.WriteString(CompactArch(states, len(m.findings)+m.endpoints) + "\n")
 	}
 
-	b.WriteString(dimStyle.Render(strings.Repeat("─", m.dividerWidth())) + "\n")
-
-	// Event log — trailing lines, count scaled to the terminal height so the
-	// panels above always stay on screen.
-	logN := 8
-	if m.height > 0 {
-		logN = m.height - 40
-		if logN < 3 {
-			logN = 3
-		}
-		if logN > 12 {
-			logN = 12
-		}
-	}
-	b.WriteString(dimStyle.Render(" Event Log") + "\n")
-	start := 0
-	if len(m.events) > logN {
-		start = len(m.events) - logN
-	}
-	for _, e := range m.events[start:] {
-		ts := dimStyle.Render(e.Timestamp.Format("15:04:05"))
-		b.WriteString(fmt.Sprintf(" %s %s\n", ts, truncateStr(e.Detail, m.dividerWidth()-12)))
+	// Chain panel — the headline feature: the planner's reasoning for chaining
+	// the exploit plus each step's live status. Shown whenever a chain has
+	// started and the window has a little vertical room (it's capped to 3
+	// reasoning lines + its steps, and resizeViewport gives the log the rest).
+	if len(m.chainList) > 0 && m.contentHeight() >= 22 && full >= 40 {
+		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		b.WriteString(m.renderChains(full) + "\n")
 	}
 
-	// Footer
-	b.WriteString("\n")
+	// Panel grid — only when the window is tall AND wide enough to afford it
+	// (the narrow stacked variant is the tallest, so it needs the most rows).
+	// Below that we skip straight to the log, since the counters above already
+	// summarize it.
+	if m.panelRows() > 0 && full >= 40 {
+		b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+		switch {
+		case full >= 108:
+			colW := (full - 4) / 3
+			iw := colW - 4
+			b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top,
+				panelBox(m.renderSwarm(iw), colW), " ",
+				panelBox(m.renderFindings(iw), colW), " ",
+				panelBox(m.renderTelemetry(iw), colW)) + "\n")
+		case full >= 64:
+			colW := (full - 3) / 2
+			if colW < 28 {
+				colW = 28
+			}
+			iw := colW - 4
+			left := lipgloss.JoinVertical(lipgloss.Left,
+				panelBox(m.renderSwarm(iw), colW), panelBox(m.renderTelemetry(iw), colW))
+			right := panelBox(m.renderFindings(iw), colW)
+			b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, left, " ", right) + "\n")
+		default:
+			iw := full - 4
+			b.WriteString(panelBox(m.renderSwarm(iw), full) + "\n")
+			b.WriteString(panelBox(m.renderFindings(iw), full) + "\n")
+		}
+	}
+
+	b.WriteString(dimStyle.Render(strings.Repeat("─", full)) + "\n")
+	scroll := ""
+	if tc := m.viewport.TotalLineCount(); tc > m.viewport.Height {
+		scroll = stFaint.Render(fmt.Sprintf("  %d%%", int(m.viewport.ScrollPercent()*100)))
+	}
+	b.WriteString(dimStyle.Render(" Event Log") + scroll)
+	return b.String()
+}
+
+// panelRows reports whether the panel grid should render given the current
+// window, returning a nonzero sentinel when it fits. The panels are the first
+// thing dropped as the window shrinks vertically, because the counters line
+// already carries the same numbers.
+func (m Model) panelRows() int {
+	if m.contentHeight() >= 34 {
+		return 1
+	}
+	return 0
+}
+
+// footerView renders the fixed bottom region: the optional dashboard URL and
+// the key hints (which include the live scroll keys now that the log scrolls).
+func (m Model) footerView() string {
+	full := m.contentWidth()
+	narrow := full < 56
+	var b strings.Builder
 	if m.DashboardURL != "" {
-		b.WriteString(" " + stCyan.Render("web dashboard") + stFaint.Render(" → ") + stInk.Render(m.DashboardURL) + "\n")
+		url := truncateStr(m.DashboardURL, full-18)
+		b.WriteString(" " + stCyan.Render("web dashboard") + stFaint.Render(" → ") + stInk.Render(url) + "\n")
 	}
+	if narrow {
+		// Plain, single-tone hint built as text then styled once (so truncation
+		// can't cut through an ANSI escape) and clamped to the window width.
+		hint := " s:stop  q:quit  ↑↓:scroll"
+		if m.done {
+			hint = " r:restart  q:quit  ↑↓:scroll"
+		}
+		b.WriteString(stFaint.Render(truncateStr(hint, full-1)))
+		return b.String()
+	}
+	scroll := "↑↓/PgUp/PgDn/wheel"
 	if m.done {
 		head := findingLow.Render(" ✓ campaign complete")
 		if m.doneErr != nil {
-			head = findingHigh.Render(" ✗ campaign failed: " + truncateStr(m.doneErr.Error(), 60))
+			head = findingHigh.Render(" ✗ failed: " + truncateStr(m.doneErr.Error(), full-40))
 		}
-		b.WriteString(head + footerStyle.Render("   ") +
+		b.WriteString(head + footerStyle.Render("  ") +
 			stGreen.Render("r") + footerStyle.Render(":restart  ") +
-			stMuted.Render("q") + footerStyle.Render(":quit  ↑↓:scroll"))
+			stMuted.Render("q") + footerStyle.Render(":quit  ") +
+			stMuted.Render(scroll) + footerStyle.Render(":scroll"))
 	} else {
 		b.WriteString(footerStyle.Render(" ") +
 			stMuted.Render("s") + footerStyle.Render(":stop run  ") +
-			stMuted.Render("q") + footerStyle.Render(":quit  ↑↓:scroll"))
+			stMuted.Render("q") + footerStyle.Render(":quit  ") +
+			stMuted.Render(scroll) + footerStyle.Render(":scroll"))
+	}
+	return b.String()
+}
+
+// scrollbarCol draws the event log's vertical scrollbar in a one-column gutter:
+// a faint track with an amber thumb sized and positioned by the viewport's
+// scroll state. It returns a column exactly viewport.Height rows tall so it
+// aligns with the log beside it; when everything fits, the track stays faint.
+func (m Model) scrollbarCol() string {
+	h := m.viewport.Height
+	if h < 1 {
+		return ""
+	}
+	total := m.viewport.TotalLineCount()
+	track := lipgloss.NewStyle().Foreground(hFaint)
+	bar := lipgloss.NewStyle().Foreground(hAmber)
+	// Everything visible → no thumb; a quiet full-height track so the gutter
+	// still reads as a scrollbar lane rather than empty space.
+	pos, thumb := -1, 0
+	if total > h {
+		thumb = h * h / total
+		if thumb < 1 {
+			thumb = 1
+		}
+		pos = int(m.viewport.ScrollPercent() * float64(h-thumb))
+		if pos < 0 {
+			pos = 0
+		}
+		if pos > h-thumb {
+			pos = h - thumb
+		}
+	}
+	rows := make([]string, h)
+	for i := 0; i < h; i++ {
+		if pos >= 0 && i >= pos && i < pos+thumb {
+			rows[i] = bar.Render("█")
+		} else {
+			rows[i] = track.Render("│")
+		}
+	}
+	return strings.Join(rows, "\n")
+}
+
+// renderChains is the dedicated attack-chain panel: for the most recent chain
+// it shows the planner's reasoning for WHY it chained these vulnerabilities and
+// then each step with its MITRE technique and live execution status — the
+// terminal counterpart to the dashboard's move-by-move chain view. full is the
+// available width; every line is truncated to fit. Returns "" when no chain has
+// started yet.
+func (m Model) renderChains(full int) string {
+	if len(m.chainList) == 0 {
+		return ""
+	}
+	c := m.chainList[len(m.chainList)-1]
+	var b strings.Builder
+	b.WriteString(" " + stCyan.Render("CHAINS") + stFaint.Render("  how the swarm chained the exploit") + "\n")
+
+	done := 0
+	for _, s := range c.steps {
+		if s.status != "pending" {
+			done++
+		}
+	}
+	name := truncateStr(c.name, full-16)
+	b.WriteString(" " + stAmber.Render("▸ ") + stInk.Render(name) + "  " +
+		stFaint.Render(fmt.Sprintf("%d/%d", done, len(c.steps))) + "\n")
+
+	// Planner reasoning — wrapped to width, capped to 3 lines so one chain can't
+	// push the event log off a short screen.
+	if c.reasoning != "" {
+		const indent = "         " // aligns under "   why ▸ "
+		wrapW := full - len(indent)
+		if wrapW < 12 {
+			wrapW = 12
+		}
+		wrapped := strings.Split(lipgloss.NewStyle().Width(wrapW).Render(c.reasoning), "\n")
+		if len(wrapped) > 3 {
+			wrapped = wrapped[:3]
+			wrapped[2] = truncateStr(wrapped[2], wrapW-1) + "…"
+		}
+		for i, ln := range wrapped {
+			if i == 0 {
+				b.WriteString("   " + stFaint.Render("why ▸ ") + stMuted.Render(ln) + "\n")
+			} else {
+				b.WriteString(indent + stMuted.Render(ln) + "\n")
+			}
+		}
 	}
 
-	return b.String()
+	// Steps with live status: ○ pending (▸ amber for the one running now), ✓ ok,
+	// ✗ fail.
+	firstPending := true
+	for i, s := range c.steps {
+		g := stFaint.Render("○")
+		switch s.status {
+		case "ok":
+			g = stGreen.Render("✓")
+		case "fail":
+			g = stRed.Render("✗")
+		default:
+			if firstPending {
+				g = stAmber.Render("▸")
+				firstPending = false
+			}
+		}
+		tech := ""
+		if s.technique != "" {
+			tech = " " + stFaint.Render("["+s.technique+"]")
+		}
+		nameBudget := full - 10 - lipgloss.Width(tech)
+		if nameBudget < 6 {
+			nameBudget = 6
+		}
+		b.WriteString("   " + g + " " + stFaint.Render(fmt.Sprintf("%d.", i+1)) + " " +
+			stInk.Render(truncateStr(s.name, nameBudget)) + tech + "\n")
+	}
+
+	if len(m.chainList) > 1 {
+		b.WriteString(" " + stFaint.Render(fmt.Sprintf("+ %d earlier chain(s)", len(m.chainList)-1)))
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// contentWidth is the real drawable width the head must fit into: the live
+// terminal width (defaulted before the first WindowSizeMsg), with only a tiny
+// floor so the layout stays coherent on a very small pane. Unlike dividerWidth
+// it does NOT floor at 40 — head lines are truncated/gated to THIS width so
+// nothing overflows a narrow window.
+func (m Model) contentWidth() int {
+	w := m.width
+	if w <= 0 {
+		w = 72 // sensible default before the terminal reports its size
+	}
+	if w < 16 {
+		w = 16
+	}
+	return w
+}
+
+// contentHeight is the terminal height used for the head's vertical responsive
+// gating. Before the first WindowSizeMsg (height 0) it assumes a normal-sized
+// terminal rather than collapsing every rich section, so the initial frame —
+// and headless renders in tests — look like a real run, not a tiny pane.
+func (m Model) contentHeight() int {
+	if m.height <= 0 {
+		return 40
+	}
+	return m.height
 }
 
 // dividerWidth is the width for full-width rules and the two-column split:

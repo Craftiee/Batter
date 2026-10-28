@@ -102,3 +102,52 @@ func TestLauncher_LabPickerFallbackWhenEmpty(t *testing.T) {
 		t.Error("fallback should yield a selectable lab name")
 	}
 }
+
+// The offline-demo target type appears only when demo scenarios are supplied,
+// it needs no API key, and its picker renders the chosen target.
+func TestDemoTargetTypeAndNoKey(t *testing.T) {
+	demos := []LabChoice{{Name: "crapi", Display: "OWASP crAPI"}, {Name: "vampi", Display: "VAmPI"}}
+	m := newLaunchModel(testProviders, LaunchConfig{Provider: "together", KeyConfigured: false, Demos: demos})
+
+	// Three target types now (custom URL | bundled lab | offline demo).
+	if got := len(m.targetTypes()); got != 3 {
+		t.Fatalf("targetTypes = %d, want 3", got)
+	}
+	// Select the demo type.
+	m.focus = fTargetType
+	m.adjust(1) // -> bundled lab
+	m.adjust(1) // -> offline demo
+	if !m.demoSelected() {
+		t.Fatalf("expected demoSelected after two toggles, tType=%d", m.tType)
+	}
+	// A demo needs no key even on a key-based provider.
+	if m.keyFieldActive() {
+		t.Fatal("demo: expected key field inactive")
+	}
+	// Picker cycles the demo targets.
+	m.focus = fTargetOrLab
+	if m.demoName() != "crapi" {
+		t.Fatalf("demoName = %q, want crapi", m.demoName())
+	}
+	m.adjust(1)
+	if m.demoName() != "vampi" {
+		t.Fatalf("after adjust, demoName = %q, want vampi", m.demoName())
+	}
+	if view := stripANSI(m.View()); !strings.Contains(view, "VAmPI") || !strings.Contains(view, "offline replay") {
+		t.Fatalf("demo picker not rendered:\n%s", view)
+	}
+}
+
+// With no demo scenarios supplied, the target type stays a 2-way toggle.
+func TestNoDemosKeepsTwoWayToggle(t *testing.T) {
+	m := newLaunchModel(testProviders, LaunchConfig{Provider: "together"})
+	if got := len(m.targetTypes()); got != 2 {
+		t.Fatalf("targetTypes = %d, want 2 when no demos", got)
+	}
+	m.focus = fTargetType
+	m.adjust(1)
+	m.adjust(1) // two toggles should wrap back to 0, never reach demo
+	if m.demoSelected() {
+		t.Fatal("demoSelected should be false with no demo scenarios")
+	}
+}

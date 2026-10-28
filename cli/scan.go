@@ -148,8 +148,12 @@ func runScan(cmd *cobra.Command, args []string) error {
 	// --demo replays a canned crAPI campaign entirely offline (no network, no
 	// LLM, no key). Skip API-key resolution/prompting and target/scope
 	// requirements — nothing here reaches out.
+	demoTarget, _ := cmd.Flags().GetString("demo-target")
 	if demo {
-		target = "crAPI · demo replay (offline)"
+		if !engine.DemoScenarioExists(demoTarget) {
+			demoTarget = "crapi" // default / fallback for an unknown key
+		}
+		target = engine.DemoScenarioDisplay(demoTarget) + " · demo replay (offline)"
 		scopeStr = "127.0.0.1/32,localhost"
 	} else {
 		// Resolve the API key: env first (CI-friendly), then OS keychain
@@ -336,6 +340,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		JevEnabled:       jevOn && !demo,
 		JevAPIKey:        jevKey,
 		JevAdaptive:      jevAdaptive && !demo,
+		DemoTarget:       demoTarget,
 	}
 
 	// Live dashboard: a self-contained localhost web view of the swarm. It
@@ -506,12 +511,14 @@ func publishToDashboard(dash *livedash.Server, e pipeline.CampaignEvent) {
 	}
 	if e.EventType == pipeline.EventChainStarted {
 		var d struct {
-			ID    string               `json:"id"`
-			Name  string               `json:"name"`
-			Steps []livedash.ChainStep `json:"steps"`
+			ID          string               `json:"id"`
+			Name        string               `json:"name"`
+			Steps       []livedash.ChainStep `json:"steps"`
+			Reasoning   string               `json:"reasoning"`
+			Description string               `json:"description"`
 		}
 		if json.Unmarshal(e.Data, &d) == nil {
-			dash.Publish(livedash.Event{Kind: "chain", ChainID: d.ID, ChainName: d.Name, Steps: d.Steps})
+			dash.Publish(livedash.Event{Kind: "chain", ChainID: d.ID, ChainName: d.Name, Steps: d.Steps, Reasoning: d.Reasoning, Description: d.Description})
 		}
 		return
 	}
@@ -796,7 +803,8 @@ func init() {
 	scanCmd.Flags().Bool("publish-unverified", false, "include suspected-but-not-reproduced findings in the report (aggressive mode)")
 	scanCmd.Flags().Bool("estimate", false, "print expected LLM spend in USD and exit without scanning")
 	scanCmd.Flags().Float64("budget", 0, "hard per-run spend cap in USD; the swarm winds down gracefully once cumulative LLM cost reaches it (0 = no cap)")
-	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real crAPI campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
+	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
+	scanCmd.Flags().String("demo-target", "crapi", "which bundled target to replay with --demo: crapi | vampi | dvga | nodegoat")
 	scanCmd.Flags().Bool("jev", false, "route final false-positive filtering through TypeSafe's Jev model (needs a TypeSafe key via TYPESAFE_API_KEY or --jev-key)")
 	scanCmd.Flags().Bool("jev-adaptive", false, "adaptive attack-path scoring: Jev scores the swarm's candidate attack strategies in real time and pursues the best first (needs a TypeSafe key)")
 	scanCmd.Flags().String("jev-key", "", "TypeSafe API key for the Jev false-positive filter (or set TYPESAFE_API_KEY)")
