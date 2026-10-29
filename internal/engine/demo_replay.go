@@ -196,6 +196,14 @@ func (r *demoReplayer) runScenario(sc demoScenario) {
 		return
 	}
 
+	// The exploit stage is the heart of the demo (and its best visual — the probe
+	// fan-out), so give it real airtime: every chain fans out a sweep, and after
+	// the chains the swarm keeps probing/verifying at scale until the stage has
+	// run at least exploitFloor, so an end-to-end demo comfortably clears a
+	// minute. The floor scales with PENTESTSWARM_DEMO_SPEED so rehearsals at e.g.
+	// speed=4 still finish fast.
+	prePre, preSuf := sc.probeBase()
+	exploitStart := time.Now()
 	midChain := len(sc.chains) / 2
 	for ci, ch := range sc.chains {
 		id := uuid.NewString()
@@ -203,21 +211,31 @@ func (r *demoReplayer) runScenario(sc demoScenario) {
 		for _, s := range ch.steps {
 			stepPairs = append(stepPairs, [2]string{s.name, s.technique})
 		}
-		if !r.step(500, pipeline.EventChainStarted, "exploit", ch.name, chainStarted(id, ch.name, ch.reasoning, stepPairs)) {
+		if !r.step(650, pipeline.EventChainStarted, "exploit", ch.name, chainStarted(id, ch.name, ch.reasoning, stepPairs)) {
 			return
 		}
+		// Each chain fans out a probe sweep; chains that didn't specify one get a
+		// default sweep over the target's id-bearing surface so every chain shows
+		// the exploit swarm at work.
+		pre, suf, pn, ph, pa := ch.probePrefix, ch.probeSuffix, ch.probeN, ch.probeHits, ch.probeAfter
+		if pn == 0 {
+			pre, suf, pn, ph, pa = prePre, preSuf, 22, 3, len(ch.steps)-1
+			if pa < 0 {
+				pa = 0
+			}
+		}
 		for si, s := range ch.steps {
-			if ch.probeN > 0 && si == ch.probeAfter {
-				r.probeBurst(ch.probePrefix, ch.probeSuffix, ch.probeN, ch.probeHits)
+			if pn > 0 && si == pa {
+				r.probeBurst(pre, suf, pn, ph)
 				if r.aborted() {
 					return
 				}
 			}
-			if !r.step(460, pipeline.EventChainStep, "exploit", s.name, chainStep(id, s.name, true, s.proof)) {
+			if !r.step(560, pipeline.EventChainStep, "exploit", s.name, chainStep(id, s.name, true, s.proof)) {
 				return
 			}
 		}
-		if !r.step(900, pipeline.EventFindingDiscovered, "exploit", ch.title,
+		if !r.step(1000, pipeline.EventFindingDiscovered, "exploit", ch.title,
 			fMap(ch.sev, ch.title, ch.category, ch.cvss, ch.confidence, ch.desc)) {
 			return
 		}
@@ -229,6 +247,12 @@ func (r *demoReplayer) runScenario(sc demoScenario) {
 				return
 			}
 		}
+	}
+
+	// Sustain the exploit fan-out until the stage hits its floor — the swarm
+	// "verifies at scale" across the surface, keeping the probe mesh alive.
+	if !r.exploitSustain(sc, exploitStart, exploitFloorMs) {
+		return
 	}
 
 	// ── Report ──────────────────────────────────────────────────────────────
@@ -291,6 +315,63 @@ func (r *demoReplayer) aborted() bool {
 	default:
 		return false
 	}
+}
+
+// exploitFloorMs is the minimum wall-clock the exploit stage runs for (chains +
+// sustain) at speed 1.0, so an end-to-end demo comfortably clears a minute. It
+// is divided by PENTESTSWARM_DEMO_SPEED, so rehearsals stay quick.
+const exploitFloorMs = 54000
+
+// probeBase derives a plausible id-bearing endpoint prefix/suffix for the
+// scenario's sustain + default sweeps (e.g. "/identity/api/v2/vehicle/" +
+// "{id}" + "/location"), so the fan-out probes look like the target's surface.
+func (sc demoScenario) probeBase() (string, string) {
+	for _, e := range sc.endpoints {
+		if i := strings.Index(e, "{"); i >= 0 {
+			suf := ""
+			if j := strings.Index(e, "}"); j >= 0 {
+				suf = e[j+1:]
+			}
+			return e[:i], suf
+		}
+	}
+	for _, e := range sc.endpoints {
+		if e != "/" && !strings.HasPrefix(e, "http") {
+			return strings.TrimRight(e, "/") + "/", ""
+		}
+	}
+	return "/api/v1/object/", ""
+}
+
+// exploitSustain keeps the exploit fan-out alive — the swarm replaying harvested
+// object references across the surface — until the exploit stage (measured from
+// start) reaches the speed-scaled floor. This is what gives the demo's exploit
+// phase real airtime and keeps the probe mesh busy. Returns false if aborted.
+func (r *demoReplayer) exploitSustain(sc demoScenario, start time.Time, floorMs int) bool {
+	floor := time.Duration(float64(floorMs)/r.speed) * time.Millisecond
+	pre, suf := sc.probeBase()
+	for i := 0; time.Since(start) < floor; i++ {
+		if r.aborted() {
+			return false
+		}
+		id := demoVehicleIDs[i%len(demoVehicleIDs)]
+		target := pre + id + suf
+		if !r.step(140, pipeline.EventProbe, "exploit", target, probeData(target, i%9 == 4)) {
+			return false
+		}
+		// An occasional verification note so the feed isn't a monotone stream.
+		if i > 0 && i%22 == 0 {
+			ep := "the attack surface"
+			if len(sc.endpoints) > 0 {
+				ep = sc.endpoints[(i/22)%len(sc.endpoints)]
+			}
+			if !r.step(260, pipeline.EventThought, "exploit",
+				fmt.Sprintf("verifying object-level access across %s — %d references swept", ep, i), nil) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // demoVehicleIDs are plausible object UUIDs the fan-out "replays". Static so the
