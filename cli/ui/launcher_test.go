@@ -151,3 +151,29 @@ func TestNoDemosKeepsTwoWayToggle(t *testing.T) {
 		t.Fatal("demoSelected should be false with no demo scenarios")
 	}
 }
+
+// The Context field is present, focusable/editable, and its value is carried
+// out; the target row advertises multiple targets.
+func TestContextFieldAndMultiTargetLabel(t *testing.T) {
+	m := newLaunchModel(testProviders, LaunchConfig{Provider: "together", KeyConfigured: true})
+	view := stripANSI(m.View())
+	if !strings.Contains(view, "Context") {
+		t.Fatalf("expected a Context row, got:\n%s", view)
+	}
+	if !strings.Contains(view, "Target(s)") {
+		t.Errorf("expected the target row to read 'Target(s)' (multi-target), got:\n%s", view)
+	}
+	// Navigate to the Context field and confirm it's an editable text field.
+	m.focus = fContext
+	m.refocus()
+	if !m.editingText() {
+		t.Fatal("Context field should be editable text")
+	}
+	m.tiCtx.SetValue("~/engagements/acme/context")
+	cfg := LaunchConfig{
+		Context: strings.TrimSpace(m.tiCtx.Value()),
+	}
+	if cfg.Context != "~/engagements/acme/context" {
+		t.Errorf("Context not carried: %q", cfg.Context)
+	}
+}

@@ -40,6 +40,11 @@ type CampaignConfig struct {
 	// Ignored outside the --demo path.
 	DemoTarget string
 
+	// Context is an optional path to a folder of the operator's own material
+	// (prior pentest reports, tool output, a codebase) to inform the run.
+	// Carried through now; full ingestion is on the roadmap (not yet consumed).
+	Context string
+
 	// ExplorationBias scales pheromone weights in the swarm path.
 	// "", "med" = default (1.0×); "low" = 0.7× (depth-first); "high" = 1.3× (breadth-first).
 	ExplorationBias string

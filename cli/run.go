@@ -152,6 +152,9 @@ func launchInteractive() error {
 	}
 	set("follow", "true")
 	set("format", "all")
+	if choice.Context != "" {
+		set("context", choice.Context)
+	}
 
 	// Offline demo: swap in the replay runner for the chosen target. No key,
 	// no network — runScan forces swarm mode and skips key/provider preflight

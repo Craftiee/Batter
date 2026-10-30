@@ -61,6 +61,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 	var target, scopeStr string
 
 	objective, _ := cmd.Flags().GetString("objective")
+	contextDir, _ := cmd.Flags().GetString("context")
 	mode, _ := cmd.Flags().GetString("mode")
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	follow, _ := cmd.Flags().GetBool("follow")
@@ -277,6 +278,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		fmt.Printf("  Scope:      %s\n", scopeStr)
 		fmt.Printf("  Objective:  %s\n", objective)
 		fmt.Printf("  Mode:       %s %s\n", mode, colorDim("— "+modeSummary(mode)))
+		if contextDir != "" && !demo {
+			fmt.Printf("  Context:    %s %s\n", contextDir, colorDim("— ingestion coming soon; noted for this run"))
+		}
 		fmt.Printf("  Provider:   %s\n", providerOrDefault(providerOverride, cfg.Orchestrator.Provider))
 		if cfg.Orchestrator.Model != "" {
 			fmt.Printf("  Model:      %s\n", cfg.Orchestrator.Model)
@@ -343,6 +347,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		JevAPIKey:        jevKey,
 		JevAdaptive:      jevAdaptive && !demo,
 		DemoTarget:       demoTarget,
+		Context:          contextDir,
 	}
 
 	// Live dashboard: a self-contained localhost web view of the swarm. It
@@ -807,6 +812,7 @@ func init() {
 	scanCmd.Flags().Float64("budget", 0, "hard per-run spend cap in USD; the swarm winds down gracefully once cumulative LLM cost reaches it (0 = no cap)")
 	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
 	scanCmd.Flags().String("demo-target", "crapi", "which bundled target to replay with --demo: crapi | vampi | dvga | nodegoat")
+	scanCmd.Flags().String("context", "", "path to a folder of your own material (prior reports, tool output, codebase) to inform the swarm (preview — ingestion coming soon)")
 	scanCmd.Flags().Bool("jev", false, "route final false-positive filtering through TypeSafe's Jev model (needs a TypeSafe key via TYPESAFE_API_KEY or --jev-key)")
 	scanCmd.Flags().Bool("jev-adaptive", false, "adaptive attack-path scoring: Jev scores the swarm's candidate attack strategies in real time and pursues the best first (needs a TypeSafe key)")
 	scanCmd.Flags().String("jev-key", "", "TypeSafe API key for the Jev false-positive filter (or set TYPESAFE_API_KEY)")

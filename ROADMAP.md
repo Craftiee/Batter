@@ -125,6 +125,30 @@ feeding a credential, feeding an authorization bypass, feeding account takeover 
 scored end-to-end and mapped to MITRE ATT&CK. The whole engagement as one graph,
 not a list of isolated findings.
 
+## 12. Bring-Your-Own Context — warm-start from your existing work  ·  *next*
+
+Point the swarm at a folder of your own material — prior pentest reports, tool
+output (nmap, nuclei, httpx, Burp/ZAP exports), or a codebase — and it ingests
+it to inform the run. Known endpoints and findings seed the blackboard so the
+swarm skips rediscovery and goes straight to chaining and *proving* them, while
+prior context steers recon and planning. Deterministic parsing of tool formats
+and budgeted summarization of reports/code come first; retrieval over large
+codebases (embeddings) and tighter source→sink links with
+[Grey-Box testing](#6-grey-box--source-aware-testing--read-the-code-prove-the-path--planned)
+follow. *(The `Context` field is already in the launcher; full ingestion lands
+here.)*
+
+## 13. Multi-Target & Fleet — many targets, one swarm  ·  *next*
+
+Run a whole list of targets, not one. Sequential batch first — a `--targets`
+list/file (and the launcher field) runs one campaign per target with a
+per-target report plus a combined roll-up — then bounded-parallel fan-out into a
+single aggregated "fleet" dashboard with per-campaign tagging, so a team can
+point the swarm at dozens of services and watch them all at once. Scope already
+spans multiple hosts *within* a campaign; this is about independent campaigns at
+scale. *(The multi-target field is already in the launcher; batch execution
+lands here.)*
+
 ---
 
 *Provider-agnostic and local-first throughout: run against frontier models or

@@ -39,6 +39,9 @@ type LaunchConfig struct {
 	Demo       bool
 	DemoTarget string
 	Target     string
+	// Context is an optional path to a folder of the user's own material (prior
+	// reports, tool output, codebase) to feed the swarm.
+	Context    string
 	Mode       string
 	Provider   string
 	Swarm      bool
@@ -165,6 +168,7 @@ var (
 const (
 	fTargetType = iota
 	fTargetOrLab
+	fContext
 	fMode
 	fProvider
 	fAPIKey
@@ -187,7 +191,8 @@ const budgetStepUSD = 0.5
 type launchModel struct {
 	ti            textinput.Model
 	tiKey         textinput.Model
-	tType         int // 0 = custom URL, 1 = bundled lab, 2 = offline demo
+	tiCtx         textinput.Model // optional context-folder path
+	tType         int             // 0 = custom URL, 1 = bundled lab, 2 = offline demo
 	labChoices    []LabChoice
 	labIdx        int
 	demoChoices   []LabChoice
@@ -298,6 +303,13 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 	tiJev.EchoMode = textinput.EchoPassword
 	tiJev.EchoCharacter = '•'
 
+	tiCtx := textinput.New()
+	tiCtx.Placeholder = "path to a folder — prior reports, tool output, code"
+	tiCtx.SetValue(def.Context)
+	tiCtx.CharLimit = 1024
+	tiCtx.Width = 46
+	tiCtx.Prompt = ""
+
 	if len(providers) == 0 {
 		providers = []string{"together", "openrouter", "ollama", "claude", "openai", "gemini", "lmstudio", "orcarouter", "bedrock"}
 	}
@@ -320,7 +332,7 @@ func newLaunchModel(providers []string, def LaunchConfig) launchModel {
 		pi = 0
 	}
 	return launchModel{
-		ti: ti, tiKey: tiKey, tiJev: tiJev, tType: 0, labChoices: labChoices, labIdx: 0,
+		ti: ti, tiKey: tiKey, tiJev: tiJev, tiCtx: tiCtx, tType: 0, labChoices: labChoices, labIdx: 0,
 		demoChoices: def.Demos, demoIdx: 0, modes: modes, modeIdx: mi,
 		providers: providers, provIdx: pi, swarm: def.Swarm, active: def.ActiveScan,
 		budget: budgetOrDefault(def.BudgetUSD), liveIdx: liveViewIndex(def.LiveView),
@@ -355,6 +367,7 @@ func (m launchModel) keyFieldActive() bool {
 
 func (m launchModel) editingText() bool {
 	return (m.focus == fTargetOrLab && m.tType == 0) ||
+		m.focus == fContext ||
 		(m.focus == fAPIKey && m.keyFieldActive()) ||
 		(m.focus == fJevKey && m.jevKeyFieldActive())
 }
@@ -363,9 +376,12 @@ func (m *launchModel) refocus() {
 	m.ti.Blur()
 	m.tiKey.Blur()
 	m.tiJev.Blur()
+	m.tiCtx.Blur()
 	switch {
 	case m.focus == fTargetOrLab && m.tType == 0:
 		m.ti.Focus()
+	case m.focus == fContext:
+		m.tiCtx.Focus()
 	case m.focus == fAPIKey && m.keyFieldActive():
 		m.tiKey.Focus()
 	case m.focus == fJevKey && m.jevKeyFieldActive():
@@ -441,6 +457,8 @@ func (m launchModel) updateActiveInput(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.tiKey, cmd = m.tiKey.Update(msg)
 	case fJevKey:
 		m.tiJev, cmd = m.tiJev.Update(msg)
+	case fContext:
+		m.tiCtx, cmd = m.tiCtx.Update(msg)
 	default:
 		m.ti, cmd = m.ti.Update(msg)
 	}
@@ -551,9 +569,12 @@ func (m launchModel) View() string {
 	case m.tType == 0:
 		field := m.ti.View()
 		if m.focus != fTargetOrLab {
-			field = lsVal.Render(orPlaceholder(m.ti.Value(), "http://localhost:8888"))
+			field = lsVal.Render(orPlaceholder(m.ti.Value(), "https://app.acme.com"))
 		}
-		b.WriteString(row(fTargetOrLab, "Target URL", field) + "\n")
+		b.WriteString(row(fTargetOrLab, "Target(s)", field) + "\n")
+		if m.focus == fTargetOrLab {
+			b.WriteString("    " + lsDim.Render("one target, or comma-separate several to scan them as a batch") + "\n")
+		}
 	case m.demoSelected():
 		b.WriteString(row(fTargetOrLab, "Demo target", m.sel(m.demoDisplays(), m.demoIdx)) + "\n")
 		b.WriteString("    " + lsDim.Render("offline replay · no network, no key · real, known vulns") + "\n")
@@ -563,6 +584,18 @@ func (m launchModel) View() string {
 	default: // bundled lab
 		b.WriteString(row(fTargetOrLab, "Lab target", m.sel(m.labDisplays(), m.labIdx)) + "\n")
 	}
+
+	// Context: a folder of the user's own material (prior reports, tool output,
+	// code) the swarm ingests to inform the run.
+	ctxField := m.tiCtx.View()
+	if m.focus != fContext {
+		ctxField = lsVal.Render(orPlaceholder(m.tiCtx.Value(), "optional — folder path"))
+	}
+	b.WriteString(row(fContext, "Context", ctxField) + "\n")
+	if m.focus == fContext {
+		b.WriteString("    " + lsDim.Render("prior pentest reports, tool output (nmap/nuclei/Burp), or a codebase") + "\n")
+	}
+
 	b.WriteString(row(fMode, "Scan mode", m.sel(m.modes, m.modeIdx)) + "\n")
 	if d := modeDesc(m.modes[m.modeIdx]); d != "" {
 		b.WriteString("    " + lsDim.Render(d) + "\n")
@@ -759,6 +792,7 @@ func RunLauncher(providers []string, def LaunchConfig) (LaunchConfig, bool, erro
 		Demo:        fm.demoSelected(),
 		DemoTarget:  fm.demoName(),
 		Target:      strings.TrimSpace(fm.ti.Value()),
+		Context:     strings.TrimSpace(fm.tiCtx.Value()),
 		Mode:        fm.modes[fm.modeIdx],
 		Provider:    prov,
 		Swarm:       fm.swarm,
