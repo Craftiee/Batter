@@ -42,17 +42,12 @@
 
   /* ───────── demo-grade additions ───────── */
 
-  /* Critical-finding flash — a red vignette pulse over the whole deck. */
+  /* Critical-finding flash — a brief, soft edge-vignette pulse. Just a glance of
+     red at the margins, no full-screen takeover, no big word. */
   #critflash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;
-    background:radial-gradient(ellipse at center,transparent 35%,rgba(255,93,110,.28) 100%);
-    box-shadow:inset 0 0 180px 40px rgba(255,93,110,.35)}
-  #critflash.fire{animation:critpulse 1.15s cubic-bezier(.2,.7,.3,1)}
-  @keyframes critpulse{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
-  #critword{position:fixed;top:21%;left:0;right:0;z-index:61;text-align:center;pointer-events:none;
-    font-family:var(--disp);font-weight:900;letter-spacing:.14em;font-size:38px;color:var(--crit);
-    text-shadow:0 0 30px rgba(255,93,110,.8);opacity:0}
-  #critword.fire{animation:critword 1.6s cubic-bezier(.2,.7,.3,1)}
-  @keyframes critword{0%{opacity:0;transform:scale(.86)}16%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.04)}}
+    box-shadow:inset 0 0 120px 10px rgba(255,93,110,.22)}
+  #critflash.fire{animation:critpulse 0.9s ease-out}
+  @keyframes critpulse{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
 
   /* Narration ticker — the cinematic play-by-play caption. */
   .narr-panel{margin-top:16px;padding:14px 18px;border:1px solid var(--line);border-radius:4px;
@@ -107,18 +102,19 @@
   .ap-edge.on::after{content:"";position:absolute;top:-2px;right:-1px;width:6px;height:6px;border-top:2px solid var(--green);border-right:2px solid var(--green);transform:rotate(45deg)}
   .ap-empty{color:var(--ink-faint);font-family:var(--mono);font-size:12px;padding:10px 2px}
 
-  /* Presenter controls + progress scrubber. */
-  .pres-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:7px;
-    padding:8px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(6,9,7,.92);backdrop-filter:blur(10px);box-shadow:0 14px 40px -20px #000}
-  .pres-bar button{appearance:none;border:1px solid var(--hair);background:#0a0e0b;color:var(--ink-dim);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:13px;transition:all .2s;display:flex;align-items:center;justify-content:center}
-  .pres-bar button:hover{border-color:var(--green);color:var(--green-hi)}
-  .pres-bar button.on{border-color:var(--green);color:var(--green);box-shadow:0 0 14px -4px var(--glow)}
-  .pres-bar .pb-sep{width:1px;height:20px;background:var(--hair);margin:0 3px}
-  .pres-bar .pb-stat{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-faint);padding:0 8px;min-width:58px;text-align:center}
-  body.paused #critflash{opacity:0!important}
-  .paused-badge{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:56;font-family:var(--mono);font-size:11px;letter-spacing:.2em;
-    color:var(--high);border:1px solid var(--high);border-radius:999px;padding:5px 14px;background:rgba(6,9,7,.9);display:none}
-  body.paused .paused-badge{display:block;animation:blip 1.4s infinite}
+  /* Media player — a clean play/pause + timeline, like a video scrubber. */
+  .player{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:13px;width:min(440px,78vw);
+    padding:9px 16px 9px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(6,9,7,.9);backdrop-filter:blur(12px);box-shadow:0 16px 46px -22px #000;
+    opacity:.5;transition:opacity .3s}
+  .player:hover{opacity:1}
+  .pb-play{appearance:none;flex:none;border:none;cursor:pointer;width:38px;height:38px;border-radius:50%;
+    background:var(--green);color:#041007;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .2s;box-shadow:0 0 18px -5px var(--glow)}
+  .pb-play:hover{transform:scale(1.06)}
+  .pb-play svg{fill:#041007}
+  .pb-timeline{flex:1;height:4px;border-radius:3px;background:var(--hair);overflow:hidden}
+  .pb-timeline i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--green-deep),var(--green));box-shadow:0 0 8px -2px var(--glow);transition:width .4s linear}
+  .pb-time{flex:none;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink-dim);min-width:40px;text-align:right}
+  body.paused .pb-time{color:var(--high)}
 
   /* Presenter / stage mode — bigger, higher-contrast for a projector. */
   body.present{--ink:#f3fff6;--ink-dim:#aebbb2;font-size:17px}
@@ -400,15 +396,13 @@
 <canvas id="bgfx"></canvas>
 <div id="boot"><div class="b"><div class="t">PENTEST SWARM</div><div class="s">Initializing operations deck</div><div class="bar"><i></i></div></div></div>
 <div id="critflash"></div>
-<div id="critword"></div>
-<div class="paused-badge">❚❚ PAUSED</div>
-<button class="present-toggle" id="presentToggle" title="Toggle stage mode for projectors (key: P)">▣ Stage mode</button>
-<div class="pres-bar" id="presBar">
-  <button id="pbPause" title="Pause / resume (Space)">❚❚</button>
-  <button id="pbStep" title="Step one event (→)">▶❙</button>
-  <span class="pb-sep"></span>
-  <span class="pb-stat" id="pbStat">LIVE</span>
-  <button id="pbAuto" class="on" title="Auto-pause on a critical finding">⚑</button>
+<button class="present-toggle" id="presentToggle" title="Stage mode for projectors (key: P)">▣ Stage</button>
+<div class="player" id="player">
+  <button id="pbPlay" class="pb-play" title="Play / pause (Space)" aria-label="Pause">
+    <svg viewBox="0 0 24 24" width="17" height="17" id="pbIcon"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+  </button>
+  <div class="pb-timeline"><i id="pbProgress"></i></div>
+  <span class="pb-time" id="pbTime">0:00</span>
 </div>
 
 <div class="wrap">
@@ -631,7 +625,8 @@ function nudgeProgress(by){if(!S.done)pgTarget=Math.min(99,pgTarget+by);}
 // Smoothly animate pgCur → pgTarget and paint the fill + % readout.
 setInterval(()=>{const fill=document.getElementById('pgFill'),pc=document.getElementById('pgPct');if(!fill)return;
   if(Math.abs(pgTarget-pgCur)>0.05){pgCur+=(pgTarget-pgCur)*0.14+0.15;if(pgCur>pgTarget)pgCur=pgTarget;}
-  fill.style.width=pgCur.toFixed(1)+'%';if(pc)pc.textContent=Math.round(pgCur)+'%';},80);
+  fill.style.width=pgCur.toFixed(1)+'%';if(pc)pc.textContent=Math.round(pgCur)+'%';
+  const pbp=document.getElementById('pbProgress');if(pbp)pbp.style.width=(S.done?100:pgCur).toFixed(1)+'%';},80);
 let _nowTO;
 function setNow(txt){if(!txt)return;const el=document.getElementById('pgNow');el.textContent=txt;
   el.classList.add('flash');clearTimeout(_nowTO);_nowTO=setTimeout(()=>el.classList.remove('flash'),650);}
@@ -971,20 +966,22 @@ function disableKill(){const b=document.getElementById('killbtn');if(b){b.disabl
   if(!confirm('Stop the swarm now? It winds down gracefully and still writes the report for what it has found so far.'))return;
   b.disabled=true;b.textContent='■ STOPPING…';document.getElementById('statusText').textContent='STOPPING';setNow('killswitch engaged — winding down');
   fetch('/api/stop',{method:'POST'}).catch(()=>{});});})();
-/* ── live event stream + presenter controls ──
-   Events normally apply the instant they arrive. In demo talks you can PAUSE
-   (Space): incoming events queue instead of applying; STEP (→) applies one at a
-   time so you can narrate each move; resume drains the queue and goes live.
-   Auto-pause (⚑) halts the stream right after a critical/high finding lands so
-   you can talk over the big moment. */
-let PAUSED=false, AUTOPAUSE=true, QUEUE=[];
-function updatePresStat(){const s=document.getElementById('pbStat');if(!s)return;
-  s.textContent = S.done ? 'DONE' : PAUSED ? ('PAUSED'+(QUEUE.length?' · +'+QUEUE.length:'')) : 'LIVE';}
-function setPaused(p){PAUSED=p;document.body.classList.toggle('paused',p);
-  const b=document.getElementById('pbPause');if(b){b.textContent=p?'▶':'❚❚';b.classList.toggle('on',p);}
-  if(!p){while(QUEUE.length&&!PAUSED)applyEvent(QUEUE.shift());}  // drain on resume; a mid-drain auto-pause re-halts
+/* ── live event stream + video-style playback ──
+   The deck plays through on its own, like a video. Play/pause (Space or the
+   button) freezes the stream — incoming events queue and pick up where they
+   left off on resume. A thin timeline fills with campaign progress. No
+   auto-pausing and no interrupts: it just plays. */
+let PAUSED=false, QUEUE=[];
+function setPlayIcon(){const ic=document.getElementById('pbIcon'),b=document.getElementById('pbPlay');if(!ic)return;
+  ic.innerHTML = PAUSED
+    ? '<path d="M8 5v14l11-7z"></path>'
+    : '<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>';
+  if(b)b.setAttribute('aria-label',PAUSED?'Play':'Pause');}
+function updatePresStat(){const t=document.getElementById('pbTime');if(!t)return;
+  t.textContent = S.done ? 'END' : PAUSED ? 'PAUSED' : ((document.getElementById('elapsed')||{}).textContent||'LIVE');}
+function setPaused(p){PAUSED=p;document.body.classList.toggle('paused',p);setPlayIcon();
+  if(!p){while(QUEUE.length&&!PAUSED)applyEvent(QUEUE.shift());}  // resume: catch up, then live
   updatePresStat();}
-function stepOne(){if(QUEUE.length){applyEvent(QUEUE.shift());updatePresStat();}}
 
 function applyEvent(ev){if(!S.start)S.start=Date.now();
   switch(ev.kind){
@@ -996,7 +993,7 @@ function applyEvent(ev){if(!S.start)S.start=Date.now();
       const sk=sevKey(ev.severity),hot=(sk==='critical'||sk==='high');
       setNow('classifier · graded '+sk+(ev.verified?' ✅ VERIFIED':'')+' — '+(ev.title||''));
       narrate('FINDING',(hot?'⚠ ':'')+(ev.title||'vulnerability')+' — '+(ev.cvss?('CVSS '+ev.cvss):sk),hot);
-      if(hot){critFlash(sk,ev.title||'');if(AUTOPAUSE&&!S.done&&!PAUSED)setPaused(true);}
+      if(hot)critFlash(sk);
       break;}
     case 'chain':addChain(ev);apAddChain(ev);atkCollect(ev);
       narrate('CHAIN','Chaining — '+(ev.chainName||'attack chain'),false);
@@ -1017,18 +1014,16 @@ es.onmessage=m=>{let ev;try{ev=JSON.parse(m.data);}catch(e){return;}
   if(PAUSED){QUEUE.push(ev);updatePresStat();return;}
   applyEvent(ev);};
 
-/* presenter controls + stage-mode wiring */
+/* player + stage-mode wiring */
 (function(){
-  const pb=document.getElementById('pbPause'),st=document.getElementById('pbStep'),au=document.getElementById('pbAuto'),pt=document.getElementById('presentToggle');
-  if(pb)pb.addEventListener('click',()=>setPaused(!PAUSED));
-  if(st)st.addEventListener('click',()=>{if(!PAUSED)setPaused(true);stepOne();});
-  if(au)au.addEventListener('click',()=>{AUTOPAUSE=!AUTOPAUSE;au.classList.toggle('on',AUTOPAUSE);});
+  const play=document.getElementById('pbPlay'),pt=document.getElementById('presentToggle');
+  setPlayIcon();
+  if(play)play.addEventListener('click',()=>setPaused(!PAUSED));
   const togglePresent=()=>{const on=document.body.classList.toggle('present');if(pt)pt.classList.toggle('on',on);};
   if(pt)pt.addEventListener('click',togglePresent);
   addEventListener('keydown',e=>{
     if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
     if(e.key===' '){e.preventDefault();setPaused(!PAUSED);}
-    else if(e.key==='ArrowRight'){e.preventDefault();if(!PAUSED)setPaused(true);stepOne();}
     else if(e.key==='p'||e.key==='P'){togglePresent();}
   });
 })();
@@ -1042,12 +1037,12 @@ function narrate(key,text,crit){const host=document.getElementById('narration');
     d.className='narr-line'+(cur?' cur':'')+(n.crit?' crit critkey':'');
     d.innerHTML='<span class="nk">'+esc(n.key)+'</span>'+esc(n.text);host.appendChild(d);});}
 
-/* ── critical-finding flash ── */
-function critFlash(sk,title){const f=document.getElementById('critflash'),w=document.getElementById('critword');
+/* ── critical-finding flash — a brief, soft edge pulse + a small gauge jolt.
+   No full-screen word; the finding itself surfaces in the list / narration. ── */
+function critFlash(sk){const f=document.getElementById('critflash');
   if(f){f.classList.remove('fire');void f.offsetWidth;f.classList.add('fire');}
-  if(w){w.textContent=(sk==='critical'?'CRITICAL':'HIGH')+(title?' — '+title:'');w.classList.remove('fire');void w.offsetWidth;w.classList.add('fire');}
-  const g=document.getElementById('threatLvl');if(g){g.style.transition='none';g.style.transform='scale(1.2)';
-    setTimeout(()=>{g.style.transition='transform .55s cubic-bezier(.2,.7,.3,1)';g.style.transform='scale(1)';},40);}}
+  const g=document.getElementById('threatLvl');if(g){g.style.transition='none';g.style.transform='scale(1.1)';
+    setTimeout(()=>{g.style.transition='transform .5s cubic-bezier(.2,.7,.3,1)';g.style.transform='scale(1)';},40);}}
 
 /* ── impact panel (derived from findings) ── */
 const IMPACTS=[
