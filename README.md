@@ -31,6 +31,11 @@
   <img src="https://img.shields.io/badge/status-alpha-orange?style=for-the-badge" alt="Status">
 </p>
 
+<p align="center">
+  <strong>⚠️ Authorized use only.</strong> This is an autonomous offensive tool that sends <strong>real attack traffic to live targets</strong>. Use it only against systems you <strong>own</strong> or have <strong>explicit written authorization</strong> to test. Unauthorized use is a crime, and <strong>you are solely responsible</strong>. Scope is enforced fail-closed, and the tool makes you affirm authorization before it attacks a real target.<br>
+  <strong>Read the <a href="docs/RESPONSIBLE_USE.md">Responsible Use Policy</a> before you run anything.</strong>
+</p>
+
 <!-- Once trendshift.io lists the repo, replace the numeric id below.
      PentAGI's badge (for reference): https://trendshift.io/repositories/15161
 <p align="center">
@@ -86,7 +91,7 @@ Run it on **any model** — Claude, anything OpenAI-compatible (incl. **Together
 >
 > Their open-source contributions made tools like this possible.
 
-> **Legal Disclaimer:** Pentest Swarm AI is designed exclusively for **authorized security testing**, **bug bounty programs**, **CTF competitions**, and **educational research**. You must obtain explicit written permission from the target system owner before running any scan. Unauthorized access to computer systems is illegal under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide. The authors and contributors of this project accept **no liability** for misuse, damage, or any illegal activity conducted with this tool. By using this software, you agree that you are solely responsible for ensuring your use complies with all applicable laws and regulations. **Do not use this tool against systems you do not own or have explicit authorization to test.**
+> **Legal Disclaimer:** Pentest Swarm AI is designed exclusively for **authorized security testing**, **bug bounty programs**, **CTF competitions**, and **educational research**. You must obtain explicit written permission from the target system owner before running any scan. Unauthorized access to computer systems is illegal under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide. The authors and contributors of this project accept **no liability** for misuse, damage, or any illegal activity conducted with this tool. By using this software, you agree that you are solely responsible for ensuring your use complies with all applicable laws and regulations. **Do not use this tool against systems you do not own or have explicit authorization to test.** The tool enforces scope fail-closed and requires you to affirm authorization before attacking a real target — see the full **[Responsible Use Policy](docs/RESPONSIBLE_USE.md)**.
 
 ---
 
