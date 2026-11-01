@@ -13,11 +13,14 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 )
 
 // Session holds the headers to attach to outbound requests.
 type Session struct {
 	Headers map[string]string
+	egress  *scope.ScopeDefinition // SAFE-6: dial-layer egress guard
 }
 
 // New builds a Session from a header map (nil-safe).
@@ -28,8 +31,23 @@ func New(headers map[string]string) *Session {
 	return &Session{Headers: headers}
 }
 
-// Empty reports whether the session carries nothing.
-func (s *Session) Empty() bool { return s == nil || len(s.Headers) == 0 }
+// WithEgressGuard installs a dial-layer egress guard (SAFE-6): the session's
+// wrapped client refuses to open a connection to any out-of-scope host — a
+// last-line defense beneath the request/command scope checks. nil-safe: it
+// returns a usable session even when there are no auth headers.
+func (s *Session) WithEgressGuard(def scope.ScopeDefinition) *Session {
+	if s == nil {
+		s = &Session{}
+	}
+	d := def
+	s.egress = &d
+	return s
+}
+
+// Empty reports whether the session carries nothing (no headers and no guard).
+func (s *Session) Empty() bool {
+	return s == nil || (len(s.Headers) == 0 && s.egress == nil)
+}
 
 // Apply sets the session's headers on a request, without clobbering a header
 // the caller already set explicitly.
@@ -55,6 +73,16 @@ func (s *Session) Wrap(c *http.Client) *http.Client {
 	base := c.Transport
 	if base == nil {
 		base = http.DefaultTransport
+	}
+	// SAFE-6: install the scoped egress dialer on a cloned transport so an
+	// out-of-scope host can't be connected to, even if a request slipped the
+	// URL-level check. Only possible on a concrete *http.Transport.
+	if s.egress != nil {
+		if tr, ok := base.(*http.Transport); ok {
+			trc := tr.Clone()
+			trc.DialContext = scope.ScopedDialContext(*s.egress, nil)
+			base = trc
+		}
 	}
 	cp.Transport = &authTransport{base: base, sess: s}
 	return &cp

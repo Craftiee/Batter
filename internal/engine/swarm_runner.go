@@ -493,7 +493,9 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	reconOpts = append(reconOpts, reconpkg.WithActiveScan(cc.ActiveScan))
 	// Always send a realistic browser fingerprint (plus any user auth) so the
 	// swarm isn't blocked as "Go-http-client" before it reaches the app.
-	authSession := session.New(session.WithBrowserDefaults(cc.AuthHeaders))
+	// SAFE-6: the session's wrapped client gets a dial-layer egress guard so no
+	// out-of-scope host can be connected to, beneath the request/command checks.
+	authSession := session.New(session.WithBrowserDefaults(cc.AuthHeaders)).WithEgressGuard(*scopeDef)
 	reconOpts = append(reconOpts, reconpkg.WithSession(authSession))
 	if cc.Browser {
 		reconOpts = append(reconOpts, reconpkg.WithBrowser(true))
