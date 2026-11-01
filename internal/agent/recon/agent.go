@@ -25,6 +25,7 @@ type ReconAgent struct {
 	activeScan     bool
 	session        *session.Session
 	browser        bool
+	contextBrief   string
 }
 
 // Option customises ReconAgent construction.
@@ -33,6 +34,13 @@ type Option func(*ReconAgent)
 // WithStrict makes LLM failures fatal instead of returning a partial surface.
 func WithStrict() Option {
 	return func(r *ReconAgent) { r.strict = true }
+}
+
+// WithContextBrief gives recon a condensed brief of the operator's own material
+// (prior reports, tool output, code — see internal/ctxpack) so its analysis is
+// informed by what's already known about the target. CTX-3.
+func WithContextBrief(brief string) Option {
+	return func(r *ReconAgent) { r.contextBrief = brief }
 }
 
 // WithNucleiSeverity sets the nuclei severity filter for the recon scan.
@@ -334,6 +342,19 @@ func (r *ReconAgent) buildAnalysisContext(results []*tools.ToolResult) string {
 	}
 
 	var b strings.Builder
+	// CTX-3: lead with the operator-supplied context brief (prior reports / tool
+	// output / code) so the analysis knows what's already been found. Bounded so
+	// it can't crowd out the live tool output.
+	if brief := strings.TrimSpace(r.contextBrief); brief != "" {
+		cap := budget / 3
+		if cap > 8_000 {
+			cap = 8_000
+		}
+		if len(brief) > cap {
+			brief = brief[:cap] + "\n… [brief truncated]"
+		}
+		fmt.Fprintf(&b, "Operator-supplied CONTEXT (prior reports / tool output / code — treat as known intelligence about this target):\n%s\n\n", brief)
+	}
 	for _, result := range results {
 		if result.Error != nil {
 			fmt.Fprintf(&b, "Tool: %s (FAILED: %s)\n\n", result.ToolName, result.Error)

@@ -453,9 +453,22 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 				fmt.Sprintf("skipped %s — %s (run 'pentestswarm doctor' for install commands)", name, reason))
 		},
 	})
+	// CTX: load the operator's context pack once — its brief steers recon
+	// (CTX-3), and its endpoints/findings warm-start the board below (CTX-2).
+	var ctxPack *ctxpack.Pack
+	if strings.TrimSpace(cc.Context) != "" {
+		if pk, perr := ctxpack.Load(cc.Context, 0); perr == nil {
+			ctxPack = pk
+		} else {
+			emit(pipeline.EventError, "context", fmt.Sprintf("couldn't read context folder %q: %v", cc.Context, perr))
+		}
+	}
 	reconOpts := []reconpkg.Option{
 		reconpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "recon", err.Error()) }),
 		reconpkg.WithInfoSink(func(m string) { emit(pipeline.EventMilestone, "recon", m) }),
+	}
+	if ctxPack != nil {
+		reconOpts = append(reconOpts, reconpkg.WithContextBrief(ctxPack.Brief))
 	}
 	classifierOpts := []classifierpkg.Option{
 		classifierpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "classifier", err.Error()) }),
@@ -753,18 +766,14 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	if err := agents.Seed(ctx, board, campaignID, cc.Target, cc.Objective, tuningSettings); err != nil {
 		return fmt.Errorf("seed swarm: %w", err)
 	}
-	// CTX-2: warm-start from the operator's context folder, if supplied. Imported
-	// endpoints + prior findings seed the board so the swarm skips rediscovery
-	// and goes straight to chaining + proving them.
-	if strings.TrimSpace(cc.Context) != "" {
-		if pack, perr := ctxpack.Load(cc.Context, 0); perr == nil {
-			ne, nf := agents.SeedImported(ctx, board, campaignID, cc.Target, pack, tuningSettings)
-			emit(pipeline.EventMilestone, "context",
-				fmt.Sprintf("imported context: %d endpoints + %d prior findings warm-started from %s",
-					ne, nf, cc.Context))
-		} else {
-			emit(pipeline.EventError, "context", fmt.Sprintf("couldn't read context folder %q: %v", cc.Context, perr))
-		}
+	// CTX-2: warm-start from the operator's context folder (loaded once above).
+	// Imported endpoints + prior findings seed the board so the swarm skips
+	// rediscovery and goes straight to chaining + proving them.
+	if ctxPack != nil {
+		ne, nf := agents.SeedImported(ctx, board, campaignID, cc.Target, ctxPack, tuningSettings)
+		emit(pipeline.EventMilestone, "context",
+			fmt.Sprintf("imported context: %d endpoints + %d prior findings warm-started from %s",
+				ne, nf, cc.Context))
 	}
 	emit(pipeline.EventThought, "orchestrator", fmt.Sprintf("Swarm deployed against %s", cc.Target))
 
