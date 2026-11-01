@@ -19,6 +19,7 @@
   <a href="#pentest-swarm-vs-xbow">vs. XBOW</a> &middot;
   <a href="#what-makes-this-a-swarm">Swarm vs. Multi-Agent</a> &middot;
   <a href="#how-the-swarm-works">How It Works</a> &middot;
+  <a href="docs/COVERAGE.md">Coverage</a> &middot;
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
