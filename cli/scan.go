@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/audit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	livedash "github.com/Armur-Ai/Pentest-Swarm-AI/internal/dashboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
@@ -454,11 +455,21 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 	// installed (even when --quiet and not --follow) so findingsCount below
 	// is accurate regardless of what gets printed — the exit code needs to
 	// reflect reality even in scripted/quiet runs.
+	// TRACE-1: append-only audit trail of every action, per campaign
+	// (<output>/audit.jsonl). Skip the offline demo (it's a replay, not an
+	// engagement). Never fatal — a nil Log no-ops.
+	var auditLog *audit.Log
+	if !demo {
+		auditLog, _ = audit.Open(outDir, target, scopeStr, objective)
+		defer auditLog.Close()
+	}
+
 	findingsCount := 0
 	onEvent := func(event pipeline.CampaignEvent) {
 		if event.EventType == pipeline.EventFindingDiscovered {
 			findingsCount++
 		}
+		auditLog.Record(event)
 		if follow || !quiet {
 			printEvent(event)
 		}
