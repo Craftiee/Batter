@@ -112,7 +112,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	start := time.Now()
 	campaignID := uuid.New()
 
-	scopeDef, err := buildScope(cc.Scope)
+	scopeDef, err := buildScope(cc.Scope, cc.ExcludeScope, cc.AllowedPorts)
 	if err != nil {
 		return fmt.Errorf("invalid scope: %w", err)
 	}
@@ -607,8 +607,13 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			return scope.Validate(host, *scopeDef)
 		}
 		// Politeness/blast-radius budget for active probes (the timing oracle
-		// fires several requests in a row): cap the probe rate.
-		probeLimiter := ratelimit.New(5, 5)
+		// fires several requests in a row): cap the probe rate. --max-rps
+		// (cc.MaxRPS) lowers it further when the operator wants a gentler run.
+		probeRPS, probeBurst := 5.0, 5.0
+		if cc.MaxRPS > 0 && cc.MaxRPS < probeRPS {
+			probeRPS, probeBurst = cc.MaxRPS, cc.MaxRPS
+		}
+		probeLimiter := ratelimit.New(probeRPS, probeBurst)
 		oracles := oracle.BuildLive(oobSession, doer, oracle.Options{
 			Guard:        guard,
 			Gate:         probeLimiter.Take,

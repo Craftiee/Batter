@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	apperrors "github.com/Armur-Ai/Pentest-Swarm-AI/internal/errors"
@@ -29,22 +30,56 @@ func Validate(target string, scope ScopeDefinition) error {
 		}
 	}
 
-	// Try parsing as URL first
+	host, port := hostAndPort(target)
+	if err := validateHost(host, scope); err != nil {
+		return err
+	}
+	return validatePort(port, target, scope)
+}
+
+// hostAndPort extracts the host and (best-effort) port from a target that may
+// be a URL, a host:port, or a bare host/IP. port is "" when it can't be known.
+func hostAndPort(target string) (host, port string) {
 	if strings.Contains(target, "://") {
-		parsed, err := url.Parse(target)
-		if err == nil {
-			host := parsed.Hostname()
-			return validateHost(host, scope)
+		if parsed, err := url.Parse(target); err == nil && parsed.Hostname() != "" {
+			port = parsed.Port()
+			if port == "" {
+				switch parsed.Scheme {
+				case "https", "wss":
+					port = "443"
+				case "http", "ws":
+					port = "80"
+				}
+			}
+			return parsed.Hostname(), port
 		}
 	}
-
-	// Try as host:port
-	if host, _, err := net.SplitHostPort(target); err == nil {
-		return validateHost(host, scope)
+	if h, p, err := net.SplitHostPort(target); err == nil {
+		return h, p
 	}
+	return target, ""
+}
 
-	// Plain IP or domain
-	return validateHost(target, scope)
+// validatePort enforces scope.AllowedPorts. Empty AllowedPorts means all ports
+// are allowed; an unknown port (bare host) can't be enforced and passes.
+func validatePort(port, target string, scope ScopeDefinition) error {
+	if len(scope.AllowedPorts) == 0 || port == "" {
+		return nil
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil {
+		return nil // un-parseable port — don't block on it
+	}
+	for _, p := range scope.AllowedPorts {
+		if p == n {
+			return nil
+		}
+	}
+	return &apperrors.ScopeViolationError{
+		Target: target,
+		Scope:  fmt.Sprintf("ports %v", scope.AllowedPorts),
+		Detail: fmt.Sprintf("port %d is not in the allowed-ports list", n),
+	}
 }
 
 func validateHost(host string, scope ScopeDefinition) error {

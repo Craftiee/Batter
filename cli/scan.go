@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -62,6 +63,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	objective, _ := cmd.Flags().GetString("objective")
 	contextDir, _ := cmd.Flags().GetString("context")
+	excludeStr, _ := cmd.Flags().GetString("exclude")
+	allowPortsStr, _ := cmd.Flags().GetString("allow-ports")
+	maxRPS, _ := cmd.Flags().GetFloat64("max-rps")
 	mode, _ := cmd.Flags().GetString("mode")
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	follow, _ := cmd.Flags().GetBool("follow")
@@ -356,6 +360,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		JevAdaptive:      jevAdaptive && !demo,
 		DemoTarget:       demoTarget,
 		Context:          contextDir,
+		ExcludeScope:     splitCSV(excludeStr),
+		AllowedPorts:     parsePorts(allowPortsStr),
+		MaxRPS:           maxRPS,
 	}
 
 	// Live dashboard: a self-contained localhost web view of the swarm. It
@@ -679,6 +686,18 @@ func splitCSV(s string) []string {
 	return out
 }
 
+// parsePorts parses a comma-separated port list ("80,443,8080") into ints,
+// skipping anything that isn't a valid 1–65535 port.
+func parsePorts(s string) []int {
+	var out []int
+	for _, part := range splitCSV(s) {
+		if n, err := strconv.Atoi(part); err == nil && n > 0 && n <= 65535 {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // promptForAPIKeyOnce is the first-run escape hatch: if a researcher runs
 // 'pentestswarm scan …' before 'pentestswarm init', offer them one prompt
 // to paste a key and (optionally) stash it in the keychain so future runs
@@ -790,6 +809,9 @@ func providerKeyLabel(provider string) string {
 
 func init() {
 	scanCmd.Flags().String("scope", "", "CIDR or domain scope, comma-separated (required)")
+	scanCmd.Flags().String("exclude", "", "guardrail: CIDRs/IPs to EXCLUDE from scope even if inside an allowed range (comma-separated)")
+	scanCmd.Flags().String("allow-ports", "", "guardrail: restrict testing to these ports (comma-separated, e.g. 80,443); empty = all ports")
+	scanCmd.Flags().Float64("max-rps", 0, "guardrail: cap the active-probe request rate (requests/sec); 0 = default (5)")
 	scanCmd.Flags().Bool("lab", false, "spin up a bundled, legal vulnerable target and scan it — no target/scope needed")
 	scanCmd.Flags().String("lab-target", "juiceshop", "which bundled lab to run with --lab: juiceshop (single Node app) | crapi (multi-container API mesh)")
 	scanCmd.Flags().String("objective", "find all vulnerabilities", "what to find")

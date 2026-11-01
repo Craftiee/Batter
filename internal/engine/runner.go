@@ -45,6 +45,14 @@ type CampaignConfig struct {
 	// Carried through now; full ingestion is on the roadmap (not yet consumed).
 	Context string
 
+	// Guardrails (SAFE-7). ExcludeScope lists CIDRs/IPs that are explicitly
+	// out of bounds even if they fall inside an allowed range (e.g. carve out a
+	// prod box). AllowedPorts, when non-empty, restricts testing to those ports
+	// (empty = all). MaxRPS caps the active-probe request rate (0 = default).
+	ExcludeScope []string
+	AllowedPorts []int
+	MaxRPS       float64
+
 	// ExplorationBias scales pheromone weights in the swarm path.
 	// "", "med" = default (1.0×); "low" = 0.7× (depth-first); "high" = 1.3× (breadth-first).
 	ExplorationBias string
@@ -191,7 +199,7 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 	campaignID := uuid.New()
 
 	// Build scope definition
-	scopeDef, err := buildScope(cc.Scope)
+	scopeDef, err := buildScope(cc.Scope, cc.ExcludeScope, cc.AllowedPorts)
 	if err != nil {
 		return fmt.Errorf("invalid scope: %w", err)
 	}
@@ -500,8 +508,26 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 
 // --- Helpers ---
 
-func buildScope(scopes []string) (*scope.ScopeDefinition, error) {
-	def := &scope.ScopeDefinition{}
+func buildScope(scopes, excludes []string, allowedPorts []int) (*scope.ScopeDefinition, error) {
+	def := &scope.ScopeDefinition{AllowedPorts: allowedPorts}
+	// Exclusions are checked first by the validator; normalise bare IPs to a
+	// single-host CIDR the same way allowed entries are.
+	for _, s := range excludes {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if !strings.Contains(s, "/") {
+			if ip := net.ParseIP(s); ip != nil {
+				if ip.To4() != nil {
+					s += "/32"
+				} else {
+					s += "/128"
+				}
+			}
+		}
+		def.ExcludedCIDRs = append(def.ExcludedCIDRs, s)
+	}
 	for _, s := range scopes {
 		s = strings.TrimSpace(s)
 		if s == "" {

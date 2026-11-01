@@ -48,7 +48,7 @@ func TestBuildScopeBareIP(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			def, err := buildScope(tc.in)
+			def, err := buildScope(tc.in, nil, nil)
 			if err != nil {
 				t.Fatalf("buildScope(%v) returned error: %v", tc.in, err)
 			}
