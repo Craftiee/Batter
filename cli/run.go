@@ -171,6 +171,12 @@ func launchInteractive() error {
 		return runScan(scanCmd, []string{})
 	}
 
+	// Multiple comma-separated targets → run them as a sequential batch (MT-1).
+	if strings.Contains(choice.Target, ",") {
+		set("targets", choice.Target)
+		return runScan(scanCmd, []string{})
+	}
+
 	if s := scopeFor(choice.Target); s != "" {
 		set("scope", s)
 	}
