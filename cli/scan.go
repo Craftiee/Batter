@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -44,14 +45,31 @@ var scanCmd = &cobra.Command{
 	RunE: runScan,
 }
 
+// runScan is the scan entrypoint. When --targets lists more than one target it
+// runs them as a SEQUENTIAL BATCH — one self-contained campaign per target with
+// its own per-target report dir — and prints a combined roll-up. Otherwise it
+// runs a single campaign. The single-campaign body is runScanOne.
 func runScan(cmd *cobra.Command, args []string) error {
+	lab, _ := cmd.Flags().GetBool("lab")
+	demo, _ := cmd.Flags().GetBool("demo")
+	batchTargets := resolveTargetsList(cmd)
+	if len(batchTargets) > 0 && !lab && !demo {
+		return runScanBatch(cmd, batchTargets)
+	}
+	return runScanOne(cmd, args, "", false)
+}
+
+// runScanOne runs a single campaign. forcedTarget (non-empty in batch mode)
+// overrides target/scope resolution; batch disables the full-screen TUI and
+// routes output into a per-target report dir.
+func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bool) error {
 	lab, _ := cmd.Flags().GetBool("lab")
 	demo, _ := cmd.Flags().GetBool("demo")
 
 	// A scan needs exactly one target argument — validate up front so the
-	// message is "you forgot the target", not a later config error. --lab and
-	// --demo supply their own target, so they're exempt.
-	if !lab && !demo && len(args) != 1 {
+	// message is "you forgot the target", not a later config error. --lab,
+	// --demo, and batch (forcedTarget) supply their own target, so they're exempt.
+	if forcedTarget == "" && !lab && !demo && len(args) != 1 {
 		return fmt.Errorf("scan needs a target.\n  Try:   %s\n  Or watch it work a bundled, legal practice target:   %s",
 			colorCyan("pentestswarm scan example.com --scope example.com"),
 			colorCyan("pentestswarm scan --lab"))
@@ -241,7 +259,14 @@ func runScan(cmd *cobra.Command, args []string) error {
 	// vulnerable app (OWASP Juice Shop) on localhost and points the swarm
 	// at it — a legal, zero-setup way to watch the swarm actually find
 	// something. Otherwise the target is the CLI argument.
-	if demo {
+	if forcedTarget != "" {
+		// Batch mode: this target comes from --targets; scope defaults to it.
+		target = forcedTarget
+		scopeStr, _ = cmd.Flags().GetString("scope")
+		if scopeStr == "" {
+			scopeStr = target
+		}
+	} else if demo {
 		// target/scope already set above; nothing to resolve.
 	} else if lab {
 		labTargetName, _ := cmd.Flags().GetString("lab-target")
@@ -305,6 +330,13 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// In a batch, each target's report goes to its own sub-directory so they
+	// don't clobber each other.
+	outDir := output
+	if batch {
+		outDir = filepath.Join(output, sanitizeTargetDir(target))
+	}
+
 	// Setup context with signal handling
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -340,7 +372,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		Objective:        objective,
 		Mode:             mode,
 		DryRun:           dryRun,
-		OutputDir:        output,
+		OutputDir:        outDir,
 		Format:           format,
 		Provider:         providerOverride,
 		PublishThreshold: publishThreshold,
@@ -381,7 +413,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 	// dashboard is just a background HTTP server — the two coexist. So the TUI
 	// and the web dashboard both run when selected; only a real terminal and a
 	// real run engage the TUI.
-	tuiMode = tuiMode && !dryRun && term.IsTerminal(int(os.Stdin.Fd()))
+	tuiMode = tuiMode && !dryRun && !batch && term.IsTerminal(int(os.Stdin.Fd()))
 	var dash *livedash.Server
 	if useSwarm && dashOn && !dryRun {
 		if preStartedDashboard != nil {
@@ -394,7 +426,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 			dash.PublishStatus("running")
 			dash.OnStop(triggerStop)
 		} else {
-			dash = livedash.New(output)
+			dash = livedash.New(outDir)
 			if url, derr := dash.Start(); derr == nil {
 				dash.OnStop(triggerStop)
 				dash.Publish(livedash.Event{Kind: "meta", Detail: target, Title: objective, Agent: mode})
@@ -698,6 +730,97 @@ func parsePorts(s string) []int {
 	return out
 }
 
+// resolveTargetsList reads --targets: a comma-separated list, or a path to a
+// file with one target per line (# comments and blank lines ignored). Returns
+// nil when unset.
+func resolveTargetsList(cmd *cobra.Command) []string {
+	v, _ := cmd.Flags().GetString("targets")
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return nil
+	}
+	if fi, err := os.Stat(v); err == nil && !fi.IsDir() {
+		if b, err := os.ReadFile(v); err == nil {
+			var out []string
+			for _, line := range strings.Split(string(b), "\n") {
+				line = strings.TrimSpace(line)
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				out = append(out, line)
+			}
+			return out
+		}
+	}
+	return splitCSV(v)
+}
+
+// sanitizeTargetDir turns a target into a filesystem-safe directory name for a
+// batch's per-target report folder.
+func sanitizeTargetDir(target string) string {
+	s := target
+	if i := strings.Index(s, "://"); i >= 0 {
+		s = s[i+3:]
+	}
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('_')
+		}
+	}
+	out := strings.Trim(b.String(), "_")
+	if out == "" {
+		out = "target"
+	}
+	if len(out) > 80 {
+		out = out[:80]
+	}
+	return out
+}
+
+// runScanBatch runs each target as its own sequential, self-contained campaign
+// (each with its own per-target report dir) and prints a combined roll-up. The
+// web dashboard + full-screen TUI are off in batch mode (terminal output + the
+// per-target reports); one target's failure doesn't abort the rest.
+func runScanBatch(cmd *cobra.Command, targets []string) error {
+	_ = cmd.Flags().Set("dashboard", "false")
+	output, _ := cmd.Flags().GetString("output")
+	n := len(targets)
+	if !quiet {
+		fmt.Printf("\n  %s %d targets — sequential batch\n", colorBold("▶ BATCH"), n)
+	}
+	type result struct {
+		target string
+		err    error
+	}
+	var results []result
+	for i, t := range targets {
+		if !quiet {
+			fmt.Printf("\n  %s [%d/%d] %s\n", colorCyan("────"), i+1, n, colorBold(t))
+		}
+		results = append(results, result{t, runScanOne(cmd, nil, t, true)})
+	}
+	fail := 0
+	fmt.Printf("\n  %s\n", colorBold("BATCH ROLL-UP"))
+	for _, r := range results {
+		status := "done"
+		if r.err != nil {
+			status = colorRed("failed: " + r.err.Error())
+			fail++
+		}
+		fmt.Printf("  · %s — %s\n", r.target, status)
+	}
+	fmt.Printf("  %s\n", colorDim(fmt.Sprintf("%d/%d completed · per-target reports under %s/<target>/",
+		n-fail, n, strings.TrimRight(output, "/"))))
+	if n > 0 && fail == n {
+		return fmt.Errorf("all %d targets failed", n)
+	}
+	return nil
+}
+
 // promptForAPIKeyOnce is the first-run escape hatch: if a researcher runs
 // 'pentestswarm scan …' before 'pentestswarm init', offer them one prompt
 // to paste a key and (optionally) stash it in the keychain so future runs
@@ -809,6 +932,7 @@ func providerKeyLabel(provider string) string {
 
 func init() {
 	scanCmd.Flags().String("scope", "", "CIDR or domain scope, comma-separated (required)")
+	scanCmd.Flags().String("targets", "", "scan MULTIPLE targets as a sequential batch — a comma-separated list or a file with one target per line (per-target reports + a roll-up)")
 	scanCmd.Flags().String("exclude", "", "guardrail: CIDRs/IPs to EXCLUDE from scope even if inside an allowed range (comma-separated)")
 	scanCmd.Flags().String("allow-ports", "", "guardrail: restrict testing to these ports (comma-separated, e.g. 80,443); empty = all ports")
 	scanCmd.Flags().Float64("max-rps", 0, "guardrail: cap the active-probe request rate (requests/sec); 0 = default (5)")
