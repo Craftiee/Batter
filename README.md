@@ -368,29 +368,24 @@ Running Pentest Swarm — internally, on client engagements, in CI, or embedded 
 
 ---
 
-## Community vs Enterprise
+## Editions — Free · Commercial · Enterprise
 
-**Pentest Swarm AI is free and open source (AGPL-3.0), and always will be — and we don't hold the good stuff back.** The community edition is a fully capable autonomous API/web-app pentester: it **exploits and chains attacks** (BOLA/IDOR, JWT, SSRF, SQLi, GraphQL, BFLA…), **builds and scores attack paths**, and ships a large, growing library of attack-path + CVE chains.
+**Pentest Swarm AI is free and open source (AGPL-3.0), and always will be. The open-source edition is a fully capable, defensive-grade autonomous API/web-app pentester** — it exploits and chains attacks (BOLA/IDOR, JWT, SSRF, SQLi, GraphQL, BFLA…), builds and scores attack paths, ships a large library of attack-path + CVE chains, and includes **every safety guardrail** (fail-closed scope, egress guard, the authorization gate, and a full audit trail).
 
-The **Enterprise** edition — from **[Armur AI](https://github.com/Armur-Ai)**, the team behind the project — adds what teams need to run it at scale, in production, and always current:
+**More aggressive offensive capabilities are deliberately _not_ in the open-source tool.** Post-exploitation and host takeover, credential testing at scale, red-team detection-evasion tradecraft, and similar high-impact capabilities are reserved for the **Commercial** and **Enterprise** tiers — and are **gated behind identity verification and a signed authorized-use agreement.** This is intentional, not a paywall trick: capabilities that are trivially abused for real-world harm should not be handed to anonymous users. Access requires completing verification so there is an accountable, contracted operator behind every powerful action.
 
-| | Community (free, self-host) | Enterprise |
-|---|---|---|
-| Exploit classes (BOLA · JWT · SSRF · SQLi · GraphQL · BFLA …) | ✅ all | ✅ all |
-| Attack-path / CVE-chain library | ✅ large, updated each release | ✅ **live feed — new critical-CVE chains within hours, verified** |
-| Adaptive intelligence | ✅ swarm + adaptive attack-path scoring | ✅ **cross-engagement learning, deeper agent coordination, premium models** |
-| Team & platform | single user, CLI/TUI + local dashboard | ✅ **multi-user, RBAC, SSO, hosted/managed, scheduling, audit, compliance reports** |
-| Integrations | local reports (SARIF) | ✅ **Jira/ServiceNow, SIEM/SOAR, Burp, CI/CD, cloud, API + webhooks** |
-| Support | community / Discord | ✅ **SLA support, onboarding, custom chains, managed pentest service** |
+| | **Free / Community** (OSS) | **Commercial** (verified) | **Enterprise** |
+|---|:---:|:---:|:---:|
+| Autonomous web/API exploitation + chaining | ✅ | ✅ | ✅ |
+| All safety guardrails (scope · egress · authorization · audit) | ✅ | ✅ | ✅ |
+| Multi-target batch · context ingestion · local memory · coverage catalog | ✅ | ✅ | ✅ |
+| **Advanced offensive reach** — post-exploitation & host takeover, credential testing at scale, red-team evasion tradecraft, and more | — | ✅ *(verified + contracted)* | ✅ |
+| **Fleet & platform** — parallel fleet dashboard, RBAC/SSO, scheduling, managed/hosted | — | — | ✅ |
+| **Compliance & assurance** — signed/tamper-evident audit, SIEM/SOAR, PCI/SOC2/HIPAA reporting | — | — | ✅ |
+| **Live chain feed + integrations** (Jira/ServiceNow, Burp, CI/CD, cloud, API/webhooks) | large, each release | ✅ live feed | ✅ live feed + full integrations |
+| Support | community / Discord | priority | ✅ SLA · onboarding · custom chains · managed service |
 
-Enterprise services in detail:
-
-- **Managed deployment** — cloud, on-prem, or fully air-gapped (no data leaves your environment).
-- **Integration & customization** — wire it into your SIEM, ticketing, and CI, or build custom tools, playbooks, and attack chains for your stack.
-- **Priority support & SLAs** — a direct line to the maintainers.
-- **Training & onboarding** — get your security team productive fast.
-
-> Some Enterprise capabilities are available today and others are on the near-term roadmap — tell us what you need and we'll tell you exactly where it stands.
+> **Want Commercial or Enterprise access?** It requires **identity verification and a signed authorized-use agreement** — a deliberate safety gate so powerful offensive capability only reaches accountable, authorized operators. Reach out and we'll walk you through verification.
 
 📧 **[akhil@armur.ai](mailto:akhil@armur.ai)** — tell us your setup and what you're trying to do, and we'll get you set up.
 
