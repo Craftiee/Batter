@@ -69,6 +69,10 @@ docs/internal/
 # Detailed phased plan is private (competitive); public roadmap lives in README
 IMPLEMENTATION_PLAN.md
 
+# Commercial/enterprise tier split (strategy + the risky offensive capabilities
+# we deliberately keep OUT of OSS) — private
+COMMERCIAL_UPGRADES.md
+
 # LinkedIn marketing GIF (throwaway asset, not part of the repo)
 docs/ad/
 
