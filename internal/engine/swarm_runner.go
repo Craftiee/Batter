@@ -463,12 +463,22 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			emit(pipeline.EventError, "context", fmt.Sprintf("couldn't read context folder %q: %v", cc.Context, perr))
 		}
 	}
+	// MEM-1 recall: prior-campaign learnings for similar targets, so the swarm
+	// starts warm. Combined with the imported-context brief and fed to recon.
+	var briefParts []string
+	if mb := recallMemoryBrief(cc.Target); mb != "" {
+		briefParts = append(briefParts, mb)
+		emit(pipeline.EventMilestone, "memory", "recalled prior-campaign learnings for this target")
+	}
+	if ctxPack != nil {
+		briefParts = append(briefParts, ctxPack.Brief)
+	}
 	reconOpts := []reconpkg.Option{
 		reconpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "recon", err.Error()) }),
 		reconpkg.WithInfoSink(func(m string) { emit(pipeline.EventMilestone, "recon", m) }),
 	}
-	if ctxPack != nil {
-		reconOpts = append(reconOpts, reconpkg.WithContextBrief(ctxPack.Brief))
+	if len(briefParts) > 0 {
+		reconOpts = append(reconOpts, reconpkg.WithContextBrief(strings.Join(briefParts, "\n\n")))
 	}
 	classifierOpts := []classifierpkg.Option{
 		classifierpkg.WithErrorSink(func(err error) { emit(pipeline.EventError, "classifier", err.Error()) }),
@@ -841,6 +851,11 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 
 	emit(pipeline.EventMilestone, "orchestrator",
 		fmt.Sprintf("Swarm campaign complete in %s — see ./reports", elapsed))
+
+	// MEM-1 capture: remember what worked on this target (proven chains + finding
+	// categories) so a future campaign recalls it. Best-effort, local, never
+	// blocks the run.
+	captureMemory(context.Background(), board, cc.Target)
 	return nil
 }
 

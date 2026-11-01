@@ -180,9 +180,11 @@ func WithAssistConfirmer(fn exploit.ConfirmFunc) Option {
 
 // NewRunner creates a campaign runner.
 func NewRunner(cfg *config.Config, opts ...Option) *Runner {
+	ms := memory.NewMemoryStore()
+	_ = ms.Load(memory.DefaultPath()) // MEM-1: carry learnings across campaigns
 	r := &Runner{
 		cfg:         cfg,
-		memoryStore: memory.NewMemoryStore(),
+		memoryStore: ms,
 	}
 	for _, opt := range opts {
 		opt(r)
@@ -497,11 +499,13 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		pentestReport.RiskSummary.OverallRisk,
 		reportPath))
 
-	// Save learned patterns to memory
+	// Save learned patterns to memory, then persist to disk so they survive to
+	// the next campaign (MEM-1 — recall happens in RunSwarm/NewRunner).
 	patterns := memory.ExtractPatterns(surface, findingSet.Findings)
 	for _, p := range patterns {
-		r.memoryStore.Save(p)
+		r.memoryStore.Remember(p)
 	}
+	_ = r.memoryStore.Persist(memory.DefaultPath())
 
 	return nil
 }
