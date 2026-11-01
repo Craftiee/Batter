@@ -44,6 +44,12 @@ func runPoC(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("--target is required (the in-scope host to prove against)")
 	}
 
+	// Authorization gate — only when --run actually executes the PoC against the
+	// live target (generate-only sends no traffic, so it's exempt via dryRun).
+	if err := ensureAuthorized(cmd, target, target, false, false, !run); err != nil {
+		return err
+	}
+
 	cfg, err := config.Load(cfgFile)
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
@@ -134,6 +140,7 @@ func init() {
 	pocCmd.Flags().String("severity", "high", "finding severity (critical|high|medium|low)")
 	pocCmd.Flags().String("out", "", "write the PoC script to this file instead of stdout")
 	pocCmd.Flags().Bool("run", false, "execute the PoC to self-verify (authorized targets only; needs python3)")
+	pocCmd.Flags().Bool("authorized", false, "affirm you are authorized to test the target (for non-interactive/CI use)")
 	pocCmd.Flags().Duration("timeout", 30*time.Second, "per-run timeout when --run is set")
 	rootCmd.AddCommand(pocCmd)
 }

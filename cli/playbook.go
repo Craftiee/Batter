@@ -55,6 +55,10 @@ var playbookRunCmd = &cobra.Command{
 		if target == "" {
 			return fmt.Errorf("--target is required")
 		}
+		// Authorization gate — a playbook run sends live attack traffic.
+		if err := ensureAuthorized(cmd, target, scopeArg, false, false, false); err != nil {
+			return err
+		}
 
 		pb, err := resolvePlaybook(playbookPath)
 		if err != nil {
@@ -239,6 +243,7 @@ func joinStr(ss []string, sep string) string {
 func init() {
 	playbookRunCmd.Flags().String("target", "", "target domain or IP (required)")
 	playbookRunCmd.Flags().String("scope", "", "extra authorized scope beyond the target — CIDRs/domains, comma-separated")
+	playbookRunCmd.Flags().Bool("authorized", false, "affirm you are authorized to test the target (for non-interactive/CI use)")
 	playbookRunCmd.Flags().String("format", "md", "report format: md | json | html | all (comma-separated)")
 	playbookRunCmd.Flags().String("report-dir", "./reports", "directory to write the report into")
 	_ = playbookRunCmd.MarkFlagRequired("target")

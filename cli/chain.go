@@ -253,6 +253,10 @@ var chainRunCmd = &cobra.Command{
 		if target == "" {
 			return fmt.Errorf("--target is required")
 		}
+		// Authorization gate — a chain run sends live attack traffic.
+		if err := ensureAuthorized(cmd, target, scopeArg, false, false, false); err != nil {
+			return err
+		}
 
 		c, err := resolveChain(args[0])
 		if err != nil {
@@ -342,6 +346,7 @@ func init() {
 	chainForgeCmd.Flags().Bool("save", false, "save the drafted chain to your local library (~/.pentestswarm/chains)")
 	chainRunCmd.Flags().String("target", "", "target URL / host (required)")
 	chainRunCmd.Flags().String("scope", "", "extra authorized scope — CIDRs/domains, comma-separated")
+	chainRunCmd.Flags().Bool("authorized", false, "affirm you are authorized to test the target (for non-interactive/CI use)")
 	chainRunCmd.Flags().String("format", "md", "report format: md | json | html | all")
 	chainRunCmd.Flags().String("report-dir", "./reports", "directory to write the report into")
 	chainUpdateCmd.Flags().String("registry", "", "exploit-chain registry URL (default: the community feed; or set PENTESTSWARM_CHAINS_REGISTRY)")
