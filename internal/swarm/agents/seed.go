@@ -6,7 +6,10 @@ package agents
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
 	"github.com/google/uuid"
@@ -35,4 +38,63 @@ func Seed(ctx context.Context, board blackboard.Board, campaignID uuid.UUID, tar
 		HalfLifeSec:   half,
 	})
 	return err
+}
+
+// SeedImported warm-starts the blackboard from an operator-supplied context
+// pack (CTX-2): imported endpoints become HTTP_ENDPOINT findings — so the swarm
+// attacks them instead of re-discovering — and imported prior findings become
+// classified findings it can chain and re-prove. Returns how many of each were
+// written. Best-effort: individual write failures are skipped.
+func SeedImported(ctx context.Context, board blackboard.Board, campaignID uuid.UUID, target string, pack *ctxpack.Pack, tun *tuning.Settings) (endpoints, findings int) {
+	if pack == nil {
+		return 0, 0
+	}
+	if tun == nil {
+		tun = tuning.Default()
+	}
+	base, half := tun.Lookup(blackboard.TypeHTTPEndpoint)
+	for _, ep := range pack.Endpoints {
+		data, _ := json.Marshal(map[string]any{"url": ep, "source": "imported-context"})
+		if _, err := board.Write(ctx, blackboard.Finding{
+			CampaignID:    campaignID,
+			AgentName:     "context",
+			Type:          blackboard.TypeHTTPEndpoint,
+			Target:        ep,
+			Data:          data,
+			PheromoneBase: base,
+			HalfLifeSec:   half,
+		}); err == nil {
+			endpoints++
+		}
+	}
+	for _, f := range pack.Findings {
+		sev := pipeline.Severity(strings.ToLower(strings.TrimSpace(f.Severity)))
+		if sev == "" {
+			sev = pipeline.SeverityMedium
+		}
+		cf := pipeline.ClassifiedFinding{
+			ID:             uuid.New(),
+			CampaignID:     campaignID,
+			Title:          f.Title,
+			Description:    f.Detail,
+			Severity:       sev,
+			Confidence:     pipeline.ConfidenceUnverified,
+			AttackCategory: "imported",
+			Target:         target,
+		}
+		pher, hl := pheromoneForSeverity(sev)
+		data, _ := json.Marshal(cf)
+		if _, err := board.Write(ctx, blackboard.Finding{
+			CampaignID:    campaignID,
+			AgentName:     "context",
+			Type:          blackboard.TypeMisconfig,
+			Target:        target,
+			Data:          data,
+			PheromoneBase: pher,
+			HalfLifeSec:   hl,
+		}); err == nil {
+			findings++
+		}
+	}
+	return endpoints, findings
 }

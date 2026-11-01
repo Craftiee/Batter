@@ -18,6 +18,7 @@ import (
 	reconpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	reportpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/jev"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
@@ -751,6 +752,19 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 	// Seed the swarm. Without this nothing triggers.
 	if err := agents.Seed(ctx, board, campaignID, cc.Target, cc.Objective, tuningSettings); err != nil {
 		return fmt.Errorf("seed swarm: %w", err)
+	}
+	// CTX-2: warm-start from the operator's context folder, if supplied. Imported
+	// endpoints + prior findings seed the board so the swarm skips rediscovery
+	// and goes straight to chaining + proving them.
+	if strings.TrimSpace(cc.Context) != "" {
+		if pack, perr := ctxpack.Load(cc.Context, 0); perr == nil {
+			ne, nf := agents.SeedImported(ctx, board, campaignID, cc.Target, pack, tuningSettings)
+			emit(pipeline.EventMilestone, "context",
+				fmt.Sprintf("imported context: %d endpoints + %d prior findings warm-started from %s",
+					ne, nf, cc.Context))
+		} else {
+			emit(pipeline.EventError, "context", fmt.Sprintf("couldn't read context folder %q: %v", cc.Context, perr))
+		}
 	}
 	emit(pipeline.EventThought, "orchestrator", fmt.Sprintf("Swarm deployed against %s", cc.Target))
 
