@@ -309,7 +309,7 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 		fmt.Printf("  Objective:  %s\n", objective)
 		fmt.Printf("  Mode:       %s %s\n", mode, colorDim("— "+modeSummary(mode)))
 		if contextDir != "" && !demo {
-			fmt.Printf("  Context:    %s %s\n", contextDir, colorDim("— ingestion coming soon; noted for this run"))
+			fmt.Printf("  Context:    %s %s\n", contextDir, colorDim("— parsed and seeded into the swarm (recon/httpx/nuclei/nmap + text)"))
 		}
 		fmt.Printf("  Provider:   %s\n", providerOrDefault(providerOverride, cfg.Orchestrator.Provider))
 		if cfg.Orchestrator.Model != "" {
@@ -977,7 +977,7 @@ func init() {
 	scanCmd.Flags().Float64("budget", 0, "hard per-run spend cap in USD; the swarm winds down gracefully once cumulative LLM cost reaches it (0 = no cap)")
 	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
 	scanCmd.Flags().String("demo-target", "crapi", "which bundled target to replay with --demo: crapi | vampi | dvga | nodegoat")
-	scanCmd.Flags().String("context", "", "path to a folder of your own material (prior reports, tool output, codebase) to inform the swarm (preview — ingestion coming soon)")
+	scanCmd.Flags().String("context", "", "path to a folder of your own material (prior reports, tool output, codebase); parsed and seeded into the swarm to skip rediscovery")
 	scanCmd.Flags().Bool("authorized", false, "affirm you are authorized to test the target (for non-interactive/CI use; records the Responsible Use acceptance)")
 	scanCmd.Flags().Bool("jev", false, "route final false-positive filtering through TypeSafe's Jev model (needs a TypeSafe key via TYPESAFE_API_KEY or --jev-key)")
 	scanCmd.Flags().Bool("jev-adaptive", false, "adaptive attack-path scoring: Jev scores the swarm's candidate attack strategies in real time and pursues the best first (needs a TypeSafe key)")
