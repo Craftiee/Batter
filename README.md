@@ -92,25 +92,7 @@ Three structural wins — and the swarm is the one that compounds. This isn't a 
 
 Run it on **any model** — Claude, anything OpenAI-compatible (incl. **Together AI**'s hosted Llama/Qwen/DeepSeek), the new **security-tuned open models** (Pentest-R1 and the wave behind it), or **fully local Ollama / LM Studio**. We don't compete with those models — **we're the harness that gives them hands**: real tools, swarm coordination, scope safety, and evidence-backed reports. Air-gapped, zero API cost, and not one byte of your data leaving your box.
 
-*For **authorized testing only** — see the disclaimer below.*
-
----
-
-> ### Credits & Inspiration
-> This project stands on the shoulders of giants. We credit and thank these projects for pioneering AI-powered offensive security:
->
-> - [**PentestGPT**](https://github.com/GreyDGL/PentestGPT) — the OG that proved LLMs can pentest
-> - [**PentAGI**](https://github.com/vxcontrol/pentagi) — fully autonomous agent architecture
-> - [**Strix**](https://github.com/usestrix/strix) — AI hackers that find and fix vulns
-> - [**CAI**](https://github.com/aliasrobotics/cai) — cybersecurity AI framework, 3600x faster than humans
-> - [**HackingBuddyGPT**](https://github.com/ipa-lab/hackingBuddyGPT) — LLM hacking in 50 lines of code
-> - [**Shannon**](https://github.com/KeygraphHQ/shannon) — white-box AI pentester
-> - [**BlacksmithAI**](https://github.com/fr0gger/BlacksmithAI) — multi-agent pentest framework
-> - [**PentestAgent**](https://github.com/GH05TCREW/pentestagent) — black-box AI security testing
->
-> Their open-source contributions made tools like this possible.
-
-> **Legal Disclaimer:** Pentest Swarm AI is designed exclusively for **authorized security testing**, **bug bounty programs**, **CTF competitions**, and **educational research**. You must obtain explicit written permission from the target system owner before running any scan. Unauthorized access to computer systems is illegal under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide. The authors and contributors of this project accept **no liability** for misuse, damage, or any illegal activity conducted with this tool. By using this software, you agree that you are solely responsible for ensuring your use complies with all applicable laws and regulations. **Do not use this tool against systems you do not own or have explicit authorization to test.** The tool enforces scope fail-closed and requires you to affirm authorization before attacking a real target — see the full **[Responsible Use Policy](docs/RESPONSIBLE_USE.md)**.
+*For **authorized testing only** — see the [full legal disclaimer](#legal--credits) and [Responsible Use Policy](docs/RESPONSIBLE_USE.md).*
 
 ---
 
@@ -406,6 +388,26 @@ Running Pentest Swarm — internally, on client engagements, in CI, or embedded 
 > **Want Commercial or Enterprise access?** It requires **identity verification and a signed authorized-use agreement** — a deliberate safety gate so powerful offensive capability only reaches accountable, authorized operators. Reach out and we'll walk you through verification.
 
 📧 **[akhil@armur.ai](mailto:akhil@armur.ai)** — tell us your setup and what you're trying to do, and we'll get you set up.
+
+---
+
+## Legal & Credits
+
+> **Legal Disclaimer:** Pentest Swarm AI is designed exclusively for **authorized security testing**, **bug bounty programs**, **CTF competitions**, and **educational research**. You must obtain explicit written permission from the target system owner before running any scan. Unauthorized access to computer systems is illegal under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide. The authors and contributors of this project accept **no liability** for misuse, damage, or any illegal activity conducted with this tool. By using this software, you agree that you are solely responsible for ensuring your use complies with all applicable laws and regulations. **Do not use this tool against systems you do not own or have explicit authorization to test.** The tool enforces scope fail-closed and requires you to affirm authorization before attacking a real target — see the full **[Responsible Use Policy](docs/RESPONSIBLE_USE.md)**.
+
+> ### Credits & Inspiration
+> This project stands on the shoulders of giants. We credit and thank these projects for pioneering AI-powered offensive security:
+>
+> - [**PentestGPT**](https://github.com/GreyDGL/PentestGPT) — the OG that proved LLMs can pentest
+> - [**PentAGI**](https://github.com/vxcontrol/pentagi) — fully autonomous agent architecture
+> - [**Strix**](https://github.com/usestrix/strix) — AI hackers that find and fix vulns
+> - [**CAI**](https://github.com/aliasrobotics/cai) — cybersecurity AI framework, 3600x faster than humans
+> - [**HackingBuddyGPT**](https://github.com/ipa-lab/hackingBuddyGPT) — LLM hacking in 50 lines of code
+> - [**Shannon**](https://github.com/KeygraphHQ/shannon) — white-box AI pentester
+> - [**BlacksmithAI**](https://github.com/fr0gger/BlacksmithAI) — multi-agent pentest framework
+> - [**PentestAgent**](https://github.com/GH05TCREW/pentestagent) — black-box AI security testing
+>
+> Their open-source contributions made tools like this possible.
 
 ---
 
