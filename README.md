@@ -164,6 +164,30 @@ New here? `pentestswarm demo` plays the whole campaign offline — that's the GI
 
 ---
 
+## Use cases
+
+Each use case is a one-command **playbook** — a curated swarm configuration for a
+specific job. List them with `pentestswarm playbook list`; run one with
+`pentestswarm playbook run <name> --target <t> --scope <scope>`.
+
+| Use case | What the swarm does | Playbook | Example |
+|---|---|---|---|
+| **Bug bounty — first blood** | race a fresh target: recon → classify → exploit → proof, breadth-first | [`bug-bounty`](playbooks/bug-bounty.yaml) | `pentestswarm playbook run bug-bounty --target https://app.example.com --scope example.com` |
+| **External ASM** | enumerate a whole external surface and prove the exploitable edges | [`external-asm`](playbooks/external-asm.yaml) | `pentestswarm playbook run external-asm --target example.com --scope example.com` |
+| **CI/CD gate** | fast, scriptable scan with SARIF output for a pipeline | [`ci-cd-security`](playbooks/ci-cd-security.yaml) | `pentestswarm playbook run ci-cd-security --target $STAGING_URL --scope $STAGING_HOST` |
+| **API security (BOLA/IDOR/BFLA)** | object-level & function-level authz abuse across an API | [`api-security`](playbooks/api-security.yaml) | `pentestswarm playbook run api-security --target https://api.example.com --scope api.example.com` |
+| **GraphQL audit** | introspection, field-level authz, injection, batching abuse | [`graphql-audit`](playbooks/graphql-audit.yaml) | `pentestswarm playbook run graphql-audit --target https://api.example.com/graphql --scope api.example.com` |
+| **OWASP Top 10** | broad web-app coverage mapped to the Top 10 | [`owasp-top10`](playbooks/owasp-top10.yaml) | `pentestswarm playbook run owasp-top10 --target https://app.example.com --scope example.com` |
+| **Internal network** | authorized internal-range sweep and service exploitation | [`internal-network`](playbooks/internal-network.yaml) | `pentestswarm playbook run internal-network --target 10.0.0.0/24 --scope 10.0.0.0/24` |
+| **CTF solver** | autonomous flag hunting on a CTF target | [`ctf-solver`](playbooks/ctf-solver.yaml) | `pentestswarm playbook run ctf-solver --target http://ctf.local:8000 --scope ctf.local` |
+| **Try it with no target** | attack a bundled vulnerable lab (crAPI, Juice Shop, VAmPI, DVGA) that spins up and tears down | — | `pentestswarm scan --lab --lab-target crapi --swarm --tui` |
+
+Full walkthroughs with sample output live in the
+**[documentation](https://armur-ai.github.io/Pentest-Swarm-AI/)** and the
+[coverage catalog](docs/COVERAGE.md).
+
+---
+
 ## How the swarm works
 
 <p align="center">
