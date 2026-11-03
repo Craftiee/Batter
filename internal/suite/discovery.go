@@ -11,7 +11,9 @@
 package suite
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
@@ -78,4 +80,50 @@ func dedup(in []string) []string {
 		}
 	}
 	return out
+}
+
+// LoadDiscoveryFile reads a Hayagriva DiscoveryBundle envelope (JSON) from disk
+// and converts it to a ctxpack.Pack ready for SeedImported. The file is the
+// output of `hayagriva discover` (a versioned Envelope of kind DiscoveryBundle).
+func LoadDiscoveryFile(path string) (*ctxpack.Pack, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var env contracts.Envelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return nil, fmt.Errorf("suite: parse discovery envelope %s: %w", path, err)
+	}
+	return EnvelopeToPack(env)
+}
+
+// MergePacks folds src into dst (endpoints de-duplicated, sources appended,
+// briefs concatenated). If dst is nil it returns src. Used to combine
+// --discovery evidence with --context material.
+func MergePacks(dst, src *ctxpack.Pack) *ctxpack.Pack {
+	if src == nil {
+		return dst
+	}
+	if dst == nil {
+		return src
+	}
+	seen := map[string]bool{}
+	for _, e := range dst.Endpoints {
+		seen[e] = true
+	}
+	for _, e := range src.Endpoints {
+		if !seen[e] {
+			seen[e] = true
+			dst.Endpoints = append(dst.Endpoints, e)
+		}
+	}
+	dst.Findings = append(dst.Findings, src.Findings...)
+	dst.Sources = append(dst.Sources, src.Sources...)
+	if src.Brief != "" {
+		if dst.Brief != "" {
+			dst.Brief += "\n"
+		}
+		dst.Brief += src.Brief
+	}
+	return dst
 }

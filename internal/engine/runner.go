@@ -45,6 +45,12 @@ type CampaignConfig struct {
 	// Carried through now; full ingestion is on the roadmap (not yet consumed).
 	Context string
 
+	// DiscoveryBundle is an optional path to a Hayagriva DiscoveryBundle
+	// envelope (JSON). When set, its endpoints warm-start the board via the
+	// suite seam — the P2 path for consuming external discovery. The in-tree
+	// ReconAgent still runs as a fallback.
+	DiscoveryBundle string
+
 	// Guardrails (SAFE-7). ExcludeScope lists CIDRs/IPs that are explicitly
 	// out of bounds even if they fall inside an allowed range (e.g. carve out a
 	// prod box). AllowedPorts, when non-empty, restricts testing to those ports

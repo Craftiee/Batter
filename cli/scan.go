@@ -82,6 +82,7 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 
 	objective, _ := cmd.Flags().GetString("objective")
 	contextDir, _ := cmd.Flags().GetString("context")
+	discoveryBundle, _ := cmd.Flags().GetString("discovery")
 	excludeStr, _ := cmd.Flags().GetString("exclude")
 	allowPortsStr, _ := cmd.Flags().GetString("allow-ports")
 	maxRPS, _ := cmd.Flags().GetFloat64("max-rps")
@@ -311,6 +312,9 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 		if contextDir != "" && !demo {
 			fmt.Printf("  Context:    %s %s\n", contextDir, colorDim("— parsed and seeded into the swarm (recon/httpx/nuclei/nmap + text)"))
 		}
+		if discoveryBundle != "" && !demo {
+			fmt.Printf("  Discovery:  %s %s\n", discoveryBundle, colorDim("— Hayagriva bundle; endpoints warm-start the swarm"))
+		}
 		fmt.Printf("  Provider:   %s\n", providerOrDefault(providerOverride, cfg.Orchestrator.Provider))
 		if cfg.Orchestrator.Model != "" {
 			fmt.Printf("  Model:      %s\n", cfg.Orchestrator.Model)
@@ -393,6 +397,7 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 		JevAdaptive:      jevAdaptive && !demo,
 		DemoTarget:       demoTarget,
 		Context:          contextDir,
+		DiscoveryBundle:  discoveryBundle,
 		ExcludeScope:     splitCSV(excludeStr),
 		AllowedPorts:     parsePorts(allowPortsStr),
 		MaxRPS:           maxRPS,
@@ -978,6 +983,7 @@ func init() {
 	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
 	scanCmd.Flags().String("demo-target", "crapi", "which bundled target to replay with --demo: crapi | vampi | dvga | nodegoat")
 	scanCmd.Flags().String("context", "", "path to a folder of your own material (prior reports, tool output, codebase); parsed and seeded into the swarm to skip rediscovery")
+	scanCmd.Flags().String("discovery", "", "path to a Hayagriva DiscoveryBundle JSON; its endpoints warm-start the swarm (recon still runs as fallback)")
 	scanCmd.Flags().Bool("authorized", false, "affirm you are authorized to test the target (for non-interactive/CI use; records the Responsible Use acceptance)")
 	scanCmd.Flags().Bool("jev", false, "route final false-positive filtering through TypeSafe's Jev model (needs a TypeSafe key via TYPESAFE_API_KEY or --jev-key)")
 	scanCmd.Flags().Bool("jev-adaptive", false, "adaptive attack-path scoring: Jev scores the swarm's candidate attack strategies in real time and pursues the best first (needs a TypeSafe key)")

@@ -25,6 +25,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/poc"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/agents"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
@@ -461,6 +462,17 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 			ctxPack = pk
 		} else {
 			emit(pipeline.EventError, "context", fmt.Sprintf("couldn't read context folder %q: %v", cc.Context, perr))
+		}
+	}
+	// P2: fold in a Hayagriva DiscoveryBundle (external recon evidence) through
+	// the suite seam, merged with any context pack. ReconAgent still runs as a
+	// fallback, so this is additive — it only warm-starts the board.
+	if strings.TrimSpace(cc.DiscoveryBundle) != "" {
+		if dp, derr := suite.LoadDiscoveryFile(cc.DiscoveryBundle); derr == nil {
+			ctxPack = suite.MergePacks(ctxPack, dp)
+			emit(pipeline.EventStateChange, "discovery", fmt.Sprintf("seeded %d endpoint(s) from Hayagriva discovery bundle", len(dp.Endpoints)))
+		} else {
+			emit(pipeline.EventError, "discovery", fmt.Sprintf("couldn't read discovery bundle %q: %v", cc.DiscoveryBundle, derr))
 		}
 	}
 	// MEM-1 recall: prior-campaign learnings for similar targets, so the swarm

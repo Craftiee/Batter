@@ -53,3 +53,24 @@ func TestEnvelopeToPackRoundTrip(t *testing.T) {
 		t.Fatalf("endpoints = %v", p.Endpoints)
 	}
 }
+
+func TestMergePacks(t *testing.T) {
+	a := DiscoveryBundleToPack(sampleBundle())
+	b := DiscoveryBundleToPack(sampleBundle()) // same endpoints -> deduped
+	merged := MergePacks(a, b)
+	// endpoints deduped across the two identical packs
+	seen := map[string]bool{}
+	for _, e := range merged.Endpoints {
+		if seen[e] {
+			t.Fatalf("merge left duplicate endpoint %q", e)
+		}
+		seen[e] = true
+	}
+	if len(merged.Sources) == 0 {
+		t.Fatal("merge should keep sources")
+	}
+	// nil handling
+	if MergePacks(nil, a) != a || MergePacks(a, nil) != a {
+		t.Fatal("nil operands should pass through")
+	}
+}
