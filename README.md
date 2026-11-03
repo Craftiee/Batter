@@ -376,6 +376,27 @@ Single agents are tools. Pipelines dressed up as agents are slightly fancier too
 
 ---
 
+## Our Mission
+
+**Offense is going autonomous — the defense of it should be open.** XBOW proved AI
+can top the bug-bounty leaderboards; it did so as a closed, hosted SaaS. We
+believe the capability to find and prove vulnerabilities at machine speed
+shouldn't be locked behind one vendor's cloud and price — it should be
+**open-source, self-hosted, and inspectable**, so defenders, researchers, and
+independent testers can run it on their own infrastructure and their own models.
+
+So our mission is to build the first *real* open-source pentest **swarm** in the
+open: a harness that turns any model — frontier or fully-local — into an
+*operating* pentester, with the safety rails (fail-closed scope, egress guard,
+an authorization gate, a full audit trail) that keep autonomous offense
+accountable. Powerful real-world-harm capabilities stay gated behind verified,
+contracted operators — on purpose.
+
+If a real open-source swarm is something you want to exist, **[help us build
+it](#community)**.
+
+---
+
 ## Community
 
 ### [Join the swarm on Discord →](https://discord.gg/6qtkhpW8tk) 🐝
