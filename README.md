@@ -413,6 +413,19 @@ Running Pentest Swarm — internally, on client engagements, in CI, or embedded 
 
 ---
 
+## Contributors
+
+Every PR, issue, tool adapter, and playbook makes the swarm better. Thank you to
+everyone building this in the open. 💛
+
+<a href="https://github.com/Armur-Ai/Pentest-Swarm-AI/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Armur-Ai/Pentest-Swarm-AI" alt="Pentest Swarm AI contributors" />
+</a>
+
+New contributor? Grab a [`good first issue`](https://github.com/Armur-Ai/Pentest-Swarm-AI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+---
+
 ## Editions — Free · Commercial · Enterprise
 
 **Pentest Swarm AI is free and open source (AGPL-3.0), and always will be. The open-source edition is a fully capable, defensive-grade autonomous API/web-app pentester** — it exploits and chains attacks (BOLA/IDOR, JWT, SSRF, SQLi, GraphQL, BFLA…), builds and scores attack paths, ships a large library of attack-path + CVE chains, and includes **every safety guardrail** (fail-closed scope, egress guard, the authorization gate, and a full audit trail).
