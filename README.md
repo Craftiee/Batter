@@ -16,12 +16,24 @@
 <p align="center">
   <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><strong>📖 Documentation</strong></a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
+  <a href="#use-cases">Use Cases</a> &middot;
   <a href="#pentest-swarm-vs-xbow">vs. XBOW</a> &middot;
   <a href="#what-makes-this-a-swarm">Swarm vs. Multi-Agent</a> &middot;
   <a href="#how-the-swarm-works">How It Works</a> &middot;
+  <a href="#our-mission">Mission</a> &middot;
   <a href="docs/COVERAGE.md">Coverage</a> &middot;
   <a href="ROADMAP.md">Roadmap</a>
 </p>
+
+<!-- What it does, at a glance (scannable capability list) -->
+> **Pentest Swarm AI is an autonomous, open-source API & web-app pentester built on a _real_ swarm.** Dozens of AI agents coordinate through a shared stigmergic blackboard to exploit, chain, and *prove* vulnerabilities at machine speed.
+>
+> - 🐝 **A real swarm, not a pipeline** — dozens of agents work your surface concurrently, coordinating via pheromone-weighted findings; attack chains *emerge* instead of being scripted.
+> - 💥 **Exploits, doesn't just scan** — chains BOLA/IDOR, JWT forgery, mass assignment, SSRF, SQLi/NoSQLi, GraphQL abuse — then captures evidence and writes the report.
+> - 🧠 **Any model, self-hosted** — Claude, Together AI (GLM/Qwen/DeepSeek), Gemini, OpenAI-compatible, or **fully local Ollama / LM Studio**. We're the harness that gives models hands.
+> - ✅ **Proof over maybes** — non-LLM verification oracles (OOB / differential / timing) confirm findings against the live target; proven ones get a VERIFIED badge.
+> - 🛡️ **Safe by construction** — fail-closed scope, egress guard, an authorization gate, and a full audit trail.
+> - 🎯 **Drop-in use cases** — bug bounty, external ASM, CI/CD, internal network, CTF, GraphQL, OWASP Top 10 — each a one-command [playbook](#use-cases).
 
 <p align="center">
   <a href="https://www.blackhat.com/"><img src="https://img.shields.io/badge/Black%20Hat%20Arsenal-India-000000?style=for-the-badge&logo=hackaday&logoColor=white" alt="Presented at Black Hat Arsenal — India"></a>
