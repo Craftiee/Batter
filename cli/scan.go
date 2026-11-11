@@ -362,10 +362,11 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 	if publishUnverified {
 		publishThreshold = 0.1
 	}
-	// Spend cap + killswitch. --budget is a hard per-run USD limit; the swarm
-	// winds down gracefully the moment cumulative LLM spend reaches it, so an
-	// autonomous run can't quietly burn hundreds of dollars. stopCh is a manual
-	// killswitch the web dashboard's Stop button closes.
+	// Spend cap + killswitch. --budget is a hard per-run USD limit; the run
+	// winds down gracefully the moment cumulative LLM spend reaches it (both
+	// the swarm and the default sequential runner), so an autonomous run can't
+	// quietly burn hundreds of dollars. stopCh is a manual killswitch the web
+	// dashboard's Stop button closes.
 	maxCostUSD, _ := cmd.Flags().GetFloat64("budget")
 	stopCh := make(chan struct{})
 	var stopOnce sync.Once
@@ -979,7 +980,7 @@ func init() {
 	scanCmd.Flags().String("exploration-bias", "med", "swarm pheromone scaling: low|med|high (breadth-first = high, depth-first = low)")
 	scanCmd.Flags().Bool("publish-unverified", false, "include suspected-but-not-reproduced findings in the report (aggressive mode)")
 	scanCmd.Flags().Bool("estimate", false, "print expected LLM spend in USD and exit without scanning")
-	scanCmd.Flags().Float64("budget", 0, "hard per-run spend cap in USD; the swarm winds down gracefully once cumulative LLM cost reaches it (0 = no cap)")
+	scanCmd.Flags().Float64("budget", 0, "hard per-run spend cap in USD; the run winds down gracefully once cumulative LLM cost reaches it (0 = no cap)")
 	scanCmd.Flags().Bool("demo", false, "offline demo: replay a real campaign (no network, no LLM, no key) into the TUI + dashboard — for talks where the wifi can't be trusted")
 	scanCmd.Flags().String("demo-target", "crapi", "which bundled target to replay with --demo: crapi | vampi | dvga | nodegoat")
 	scanCmd.Flags().String("context", "", "path to a folder of your own material (prior reports, tool output, codebase); parsed and seeded into the swarm to skip rediscovery")

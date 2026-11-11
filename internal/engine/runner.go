@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/classifier"
@@ -16,6 +17,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/memory"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
@@ -66,12 +68,15 @@ type CampaignConfig struct {
 	// MaxCostUSD is a hard per-run spend cap. When >0, a watcher on the LLM
 	// cost meter winds the campaign down (graceful CAMPAIGN_COMPLETE) as soon
 	// as cumulative spend reaches it — so an autonomous run can't quietly burn
-	// hundreds of dollars. 0 means no cap.
+	// hundreds of dollars. 0 means no cap. Enforced on both paths: the swarm
+	// polls the meter on a 3s ticker; the sequential runner checks at phase
+	// boundaries (see Run).
 	MaxCostUSD float64
 
 	// StopRequested, when non-nil, is polled/selected as a manual killswitch
 	// (e.g. a "Stop" button on the web dashboard). Closing it winds the
-	// campaign down the same way the cost cap does.
+	// campaign down the same way the cost cap does — via the swarm's select
+	// loop, or at the next phase boundary in the sequential runner.
 	StopRequested <-chan struct{}
 
 	// Jev false-positive filter: when JevEnabled and JevAPIKey are set, the
@@ -261,6 +266,41 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		return fmt.Errorf("failed to create LLM provider: %w", err)
 	}
 
+	// One cost meter under the sequential provider, mirroring the swarm path
+	// (swarm_runner.go meters every agent provider with this). Without it
+	// CampaignConfig.MaxCostUSD is silently a no-op on this, the default path.
+	meter := llm.NewMeter(orchestratorCfg.Model)
+	provider = meter.Wrap(provider)
+
+	// Budget + killswitch enforcement on the sequential path. The swarm winds
+	// down mid-flight (3s ticker + CAMPAIGN_COMPLETE → report on partial
+	// state); this pipeline is phase-serial, so the same hard cap
+	// (CampaignConfig.MaxCostUSD) and manual killswitch (StopRequested) are
+	// checked at phase boundaries: once triggered, no new phase starts — and
+	// therefore no new provider calls are made — while the report still
+	// generates on the partial state, matching the swarm's wind-down.
+	var windDownOnce sync.Once
+	windDown := func(reason string) {
+		windDownOnce.Do(func() {
+			emit(pipeline.EventMilestone, "cost", reason)
+		})
+	}
+	budgetStopped := func() bool {
+		select {
+		case <-cc.StopRequested:
+			windDown("killswitch engaged — winding down")
+			return true
+		default:
+		}
+		if cc.MaxCostUSD > 0 {
+			if _, spent := meter.Snapshot(); spent >= cc.MaxCostUSD {
+				windDown(fmt.Sprintf("cost cap $%.2f reached (spent $%.3f) — winding down", cc.MaxCostUSD, spent))
+				return true
+			}
+		}
+		return false
+	}
+
 	emit(pipeline.EventStateChange, "engine", "Campaign initialized")
 
 	// Always run registered cleanup on exit — normal completion, failure,
@@ -332,80 +372,87 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		return err
 	}
 
-	emit(pipeline.EventThought, "orchestrator", "Classifying findings — mapping CVEs, scoring CVSS, filtering false positives")
+	// Budget/killswitch boundary: if the cap (or the killswitch) fired during
+	// recon, skip classification and report on the empty partial state.
+	findingSet := &pipeline.ClassifiedFindingSet{}
+	if !budgetStopped() {
+		emit(pipeline.EventThought, "orchestrator", "Classifying findings — mapping CVEs, scoring CVSS, filtering false positives")
 
-	classifierOpts := []classifier.Option{
-		classifier.WithErrorSink(func(err error) {
-			emit(pipeline.EventError, "classifier", err.Error())
-		}),
-	}
-	if r.strict {
-		classifierOpts = append(classifierOpts, classifier.WithStrict())
-	}
-	classifierAgent := classifier.NewClassifierAgent(provider, classifierOpts...)
-
-	// Build raw findings from attack surface
-	rawFindings := extractRawFindings(surface, campaignID)
-
-	emit(pipeline.EventToolCall, "classifier", fmt.Sprintf("Classifying %d raw findings", len(rawFindings)))
-
-	findingSet, err := classifierAgent.Classify(ctx, campaignID, rawFindings)
-	if err != nil {
-		emit(pipeline.EventError, "classifier", fmt.Sprintf("Classification failed: %s", err))
-		sm.Fail("classification failed")
-		return fmt.Errorf("classification failed: %w", err)
-	}
-
-	for _, f := range findingSet.Findings {
-		// Carry the full finding in event.Data so the API / dashboard can
-		// render severity and CVSS without re-parsing the detail string.
-		data, _ := json.Marshal(f)
-		if onEvent != nil {
-			onEvent(pipeline.CampaignEvent{
-				ID:         uuid.New(),
-				CampaignID: campaignID,
-				Timestamp:  time.Now(),
-				EventType:  pipeline.EventFindingDiscovered,
-				AgentName:  "classifier",
-				Detail:     fmt.Sprintf("[%s] %s (CVSS: %.1f) on %s", strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore, f.Target),
-				Data:       data,
-			})
+		classifierOpts := []classifier.Option{
+			classifier.WithErrorSink(func(err error) {
+				emit(pipeline.EventError, "classifier", err.Error())
+			}),
 		}
-	}
+		if r.strict {
+			classifierOpts = append(classifierOpts, classifier.WithStrict())
+		}
+		classifierAgent := classifier.NewClassifierAgent(provider, classifierOpts...)
 
-	emit(pipeline.EventToolResult, "classifier", fmt.Sprintf("Classified %d findings (%d filtered as FP). Severity: %d critical, %d high, %d medium",
-		findingSet.Summary.TotalFindings, findingSet.Summary.FilteredAsFP,
-		findingSet.Summary.BySeverity[pipeline.SeverityCritical],
-		findingSet.Summary.BySeverity[pipeline.SeverityHigh],
-		findingSet.Summary.BySeverity[pipeline.SeverityMedium]))
+		// Build raw findings from attack surface
+		rawFindings := extractRawFindings(surface, campaignID)
+
+		emit(pipeline.EventToolCall, "classifier", fmt.Sprintf("Classifying %d raw findings", len(rawFindings)))
+
+		findingSet, err = classifierAgent.Classify(ctx, campaignID, rawFindings)
+		if err != nil {
+			emit(pipeline.EventError, "classifier", fmt.Sprintf("Classification failed: %s", err))
+			sm.Fail("classification failed")
+			return fmt.Errorf("classification failed: %w", err)
+		}
+
+		for _, f := range findingSet.Findings {
+			// Carry the full finding in event.Data so the API / dashboard can
+			// render severity and CVSS without re-parsing the detail string.
+			data, _ := json.Marshal(f)
+			if onEvent != nil {
+				onEvent(pipeline.CampaignEvent{
+					ID:         uuid.New(),
+					CampaignID: campaignID,
+					Timestamp:  time.Now(),
+					EventType:  pipeline.EventFindingDiscovered,
+					AgentName:  "classifier",
+					Detail:     fmt.Sprintf("[%s] %s (CVSS: %.1f) on %s", strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore, f.Target),
+					Data:       data,
+				})
+			}
+		}
+
+		emit(pipeline.EventToolResult, "classifier", fmt.Sprintf("Classified %d findings (%d filtered as FP). Severity: %d critical, %d high, %d medium",
+			findingSet.Summary.TotalFindings, findingSet.Summary.FilteredAsFP,
+			findingSet.Summary.BySeverity[pipeline.SeverityCritical],
+			findingSet.Summary.BySeverity[pipeline.SeverityHigh],
+			findingSet.Summary.BySeverity[pipeline.SeverityMedium]))
+	}
 
 	// --- Phase 3: PLAN ---
 	if err := sm.BeginPlanning(); err != nil {
 		return err
 	}
 
-	emit(pipeline.EventThought, "orchestrator", "Building attack plan — constructing exploitation chains")
-
-	exploitAgent := exploit.NewExploitAgent(provider)
-
 	var attackPlan *pipeline.AttackPlan
-	if !cc.DryRun && len(findingSet.Findings) > 0 {
-		// On transmet la liste des outils reellement autorises par l'executor
-		// pour que le planificateur ne propose plus curl/wget/shell brut.
-		attackPlan, err = exploitAgent.BuildPlan(ctx, *findingSet, cc.Objective, coordinator.RegisteredToolNames())
-		if err != nil {
-			emit(pipeline.EventError, "exploit", fmt.Sprintf("Plan construction failed: %s", err))
-		} else {
-			emit(pipeline.EventToolResult, "exploit", fmt.Sprintf("Built %d attack paths. Top path: %s (%.0f%% estimated success)",
-				len(attackPlan.Paths),
-				pathName(attackPlan),
-				pathProb(attackPlan)*100))
+	if !budgetStopped() {
+		emit(pipeline.EventThought, "orchestrator", "Building attack plan — constructing exploitation chains")
+
+		exploitAgent := exploit.NewExploitAgent(provider)
+
+		if !cc.DryRun && len(findingSet.Findings) > 0 {
+			// On transmet la liste des outils reellement autorises par l'executor
+			// pour que le planificateur ne propose plus curl/wget/shell brut.
+			attackPlan, err = exploitAgent.BuildPlan(ctx, *findingSet, cc.Objective, coordinator.RegisteredToolNames())
+			if err != nil {
+				emit(pipeline.EventError, "exploit", fmt.Sprintf("Plan construction failed: %s", err))
+			} else {
+				emit(pipeline.EventToolResult, "exploit", fmt.Sprintf("Built %d attack paths. Top path: %s (%.0f%% estimated success)",
+					len(attackPlan.Paths),
+					pathName(attackPlan),
+					pathProb(attackPlan)*100))
+			}
 		}
 	}
 
 	// --- Phase 4: EXECUTE (if not dry-run) ---
 	var execResults []pipeline.ExecutionResult
-	if !cc.DryRun && attackPlan != nil && len(attackPlan.Paths) > 0 {
+	if !cc.DryRun && !budgetStopped() && attackPlan != nil && len(attackPlan.Paths) > 0 {
 		if err := sm.BeginExecuting(); err != nil {
 			return err
 		}
@@ -495,6 +542,13 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 
 	// Complete
 	sm.Complete()
+
+	// Final cost summary, mirroring the swarm path's footer (swarm_runner.go)
+	// so both paths close with the same spend visibility.
+	u, spent := meter.Snapshot()
+	emit(pipeline.EventMilestone, "cost",
+		fmt.Sprintf("total spent $%.3f  (input %d, cached %d, output %d)",
+			spent, u.InputTokens, u.CacheReadInputTokens, u.OutputTokens))
 
 	elapsed := time.Since(start).Round(time.Second)
 	emit(pipeline.EventMilestone, "orchestrator", fmt.Sprintf(
