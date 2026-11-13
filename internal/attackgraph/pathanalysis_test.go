@@ -1,6 +1,7 @@
 package attackgraph
 
 import (
+	"encoding/json"
 	"math"
 	"testing"
 )
@@ -135,6 +136,33 @@ func TestFixPlan_UncloseableDirectPath(t *testing.T) {
 	}
 	if plan.ClosesAll {
 		t.Error("a direct entry→objective path has no remediable node; ClosesAll must be false")
+	}
+}
+
+func TestToJSON_CarriesFixPlanAndChokeAnnotations(t *testing.T) {
+	g := buildChoke()
+	var gj GraphJSON
+	if err := json.Unmarshal(g.ToJSON(), &gj); err != nil {
+		t.Fatalf("ToJSON produced invalid JSON: %v", err)
+	}
+	if gj.FixPlan == nil {
+		t.Fatal("expected a fix_plan in the graph JSON")
+	}
+	if gj.FixPlan.TotalPaths != 2 || !gj.FixPlan.ClosesAll {
+		t.Errorf("fix_plan totals off: %+v", gj.FixPlan)
+	}
+	if len(gj.FixPlan.MinimalSet) != 1 || gj.FixPlan.MinimalSet[0].NodeID != "C" {
+		t.Errorf("minimal_set should be [C], got %+v", gj.FixPlan.MinimalSet)
+	}
+	// The choke-point node C must be annotated rank 1 and in the minimal set.
+	var c nodeJSON
+	for _, n := range gj.Nodes {
+		if n.ID == "C" {
+			c = n
+		}
+	}
+	if c.FixRank != 1 || !c.InMinimalSet || c.PathsCut != 2 {
+		t.Errorf("choke node C annotations off: %+v", c)
 	}
 }
 

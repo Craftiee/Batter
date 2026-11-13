@@ -9,14 +9,14 @@ import (
 
 // palette (matches banner/hero.svg)
 const (
-	colVoid  = "#0B0E14"
-	colCyan  = "#57C7FF"
+	colVoid   = "#0B0E14"
+	colCyan   = "#57C7FF"
 	colPurple = "#7F77DD"
-	colAmber = "#F5A623"
-	colGreen = "#3DDC97"
-	colRed   = "#ff6b6b"
-	colWhite = "#E6E9EF"
-	colMuted = "#5C6577"
+	colAmber  = "#F5A623"
+	colGreen  = "#3DDC97"
+	colRed    = "#ff6b6b"
+	colWhite  = "#E6E9EF"
+	colMuted  = "#5C6577"
 )
 
 func nodeColor(t NodeType) string {
@@ -48,15 +48,46 @@ func esc(s string) string {
 
 // GraphJSON is the serializable shape the web dashboard consumes.
 type GraphJSON struct {
-	Nodes []nodeJSON `json:"nodes"`
-	Edges []edgeJSON `json:"edges"`
-	Path  []string   `json:"path"` // ordered node ids of the most-likely route
-	Prob  float64    `json:"probability"`
+	Nodes   []nodeJSON   `json:"nodes"`
+	Edges   []edgeJSON   `json:"edges"`
+	Path    []string     `json:"path"` // ordered node ids of the most-likely route
+	Prob    float64      `json:"probability"`
+	FixPlan *fixPlanJSON `json:"fix_plan,omitempty"` // highest-leverage remediations (cut-set), nil when no paths
 }
 type nodeJSON struct {
 	ID, Type, Label string
 	OnPath          bool `json:"on_path"`
+	// Fix-plan annotations (0/false unless this node is a remediable finding
+	// that sits on at least one proven path to the objective):
+	FixRank      int  `json:"fix_rank,omitempty"`       // 1-based rank by proven paths closed
+	PathsCut     int  `json:"paths_cut,omitempty"`      // proven paths this fix neutralises
+	InMinimalSet bool `json:"in_minimal_set,omitempty"` // part of the minimal surface-closing set
 }
+type fixPlanJSON struct {
+	TotalPaths int             `json:"total_paths"`
+	ClosesAll  bool            `json:"closes_all"`
+	MinimalSet []fixImpactJSON `json:"minimal_set"`
+	PerFinding []fixImpactJSON `json:"per_finding"`
+}
+type fixImpactJSON struct {
+	NodeID      string  `json:"node_id"`
+	Label       string  `json:"label"`
+	Class       string  `json:"class"`
+	PathsCut    int     `json:"paths_cut"`
+	PathsTotal  int     `json:"paths_total"`
+	FractionCut float64 `json:"fraction_cut"`
+	ProbBefore  float64 `json:"prob_before"`
+	ProbAfter   float64 `json:"prob_after"`
+}
+
+func toFixImpactJSON(f FixImpact) fixImpactJSON {
+	return fixImpactJSON{
+		NodeID: f.NodeID, Label: f.Label, Class: f.Class,
+		PathsCut: f.PathsCut, PathsTotal: f.PathsTotal, FractionCut: f.FractionCut,
+		ProbBefore: f.ProbBefore, ProbAfter: f.ProbAfter,
+	}
+}
+
 type edgeJSON struct {
 	From, To, Type, Detail string
 	Exploitability         float64
@@ -70,8 +101,37 @@ func (g *Graph) ToJSON() []byte {
 	_, path, prob := g.BestPathToObjective(objectiveID)
 	onEdge, onNode := pathSets(path)
 	out := GraphJSON{Prob: prob}
+
+	// Fix-plan annotations: rank each remediable finding by proven paths closed,
+	// so the dashboard can both list "fix these N" and highlight the choke points
+	// in the graph itself.
+	plan := g.FixPlanToObjective(objectiveID, 0)
+	fixRank := map[string]int{}
+	fixCut := map[string]int{}
+	for i, fi := range plan.PerFinding {
+		fixRank[fi.NodeID] = i + 1
+		fixCut[fi.NodeID] = fi.PathsCut
+	}
+	inMinimal := map[string]bool{}
+	for _, fi := range plan.MinimalSet {
+		inMinimal[fi.NodeID] = true
+	}
+	if plan.TotalPaths > 0 {
+		fp := &fixPlanJSON{TotalPaths: plan.TotalPaths, ClosesAll: plan.ClosesAll}
+		for _, fi := range plan.MinimalSet {
+			fp.MinimalSet = append(fp.MinimalSet, toFixImpactJSON(fi))
+		}
+		for _, fi := range plan.PerFinding {
+			fp.PerFinding = append(fp.PerFinding, toFixImpactJSON(fi))
+		}
+		out.FixPlan = fp
+	}
+
 	for _, n := range g.AllNodes() {
-		out.Nodes = append(out.Nodes, nodeJSON{ID: n.ID, Type: string(n.Type), Label: n.Label, OnPath: onNode[n.ID]})
+		out.Nodes = append(out.Nodes, nodeJSON{
+			ID: n.ID, Type: string(n.Type), Label: n.Label, OnPath: onNode[n.ID],
+			FixRank: fixRank[n.ID], PathsCut: fixCut[n.ID], InMinimalSet: inMinimal[n.ID],
+		})
 	}
 	for _, e := range g.Edges() {
 		out.Edges = append(out.Edges, edgeJSON{From: e.From, To: e.To, Type: string(e.Type), Detail: e.Detail, Exploitability: e.Exploitability, Verified: e.Verified, OnPath: onEdge[edgeKey(e)]})
