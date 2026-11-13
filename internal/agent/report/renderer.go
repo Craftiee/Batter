@@ -154,6 +154,16 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 		b.WriteString("\n")
 	}
 
+	// Fix plan — highest-leverage remediations ranked by proven paths closed.
+	if len(report.FixPlan) > 0 {
+		b.WriteString("## Fix Plan — Highest-Leverage Remediations\n\n")
+		b.WriteString(report.FixPlan[0] + "\n\n")
+		for _, line := range report.FixPlan[1:] {
+			b.WriteString(line + "\n")
+		}
+		b.WriteString("\n")
+	}
+
 	// Cross-finding kill-chains composed across the whole engagement.
 	if len(report.KillChains) > 0 {
 		b.WriteString("## Kill Chains\n\n")

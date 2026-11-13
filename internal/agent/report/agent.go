@@ -97,6 +97,9 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 	// Plan the most-likely path to the objective over the attack graph.
 	report.AttackPath = summarizeAttackPath(findings, campaign.Objective)
 
+	// Rank the highest-leverage remediations by how many proven paths each closes.
+	report.FixPlan = summarizeFixPlan(findings, campaign.Objective)
+
 	// Build risk summary
 	report.RiskSummary = buildRiskSummary(findings)
 
@@ -135,6 +138,43 @@ func summarizeAttackPath(findings []pipeline.ClassifiedFinding, objective string
 			line += " ✅ verified"
 		}
 		out = append(out, line)
+	}
+	return out
+}
+
+// summarizeFixPlan ranks the findings by how many proven entry→objective paths
+// each one's remediation would neutralise, then lists a greedy minimal set that
+// closes the whole surface — the "fix these N → close X% of proven paths" view.
+// Empty when the objective isn't reachable (no paths to prioritise over).
+func summarizeFixPlan(findings []pipeline.ClassifiedFinding, objective string) []string {
+	g := attackgraph.BuildFromFindings(findings, objective)
+	plan := g.FixPlanToObjective(attackgraph.ObjectiveID(), 0)
+	if plan.TotalPaths == 0 || len(plan.PerFinding) == 0 {
+		return nil
+	}
+	out := []string{fmt.Sprintf("%d proven path(s) to the objective. Ranked by proven paths closed, not severity count:", plan.TotalPaths)}
+	// Top single-fix leverage (cap the list so a huge finding set stays readable).
+	const maxRows = 8
+	for i, fi := range plan.PerFinding {
+		if i >= maxRows {
+			out = append(out, fmt.Sprintf("…and %d more findings.", len(plan.PerFinding)-maxRows))
+			break
+		}
+		out = append(out, fmt.Sprintf("- Fix %q (%s): closes %d/%d paths (%.0f%%); best surviving path %.0f%%.",
+			fi.Label, fi.Class, fi.PathsCut, fi.PathsTotal, fi.FractionCut*100, fi.ProbAfter*100))
+	}
+	// The minimal set that neutralises the whole surface.
+	if len(plan.MinimalSet) > 0 {
+		labels := make([]string, 0, len(plan.MinimalSet))
+		for _, fi := range plan.MinimalSet {
+			labels = append(labels, fmt.Sprintf("%q", fi.Label))
+		}
+		verb := "closes every proven path"
+		if !plan.ClosesAll {
+			verb = "closes every path that has a remediable root cause"
+		}
+		out = append(out, fmt.Sprintf("Minimal fix set (%d): %s — %s.",
+			len(plan.MinimalSet), strings.Join(labels, ", "), verb))
 	}
 	return out
 }
