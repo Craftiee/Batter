@@ -3,6 +3,7 @@ package report
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -121,8 +122,8 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 	// Build risk summary
 	report.RiskSummary = buildRiskSummary(findings)
 
-	// Generate remediation plan
-	report.RemediationPlan = buildRemediationPlan(findings)
+	// Generate remediation plan — ordered by attack-graph blast radius, then severity.
+	report.RemediationPlan = buildRemediationPlan(findings, campaign.Objective)
 
 	return report, nil
 }
@@ -526,18 +527,63 @@ func buildRiskSummary(findings []pipeline.ClassifiedFinding) pipeline.RiskSummar
 	return summary
 }
 
-func buildRemediationPlan(findings []pipeline.ClassifiedFinding) []pipeline.RemediationItem {
-	var items []pipeline.RemediationItem
-	for i, f := range findings {
+// buildRemediationPlan orders the remediation table by blast radius — how many
+// proven entry→objective paths each fix closes (the attack-graph fix plan) —
+// then by severity for findings not on any proven path. This makes the plan
+// "fix-first": the choke point every path crosses outranks a high-severity leaf
+// nothing depends on. The Impact column shows the paths closed when applicable.
+func buildRemediationPlan(findings []pipeline.ClassifiedFinding, objective string) []pipeline.RemediationItem {
+	g := attackgraph.BuildFromFindings(findings, objective)
+	plan := g.FixPlanToObjective(attackgraph.ObjectiveID(), 0)
+	leverage := make(map[string]attackgraph.FixImpact, len(plan.PerFinding))
+	for _, fi := range plan.PerFinding {
+		leverage[fi.Label] = fi // keyed by finding title (node label)
+	}
+
+	ordered := append([]pipeline.ClassifiedFinding(nil), findings...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		li, oki := leverage[ordered[i].Title]
+		lj, okj := leverage[ordered[j].Title]
+		if oki != okj {
+			return oki // findings on a proven path come first
+		}
+		if oki && okj && li.PathsCut != lj.PathsCut {
+			return li.PathsCut > lj.PathsCut
+		}
+		return severityWeight(ordered[i].Severity) > severityWeight(ordered[j].Severity)
+	})
+
+	items := make([]pipeline.RemediationItem, 0, len(ordered))
+	for i, f := range ordered {
+		impact := string(f.Severity)
+		if li, ok := leverage[f.Title]; ok {
+			impact = fmt.Sprintf("%s · closes %d/%d proven path(s)", f.Severity, li.PathsCut, li.PathsTotal)
+		}
 		items = append(items, pipeline.RemediationItem{
 			Priority: i + 1,
 			Finding:  f.Title,
 			Action:   "Remediate " + f.Title,
 			Effort:   estimateEffort(f.Severity),
-			Impact:   string(f.Severity),
+			Impact:   impact,
 		})
 	}
 	return items
+}
+
+// severityWeight ranks a severity for ordering (higher = more severe).
+func severityWeight(s pipeline.Severity) int {
+	switch strings.ToLower(string(s)) {
+	case "critical":
+		return 4
+	case "high":
+		return 3
+	case "medium":
+		return 2
+	case "low":
+		return 1
+	default:
+		return 0
+	}
 }
 
 func estimateEffort(severity pipeline.Severity) string {

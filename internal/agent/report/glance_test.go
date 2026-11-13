@@ -60,3 +60,27 @@ func TestSummarizeChainCoverage_NilPlan(t *testing.T) {
 		t.Errorf("nil plan should yield nil, got %v", got)
 	}
 }
+
+func TestBuildRemediationPlan_OrdersByBlastRadius(t *testing.T) {
+	// A low-severity choke point (every path crosses it) must outrank a
+	// high-severity leaf that no proven path depends on.
+	choke := uuid.New()
+	findings := []pipeline.ClassifiedFinding{
+		// high-severity leaf, but off the proven path to the objective
+		{ID: uuid.New(), Title: "High leaf", AttackCategory: "leak", Severity: "high", CVSSScore: 8, Confidence: "high"},
+		// low-severity credential finding that bridges to privesc → objective
+		{ID: choke, Title: "Cred reuse", AttackCategory: "cred", Severity: "low", CVSSScore: 3, Confidence: "high", Verified: true},
+		{ID: uuid.New(), Title: "Admin privesc", AttackCategory: "privesc", Severity: "high", CVSSScore: 8, Confidence: "high"},
+	}
+	items := buildRemediationPlan(findings, "takeover")
+	if len(items) != 3 {
+		t.Fatalf("expected 3 items, got %d", len(items))
+	}
+	// The top item must be one that sits on a proven path (Impact mentions paths).
+	if !strings.Contains(items[0].Impact, "proven path") {
+		t.Errorf("top remediation should be on a proven path (blast-radius first), got %+v", items[0])
+	}
+	if items[0].Priority != 1 {
+		t.Errorf("priorities should be 1-based in order, got %d", items[0].Priority)
+	}
+}
