@@ -106,3 +106,40 @@ func TestValidateAndLog_PassThrough(t *testing.T) {
 		t.Fatal("out-of-scope target should fail ValidateAndLog")
 	}
 }
+
+// Ported from PR #91 (fix(scope): validate the host a target points at, not its
+// path) and #87/#88. A schemeless host/path must validate its host, and a path
+// segment in a command must not be read as a host.
+func TestValidate_SchemelessHostPath(t *testing.T) {
+	def := ScopeDefinition{AllowedCIDRs: []string{"192.168.95.132/32"}}
+	for _, target := range []string{
+		"192.168.95.132/site.php?id=2",
+		"192.168.95.132/admin/admin.php",
+		"192.168.95.132:8080/site.php",
+		"192.168.95.132?id=2",
+	} {
+		if err := Validate(target, def); err != nil {
+			t.Errorf("schemeless host/path %q should be in scope: %v", target, err)
+		}
+	}
+	if err := Validate("192.168.0.1/x", def); err == nil {
+		t.Fatal("out-of-scope schemeless host/path should still fail")
+	}
+}
+
+func TestValidateCommand_IgnoresURLPathSegments(t *testing.T) {
+	def := ScopeDefinition{AllowedCIDRs: []string{"192.168.95.0/24"}}
+	for _, cmd := range []string{
+		`sqlmap -u "http://192.168.95.132/admin/admin.php?id=1" --batch`,
+		"nuclei -u http://192.168.95.132/site.php?id=2 -t x.yaml",
+		`ffuf -u http://192.168.95.132/admin/config.json -w /tmp/out/report.json`,
+	} {
+		if err := ValidateCommand(cmd, def); err != nil {
+			t.Errorf("in-scope target with a path should pass: %q: %v", cmd, err)
+		}
+	}
+	// Skipping the path must not skip the out-of-scope host it belongs to.
+	if err := ValidateCommand("curl http://10.10.10.10/admin/x.php", def); err == nil {
+		t.Fatal("out-of-scope host should still be blocked")
+	}
+}

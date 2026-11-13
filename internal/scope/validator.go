@@ -54,6 +54,15 @@ func hostAndPort(target string) (host, port string) {
 			return parsed.Hostname(), port
 		}
 	}
+	// A schemeless target can still carry a path and a query
+	// ("example.com:8443/admin/index.php?id=2"). net.SplitHostPort only accepts
+	// host[:port], so drop everything from the first "/" or "?" and keep only
+	// host[:port] (scheme URLs were already handled above). Without this, the
+	// whole "host/path" is read as a host and every active tool is falsely
+	// blocked as out of scope.
+	if i := strings.IndexAny(target, "/?"); i >= 0 {
+		target = target[:i]
+	}
 	if h, p, err := net.SplitHostPort(target); err == nil {
 		return h, p
 	}
@@ -194,12 +203,38 @@ func ValidateCommand(cmd string, scope ScopeDefinition) error {
 			continue
 		}
 
+		// A match that sits inside a path is a file name, not a host:
+		// "/admin/admin.php" otherwise reads as the domain "admin.php" and
+		// blocks the step. The URL's own host is matched and validated
+		// separately, so skipping the path drops no coverage.
+		if isPathSegment(cmd, loc[0]) {
+			continue
+		}
+
 		if err := Validate(match, scope); err != nil {
 			return fmt.Errorf("command contains out-of-scope target: %w", err)
 		}
 	}
 
 	return nil
+}
+
+// isPathSegment reports whether the match starting at start is a path segment
+// of a URL or filesystem path rather than a host: it is preceded by a "/" that
+// is not part of an authority ("scheme://host" or a protocol-relative "//host").
+func isPathSegment(cmd string, start int) bool {
+	if start < 2 || cmd[start-1] != '/' {
+		return false
+	}
+	// "//host" — a protocol-relative URL, or the "//" closing a scheme.
+	if cmd[start-2] == '/' {
+		return false
+	}
+	// "scheme://host" — the authority separator, so this is the host.
+	if start >= 3 && cmd[start-3] == ':' {
+		return false
+	}
+	return true
 }
 
 // isCommonNonTarget filters out strings that look like domains/IPs but aren't targets.
