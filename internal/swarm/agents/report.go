@@ -19,6 +19,7 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/poc"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/google/uuid"
 )
@@ -343,6 +344,21 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 		g := attackgraph.BuildFromFindings(findings, a.campaign.Objective)
 		writeReport("attackmap", "-attackmap.html", func() ([]byte, error) { return g.RenderHTML(objLabel), nil })
 		writeReport("attackgraph", "-attackgraph.json", func() ([]byte, error) { return g.ToJSON(), nil })
+	}
+
+	// Shared suite snapshot — the AssessmentSnapshot envelope the rest of the
+	// Armur suite consumes as a first-class producer record (Akira seeds its
+	// graph from it; Engira opens cases from it), instead of re-parsing our
+	// markdown/SARIF. Emitted on an explicit --format snapshot or --format all.
+	if want("snapshot") || want("all") {
+		writeReport("snapshot", "-snapshot.json", func() ([]byte, error) {
+			g := attackgraph.BuildFromFindings(findings, a.campaign.Objective)
+			env, err := suite.SnapshotEnvelope(g, a.campaign.Objective, "", "")
+			if err != nil {
+				return nil, err
+			}
+			return json.MarshalIndent(env, "", "  ")
+		})
 	}
 
 	// Proof-of-concept scripts — turn confirmed findings into runnable, safe

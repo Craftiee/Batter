@@ -1,5 +1,5 @@
-github.com/Armur-Ai/armur-contracts v0.0.0-20261102163001-b9b87755d190 h1:27khAZhi6g2wcRpiupfsXgKiKrjA0dEZ+jhU4gne9g8=
-github.com/Armur-Ai/armur-contracts v0.0.0-20261102163001-b9b87755d190/go.mod h1:DLmzOZfPYBrhzRrpjM5EhBRn8gVX1AwjuRNcr8TKeYE=
+github.com/Armur-Ai/armur-contracts v0.0.0-20261113094007-e1e2a77cb5ac h1:YZ8HuyyIrZrDe7QPUU3DYtyeKFKRYBU7C0Nz02YNOQw=
+github.com/Armur-Ai/armur-contracts v0.0.0-20261113094007-e1e2a77cb5ac/go.mod h1:DLmzOZfPYBrhzRrpjM5EhBRn8gVX1AwjuRNcr8TKeYE=
 github.com/andybalholm/brotli v1.1.1 h1:PR2pgnyFznKEugtsUo0xLdDop5SKXd5Qf5ysW+7XdTA=
 github.com/andybalholm/brotli v1.1.1/go.mod h1:05ib4cKhjx3OQYUY22hTVd34Bc8upXjOLL2rKwwZBoA=
 github.com/anthropics/anthropic-sdk-go v1.26.0 h1:oUTzFaUpAevfuELAP1sjL6CQJ9HHAfT7CoSYSac11PY=

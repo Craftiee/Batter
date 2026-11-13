@@ -11,9 +11,6 @@
   <sub>Built for <strong>pentesters</strong> · <strong>bug bounty hunters</strong> · <strong>red teamers</strong> · <strong>security researchers</strong></sub>
 </p>
 <p align="center">
-  <img src="docs/adaptive-scoring.gif" alt="Adaptive attack-path scoring — the swarm generates candidate attack strategies, scores them with JEV against live state, pursues the best, and reinforces what works via pheromone" width="880">
-</p>
-<p align="center">
   <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><strong>📖 Documentation</strong></a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
   <a href="#use-cases">Use Cases</a> &middot;
@@ -93,6 +90,28 @@ Three structural wins — and the swarm is the one that compounds. This isn't a 
 Run it on **any model** — Claude, anything OpenAI-compatible (incl. **Together AI**'s hosted Llama/Qwen/DeepSeek), the new **security-tuned open models** (Pentest-R1 and the wave behind it), or **fully local Ollama / LM Studio**. We don't compete with those models — **we're the harness that gives them hands**: real tools, swarm coordination, scope safety, and evidence-backed reports. Air-gapped, zero API cost, and not one byte of your data leaving your box.
 
 *For **authorized testing only** — see the [full legal disclaimer](#legal--credits) and [Responsible Use Policy](docs/RESPONSIBLE_USE.md).*
+
+---
+
+## The model is the engine. The harness is the car.
+
+Frontier models are getting absurdly powerful, and they'll keep getting better. But raw capability is an engine on a test stand: it revs, it roars, and it moves nothing. A 1,000-horsepower engine with no transmission, no chassis, no tires, and no traction doesn't win races — it doesn't even leave the garage. **To put that power on the road, you need the rest of the car.**
+
+Pentest Swarm is that car. The model is the engine you drop in; everything around it is what turns horsepower into a finished pentest:
+
+| The car | Pentest Swarm | Why the power needs it |
+|---|---|---|
+| **Engine** | the frontier model you choose — Claude, GLM / Qwen / DeepSeek, local Ollama | raw reasoning, and fully interchangeable |
+| **Drivetrain (the hands)** | real tool execution — recon, exploitation, PoC generation | a model can *describe* an attack; the harness *runs* it against a live target |
+| **Transmission** | the stigmergic swarm | spreads the power across dozens of agents instead of one planner redlining a single thread |
+| **Tires & traction** | non-LLM verification oracles (OOB / differential / timing) | proof the power actually hit the road — a `VERIFIED` finding, not a confident guess |
+| **Chassis** | the shared pgvector blackboard + memory | holds every finding together so attack chains *emerge* and nothing is lost between agents |
+| **Brakes & seatbelts** | fail-closed scope, egress guard, authorization gate, full audit trail | power you can't stop is a liability, not a feature |
+| **The finish line** | captured evidence + the graded report | the whole point — a *proven* result, not a chat transcript |
+
+And here's the part that compounds: **a better engine makes a better car — but only if the car can use it.** Every time the frontier moves, Pentest Swarm gets better *for free*, because the harness is model-agnostic: swap the engine, keep the car. We don't compete with the labs building the engines — we're the layer that lets anyone put that power on the road, on their own infra, for authorized offense.
+
+> No matter how good the model gets, something still has to give it hands, aim it at a target safely, coordinate it at scale, and prove what it found. That's the harness. That's the hard part. That's us.
 
 ---
 
@@ -355,6 +374,10 @@ vhs docs/demo-flashy.tape
 - **Wave 3**: fine-tuned Pentest-Swarm model (Pentest-R1 recipe), Cybench / AutoPenBench / CVE-Bench numbers, agent-memory poisoning hardening (MINJA / MemoryGraft defences)
 
 ### 🧠 The Adaptive Swarm — headline releases
+
+<p align="center">
+  <img src="docs/adaptive-scoring.gif" alt="Adaptive attack-path scoring — the swarm generates candidate attack strategies, scores them with JEV against live state, pursues the best, and reinforces what works via pheromone" width="820">
+</p>
 
 Today the swarm reacts to findings and runs verified attack playbooks (BOLA/IDOR, mass assignment, NoSQL injection, excessive data exposure) end-to-end. Next, we make it *think* — three major capabilities, each shipping as its own release:
 

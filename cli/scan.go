@@ -970,7 +970,7 @@ func init() {
 	scanCmd.Flags().String("auth", "", "bearer token for the Authorization header (a leading 'Bearer ' is added if absent)")
 	scanCmd.Flags().Bool("dry-run", false, "show planned commands without executing")
 	scanCmd.Flags().String("output", "./reports", "output directory for report")
-	scanCmd.Flags().String("format", "md", "report format: md|html|json|sarif|shareable|all (PDF via 'pentestswarm report --format pdf')")
+	scanCmd.Flags().String("format", "md", "report format: md|html|json|sarif|shareable|snapshot|all (snapshot = the armur-contracts AssessmentSnapshot the rest of the suite consumes; PDF via 'pentestswarm report --format pdf')")
 	scanCmd.Flags().Bool("follow", false, "stream live output (default when interactive)")
 	scanCmd.Flags().Bool("strict", false, "abort on any LLM error instead of degrading to heuristics")
 	scanCmd.Flags().Bool("swarm", false, "use the stigmergic swarm scheduler (experimental); default is the sequential 5-phase runner")

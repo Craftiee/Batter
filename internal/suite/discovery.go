@@ -60,6 +60,11 @@ func DiscoveryBundleToPack(b contracts.DiscoveryBundle) *ctxpack.Pack {
 // EnvelopeToPack decodes a DiscoveryBundle envelope and converts it. It returns
 // an error for a non-DiscoveryBundle kind rather than guessing.
 func EnvelopeToPack(env contracts.Envelope) (*ctxpack.Pack, error) {
+	// Reject a producer whose schema major we can't decode, rather than
+	// mis-reading its payload. Same-major (incl. a newer minor) is accepted.
+	if _, err := contracts.CheckEnvelope(env); err != nil {
+		return nil, fmt.Errorf("suite: incompatible discovery envelope: %w", err)
+	}
 	if env.Kind != "DiscoveryBundle" {
 		return nil, fmt.Errorf("suite: expected DiscoveryBundle envelope, got %q", env.Kind)
 	}

@@ -17,7 +17,9 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/memory"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
 	"github.com/google/uuid"
@@ -490,6 +492,18 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		if sarif, err := renderer.ToSARIF(pentestReport); err == nil {
 			os.WriteFile(reportPath+".sarif", sarif, 0644)
 			emit(pipeline.EventToolResult, "report", fmt.Sprintf("SARIF report: %s.sarif", reportPath))
+		}
+	}
+	if cc.Format == "all" || cc.Format == "snapshot" {
+		// The armur-contracts AssessmentSnapshot — the cross-product wire form the
+		// rest of the suite (Akira's graph, Engira's cases) consumes directly,
+		// instead of re-parsing our markdown/SARIF.
+		g := attackgraph.BuildFromFindings(findingSet.Findings, cc.Objective)
+		if env, err := suite.SnapshotEnvelope(g, cc.Objective, "", ""); err == nil {
+			if b, err := json.MarshalIndent(env, "", "  "); err == nil {
+				os.WriteFile(reportPath+"-snapshot.json", b, 0644)
+				emit(pipeline.EventToolResult, "report", fmt.Sprintf("AssessmentSnapshot: %s-snapshot.json", reportPath))
+			}
 		}
 	}
 
