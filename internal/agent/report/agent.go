@@ -102,6 +102,11 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 		report.Techniques = collectTechniques(plan)
 	}
 
+	// COV-2: the chains the swarm composed/considered and whether each reached a
+	// *proven* finding — with MITRE mapping — so coverage is honest (considered
+	// vs. demonstrated), not an implied "all chains succeeded".
+	report.ChainCoverage = summarizeChainCoverage(plan, findings)
+
 	// Compose cross-finding kill-chains (info leak → credential → privesc → …)
 	// across the whole engagement, not just within a single attack path.
 	report.KillChains = summarizeKillChains(findings)
@@ -273,6 +278,59 @@ func rankFixPlan(findings []pipeline.ClassifiedFinding, objective string) []pipe
 		})
 	}
 	return out
+}
+
+// summarizeChainCoverage reports the chains the swarm composed/considered and,
+// for each, whether it reached a *proven* (oracle-verified) finding — the
+// honest "chains considered → proven" view (COV-2), mapped to MITRE ATT&CK.
+// A chain is "proven" when any of its target findings was verified; otherwise it
+// was considered/attempted but not demonstrated. Empty when no plan exists.
+func summarizeChainCoverage(plan *pipeline.AttackPlan, findings []pipeline.ClassifiedFinding) []string {
+	if plan == nil || len(plan.Paths) == 0 {
+		return nil
+	}
+	verified := map[uuid.UUID]bool{}
+	for _, f := range findings {
+		if f.Verified {
+			verified[f.ID] = true
+		}
+	}
+	proven := 0
+	rows := make([]string, 0, len(plan.Paths))
+	for _, p := range plan.Paths {
+		status := "considered"
+		for _, fid := range p.TargetFindingIDs {
+			if verified[fid] {
+				status = "✅ proven"
+				proven++
+				break
+			}
+		}
+		name := p.Name
+		if name == "" {
+			name = "unnamed chain"
+		}
+		line := fmt.Sprintf("- %s — **%s**", name, status)
+		if p.ExpectedImpact != "" {
+			line += " · impact: " + p.ExpectedImpact
+		}
+		if tech := lastTechnique(p); tech != "" {
+			line += " · " + mitreLabel(tech)
+		}
+		rows = append(rows, line)
+	}
+	header := fmt.Sprintf("%d chain(s) composed/considered; %d reached a proven finding.", len(plan.Paths), proven)
+	return append([]string{header}, rows...)
+}
+
+// lastTechnique returns the MITRE technique id of a chain's final step, if any.
+func lastTechnique(p pipeline.AttackPath) string {
+	for i := len(p.Steps) - 1; i >= 0; i-- {
+		if p.Steps[i].TechniqueID != "" {
+			return p.Steps[i].TechniqueID
+		}
+	}
+	return ""
 }
 
 // summarizeKillChains composes cross-finding kill-chains from the findings and

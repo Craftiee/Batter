@@ -174,6 +174,16 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 		b.WriteString("\n")
 	}
 
+	// Chain coverage — considered vs. proven (COV-2).
+	if len(report.ChainCoverage) > 0 {
+		b.WriteString("## Chain Coverage — Considered vs. Proven\n\n")
+		b.WriteString(report.ChainCoverage[0] + "\n\n")
+		for _, line := range report.ChainCoverage[1:] {
+			b.WriteString(line + "\n")
+		}
+		b.WriteString("\n")
+	}
+
 	// MITRE ATT&CK techniques exercised across the attack paths.
 	if len(report.Techniques) > 0 {
 		b.WriteString("## MITRE ATT&CK Techniques\n\n")

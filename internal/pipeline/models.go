@@ -281,6 +281,7 @@ type PentestReport struct {
 	AttackNarrative  string            `json:"attack_narrative"`
 	Techniques       []string          `json:"techniques,omitempty"`      // MITRE ATT&CK technique IDs the swarm exercised
 	KillChains       []string          `json:"kill_chains,omitempty"`     // cross-finding kill-chains composed across the engagement
+	ChainCoverage    []string          `json:"chain_coverage,omitempty"`  // chains considered → proven, with MITRE mapping (COV-2)
 	AttackPath       []string          `json:"attack_path,omitempty"`     // most-likely planned path to the objective (attack-graph)
 	FixPlan          []string          `json:"fix_plan,omitempty"`        // highest-leverage remediations ranked by proven-paths closed (attack-graph cut-set)
 	FixPlanRanked    []FixRank         `json:"fix_plan_ranked,omitempty"` // structured form of FixPlan, keyed by finding title (for SARIF/API consumers)
