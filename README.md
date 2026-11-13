@@ -227,6 +227,58 @@ Key behaviours:
 
 ---
 
+## The Armur offensive suite — Pentest-Swarm in the middle
+
+Pentest-Swarm isn't a monolith. It's the **orchestrator at the centre of a suite of
+independent tools**, each shippable and usable on its own, that exchange evidence as
+**versioned JSON envelopes** defined once in [`armur-contracts`](https://github.com/Armur-Ai/armur-contracts).
+That shared vocabulary is the *only* thing they depend on each other for — no tool imports
+another's code, so any one of them upgrades, ships, or runs standalone without touching the rest.
+
+```mermaid
+flowchart TB
+    classDef center fill:#0b3d2e,stroke:#39ff14,stroke-width:2px,color:#eafff0;
+    classDef tool fill:#141414,stroke:#555,color:#e8e8e8;
+    classDef bus fill:#1a1030,stroke:#a06bff,color:#f0e9ff;
+
+    HAY["<b>Hayagriva</b><br/>discovery &amp; recon"]:::tool
+    PSW["<b>Pentest-Swarm</b> ★<br/>autonomous exploitation<br/>— the orchestrator —"]:::center
+    ENG["<b>Engira</b><br/>triage &amp; CVE intel"]:::tool
+    DHA["<b>Dhantra</b><br/>remediation plans"]:::tool
+    AKI["<b>Akira</b><br/>scenario replay"]:::tool
+
+    HAY -- "DiscoveryBundle" --> PSW
+    PSW -- "AssessmentSnapshot" --> ENG
+    PSW -- "AssessmentSnapshot" --> DHA
+    PSW -- "AssessmentSnapshot" --> AKI
+
+    BUS["<b>armur-contracts</b> — the shared evidence vocabulary<br/>versioned envelopes · schema-compatibility gated · the only shared dependency"]:::bus
+    HAY -.->|speaks| BUS
+    PSW -.->|speaks| BUS
+    ENG -.->|speaks| BUS
+    DHA -.->|speaks| BUS
+    AKI -.->|speaks| BUS
+```
+
+| Tool | Role | Produces → consumes |
+|---|---|---|
+| **[Hayagriva](https://github.com/Armur-Ai/Hayagriva)** | discovery & recon front-end | emits a **`DiscoveryBundle`** → warm-starts the swarm's blackboard (skip rediscovery, straight to proving) |
+| **Pentest-Swarm** ★ | autonomous exploitation | consumes discovery; emits a verified **`AssessmentSnapshot`** (`scan --format snapshot`) |
+| **[Engira](https://github.com/Armur-Ai/Engira)** | triage & vulnerability intel | consumes the snapshot → prioritized triage + CVE enrichment |
+| **[Dhantra](https://github.com/Armur-Ai/Dhantra)** | remediation | consumes the snapshot → a `RemediationRequest` → authorized fix plan |
+| **[Akira](https://github.com/Armur-Ai/Akira)** | scenario replay | consumes the snapshot → a replayable attack scenario |
+
+Every edge is a contract, not a call: a producer whose schema major Pentest-Swarm can't read
+is **rejected at the seam** (`CheckEnvelope`), never mis-parsed — so the suite stays honest as
+each tool version-skews on its own cadence. Offense is a *composition of tools*; this is the
+backbone that lets them compose.
+
+> **Defending, not attacking?** The same pattern runs in reverse for defense, with
+> **[Heramba](https://github.com/Armur-Ai/heramba)** as the centrepiece orchestrating
+> `agat`, `byakugan`, `sharingan`, and `skillscan`. See the Heramba README.
+
+---
+
 ## Comparison
 
 How we position vs. the rest of the ecosystem. We'll ship real benchmark numbers in a future release (see the [benchmarks roadmap](ROADMAP.md)).
