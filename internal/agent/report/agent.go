@@ -122,6 +122,7 @@ func summarizeAttackPath(findings []pipeline.ClassifiedFinding, objective string
 	if label == "" {
 		label = "full compromise"
 	}
+	fallbacks := g.StepFallbacks(path, attackgraph.ObjectiveID())
 	out := []string{fmt.Sprintf("Most-likely path to %q — %.0f%% combined exploitability:", label, prob*100)}
 	for i, e := range path {
 		fl, tl := e.From, e.To
@@ -136,6 +137,16 @@ func summarizeAttackPath(findings []pipeline.ClassifiedFinding, objective string
 			// A step an external oracle proved is certain, not estimated — mark
 			// it so the reader knows the path isn't purely scored.
 			line += " ✅ verified"
+		}
+		// If this step fails, name the best alternate route that still reaches
+		// the objective — so the reader (and a re-run) knows the path is robust.
+		if i < len(fallbacks) && len(fallbacks[i]) > 0 {
+			alt := fallbacks[i][0]
+			al := alt.To
+			if n := g.Node(alt.To); n != nil && n.Label != "" {
+				al = n.Label
+			}
+			line += fmt.Sprintf("  (fallback: → [%s] → %s, %.0f%%)", alt.Type, al, alt.Exploitability*100)
 		}
 		out = append(out, line)
 	}
