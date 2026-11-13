@@ -3,6 +3,7 @@ package attackgraph
 import (
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -163,6 +164,17 @@ func TestToJSON_CarriesFixPlanAndChokeAnnotations(t *testing.T) {
 	}
 	if c.FixRank != 1 || !c.InMinimalSet || c.PathsCut != 2 {
 		t.Errorf("choke node C annotations off: %+v", c)
+	}
+}
+
+func TestRenderHTML_RingsTheMinimalFixSet(t *testing.T) {
+	g := buildChoke()
+	html := string(g.RenderHTML("demo"))
+	if !strings.Contains(html, "fix plan:") {
+		t.Error("attack map should carry a fix-plan header note")
+	}
+	if !strings.Contains(html, ">FIX<") {
+		t.Error("attack map should ring the minimal fix set with a FIX badge")
 	}
 }
 

@@ -203,6 +203,16 @@ func (g *Graph) RenderHTML(title string) []byte {
 	_, path, prob := g.BestPathToObjective(objectiveID)
 	onEdge, onNode := pathSets(path)
 
+	// Fix-plan: ring the minimal set of findings whose remediation closes the
+	// proven-path surface, so the map answers "what do I fix first?".
+	plan := g.FixPlanToObjective(objectiveID, 0)
+	inMinimal := map[string]bool{}
+	closedByMinimal := 0
+	for _, fi := range plan.MinimalSet {
+		inMinimal[fi.NodeID] = true
+		closedByMinimal += fi.PathsCut
+	}
+
 	var b strings.Builder
 	fmt.Fprintf(&b, `<!doctype html><html><head><meta charset="utf-8"><title>%s — attack map</title>
 <style>html,body{margin:0;background:%s;font-family:-apple-system,Segoe UI,Roboto,sans-serif}
@@ -263,6 +273,13 @@ func (g *Graph) RenderHTML(title string) []byte {
 		}
 		fmt.Fprintf(&b, `<rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" rx="11" fill="#0f1420" stroke="%s" stroke-width="%s" %s/>`,
 			p.x, p.y, nodeW, nodeH, col, sw, glow)
+		// Minimal-fix-set choke point: amber dashed ring + a FIX badge.
+		if inMinimal[n.ID] {
+			fmt.Fprintf(&b, `<rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" rx="14" fill="none" stroke="%s" stroke-width="2" stroke-dasharray="4 4"/>`,
+				p.x-5, p.y-5, nodeW+10, nodeH+10, colAmber)
+			fmt.Fprintf(&b, `<rect x="%.0f" y="%.0f" width="34" height="16" rx="8" fill="%s"/><text x="%.0f" y="%.0f" font-size="10" fill="#0f1420" font-weight="700" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">FIX</text>`,
+				p.x+nodeW-34, p.y-13, colAmber, p.x+nodeW-17, p.y-1)
+		}
 		fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="9.5" fill="%s" font-family="ui-monospace,Menlo,monospace" letter-spacing="1">%s</text>`,
 			p.x+14, p.y+20, col, strings.ToUpper(string(n.Type)))
 		fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="14" fill="%s" font-weight="600">%s</text>`,
@@ -277,6 +294,11 @@ func (g *Graph) RenderHTML(title string) []byte {
 	}
 	fmt.Fprintf(&b, `<text x="46" y="74" font-size="14" fill="%s" font-family="ui-monospace,Menlo,monospace">%s   ·   %s</text>`,
 		colWhite, esc(clip("goal: "+title, 60)), sub)
+	if len(plan.MinimalSet) > 0 && plan.TotalPaths > 0 {
+		pct := float64(closedByMinimal) / float64(plan.TotalPaths) * 100
+		fmt.Fprintf(&b, `<text x="46" y="94" font-size="13" fill="%s" font-family="ui-monospace,Menlo,monospace">fix plan: remediate the %d ringed finding(s) to close %.0f%% of %d proven path(s)</text>`,
+			colAmber, len(plan.MinimalSet), pct, plan.TotalPaths)
+	}
 	legend := []struct{ l, c string }{{"entry", colCyan}, {"endpoint", colPurple}, {"token/secret", colAmber}, {"identity", colGreen}, {"capability", colRed}}
 	lx := 44.0
 	ly := height - 34
