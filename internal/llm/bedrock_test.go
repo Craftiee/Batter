@@ -2,8 +2,10 @@ package llm
 
 import (
 	"context"
+	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -24,6 +26,112 @@ func TestAWSCredentialModeFor(t *testing.T) {
 	}
 	if got := awsCredentialModeFor("", "", ""); got != awsCredentialDefault {
 		t.Fatalf("empty config should use the default chain, got %v", got)
+	}
+}
+
+// TestNewBedrockProvider_Timeout pins the request budget on the Bedrock
+// client. The SDK otherwise falls back to its default BuildableClient, which
+// has no overall request timeout, so a blackholed connection blocks the
+// report stage forever and the retry loop never sees an error to retry (the
+// same failure form issue #67 took on Claude). Every other HTTP-based
+// provider in this package already carries a non-zero timeout.
+func TestNewBedrockProvider_Timeout(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  BedrockProviderConfig
+		want time.Duration
+	}{
+		{
+			name: "unset falls back to the package default",
+			cfg:  BedrockProviderConfig{Model: "zai.glm-5", AWSAccessKeyID: "AKIA", AWSSecretAccessKey: "secret"},
+			want: defaultBedrockTimeout,
+		},
+		{
+			name: "explicit timeout is honoured",
+			cfg:  BedrockProviderConfig{Model: "zai.glm-5", AWSAccessKeyID: "AKIA", AWSSecretAccessKey: "secret", Timeout: 90 * time.Second},
+			want: 90 * time.Second,
+		},
+		{
+			name: "non-positive timeout falls back to the default",
+			cfg:  BedrockProviderConfig{Model: "zai.glm-5", AWSAccessKeyID: "AKIA", AWSSecretAccessKey: "secret", Timeout: -1},
+			want: defaultBedrockTimeout,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			p := NewBedrockProvider(tc.cfg)
+
+			if p.timeout != tc.want {
+				t.Errorf("provider timeout = %v, want %v", p.timeout, tc.want)
+			}
+
+			cfg, err := p.loadAWSConfig(context.Background())
+			if err != nil {
+				t.Fatalf("loadAWSConfig: %v", err)
+			}
+			if cfg.HTTPClient == nil {
+				t.Fatal("cfg.HTTPClient = nil, want an injected client carrying the timeout")
+			}
+		})
+	}
+}
+
+// TestBedrockProvider_Complete_TimesOutOnStalledConnection reproduces the
+// report-stage hang: the server accepts the request and then goes silent.
+// Complete must return an error instead of parking on the socket forever.
+// The SDK is pointed at a local blackhole listener through the AWS-standard
+// AWS_ENDPOINT_URL override, so no AWS access and no code changes are needed.
+func TestBedrockProvider_Complete_TimesOutOnStalledConnection(t *testing.T) {
+	release := make(chan struct{})
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			// Blackhole: hold the connection open without ever responding.
+			go func(c net.Conn) {
+				<-release
+				c.Close()
+			}(conn)
+		}
+	}()
+	// Deferred last-in-first-out, so release is closed before ln.Close()
+	// ends the accept loop.
+	defer ln.Close()
+	defer close(release)
+
+	t.Setenv("AWS_ENDPOINT_URL", "http://"+ln.Addr().String())
+
+	p := NewBedrockProvider(BedrockProviderConfig{
+		Model:              "zai.glm-5",
+		Region:             "us-east-1",
+		AWSAccessKeyID:     "AKIAEXAMPLE",
+		AWSSecretAccessKey: "secret",
+		Timeout:            200 * time.Millisecond,
+	})
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := p.Complete(context.Background(), CompletionRequest{
+			Messages: []Message{{Role: "user", Content: "Hello"}},
+		})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("Complete returned no error, want a timeout error")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Complete blocked on a stalled connection; the request timeout is not being applied")
 	}
 }
 

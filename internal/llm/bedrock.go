@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"math"
 	"sync"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/bedrock"
@@ -17,6 +19,12 @@ import (
 	brtypes "github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 	smithy "github.com/aws/smithy-go"
 )
+
+// defaultBedrockTimeout bounds a single Converse request. Report generation is
+// one large completion, so this is generous; past it the connection is dead
+// and we would rather fail loudly than park the report stage forever. Matches
+// the budget the other HTTP-based providers in this package already use.
+const defaultBedrockTimeout = 10 * time.Minute
 
 // awsCredentialMode is how Bedrock selects AWS credentials.
 type awsCredentialMode int
@@ -49,6 +57,11 @@ type BedrockProviderConfig struct {
 	AWSSessionToken    string
 	ContextWindow      int
 	MaxRetries         int
+	// Timeout bounds a single request. Zero means defaultBedrockTimeout.
+	// The AWS SDK otherwise falls back to its default BuildableClient, which
+	// has no overall request timeout, so a blackholed connection blocks
+	// indefinitely and the retry loop never sees an error to retry.
+	Timeout time.Duration
 }
 
 // bedrockConverse is the subset of the Bedrock Runtime client the provider
@@ -69,6 +82,7 @@ type BedrockProvider struct {
 	sessionToken  string
 	contextWindow int
 	maxRetries    int
+	timeout       time.Duration
 
 	mu       sync.Mutex
 	converse bedrockConverse
@@ -86,6 +100,9 @@ func NewBedrockProvider(cfg BedrockProviderConfig) *BedrockProvider {
 	if cfg.Region == "" {
 		cfg.Region = "us-east-1"
 	}
+	if cfg.Timeout <= 0 {
+		cfg.Timeout = defaultBedrockTimeout
+	}
 	return &BedrockProvider{
 		model:         cfg.Model,
 		region:        cfg.Region,
@@ -95,6 +112,7 @@ func NewBedrockProvider(cfg BedrockProviderConfig) *BedrockProvider {
 		sessionToken:  cfg.AWSSessionToken,
 		contextWindow: cfg.ContextWindow,
 		maxRetries:    cfg.MaxRetries,
+		timeout:       cfg.Timeout,
 	}
 }
 
@@ -107,6 +125,9 @@ func (b *BedrockProvider) loadAWSConfig(ctx context.Context) (aws.Config, error)
 	if b.region != "" {
 		opts = append(opts, awsconfig.WithRegion(b.region))
 	}
+	opts = append(opts, awsconfig.WithHTTPClient(
+		awshttp.NewBuildableClient().WithTimeout(b.timeout),
+	))
 	switch awsCredentialModeFor(b.accessKey, b.secret, b.profile) {
 	case awsCredentialStatic:
 		opts = append(opts, awsconfig.WithCredentialsProvider(
