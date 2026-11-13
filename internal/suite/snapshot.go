@@ -26,9 +26,20 @@ func SnapshotFromGraph(g *attackgraph.Graph, objective, revision string) contrac
 		}
 		snap.Nodes = append(snap.Nodes, gn)
 	}
+	// Edge ids include the type so distinct parallel transitions stay distinct,
+	// and identical duplicates (e.g. two SSRF findings each wiring the shared
+	// cloud-credential capability to the objective) are emitted once — otherwise
+	// the snapshot would carry duplicate edge ids and fail contracts.Validate at
+	// the consumer. Path steps reference the same ids, so they always resolve.
+	seen := map[string]bool{}
 	for _, e := range g.Edges() {
+		id := edgeID(e)
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
 		snap.Edges = append(snap.Edges, contracts.GraphEdge{
-			ID:             e.From + "->" + e.To,
+			ID:             id,
 			From:           e.From,
 			To:             e.To,
 			Kind:           string(e.Type),
@@ -42,7 +53,7 @@ func SnapshotFromGraph(g *attackgraph.Graph, objective, revision string) contrac
 			_ = entry
 			for _, e := range path {
 				ap.Steps = append(ap.Steps, contracts.PathStep{
-					EdgeID:   e.From + "->" + e.To,
+					EdgeID:   edgeID(e),
 					Verified: e.Verified,
 				})
 			}
@@ -50,6 +61,13 @@ func SnapshotFromGraph(g *attackgraph.Graph, objective, revision string) contrac
 		}
 	}
 	return snap
+}
+
+// edgeID is the stable wire id for a graph edge: source, target, and type, so
+// two distinct parallel transitions keep distinct ids while an exact-duplicate
+// edge collapses to one.
+func edgeID(e attackgraph.Edge) string {
+	return e.From + "->" + e.To + "->" + string(e.Type)
 }
 
 // SnapshotEnvelope wraps a snapshot in a Swarm-attributed suite envelope.
