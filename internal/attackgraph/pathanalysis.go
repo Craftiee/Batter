@@ -95,6 +95,60 @@ func (g *Graph) EnumeratePaths(from, to string, limit int) []Path {
 	return out
 }
 
+// nodesThatReach returns the set of node ids from which `to` is reachable
+// (reverse BFS over directed edges). `to` itself is included. Used to tell
+// whether an alternative next-hop still leads to the objective.
+func (g *Graph) nodesThatReach(to string) map[string]bool {
+	rev := map[string][]string{}
+	for u, es := range g.adj {
+		for _, e := range es {
+			rev[e.To] = append(rev[e.To], u)
+		}
+	}
+	seen := map[string]bool{to: true}
+	q := []string{to}
+	for len(q) > 0 {
+		n := q[0]
+		q = q[1:]
+		for _, p := range rev[n] {
+			if !seen[p] {
+				seen[p] = true
+				q = append(q, p)
+			}
+		}
+	}
+	return seen
+}
+
+// StepFallbacks returns, for each step edge of `path`, the alternative edges
+// leaving the same source node that STILL reach `objective` — the backup routes
+// a planner can swap in when the primary step fails verification, instead of
+// abandoning the whole path. The chosen edge is excluded; each step's
+// alternatives are sorted by descending exploitability. objective defaults to
+// the built-graph objective.
+func (g *Graph) StepFallbacks(path []Edge, objective string) [][]Edge {
+	if objective == "" {
+		objective = objectiveID
+	}
+	reach := g.nodesThatReach(objective)
+	out := make([][]Edge, len(path))
+	for i, step := range path {
+		chosen := edgeKey(step)
+		var alts []Edge
+		for _, e := range g.adj[step.From] {
+			if edgeKey(e) == chosen || e.To == step.From {
+				continue // the chosen edge, or a self-loop
+			}
+			if reach[e.To] {
+				alts = append(alts, e)
+			}
+		}
+		sort.SliceStable(alts, func(a, b int) bool { return alts[a].Exploitability > alts[b].Exploitability })
+		out[i] = alts
+	}
+	return out
+}
+
 // FixImpact scores one remediable finding by its leverage over the attack
 // surface: how many of the current entry→objective paths run through it, and
 // what the best surviving path looks like once it is fixed.

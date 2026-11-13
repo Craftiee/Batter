@@ -167,6 +167,58 @@ func TestToJSON_CarriesFixPlanAndChokeAnnotations(t *testing.T) {
 	}
 }
 
+func TestStepFallbacks_OffersBackupRoutesToObjective(t *testing.T) {
+	// entry has two routes into the choke point C (via A at 0.9, via B at 0.5).
+	// The best path goes entry→A→C→objective; at the first step, entry→B is a
+	// fallback that still reaches the objective.
+	g := buildChoke()
+	path, _ := g.ShortestPath(EntryID, objectiveID)
+	if len(path) == 0 {
+		t.Fatal("expected a path")
+	}
+	fb := g.StepFallbacks(path, objectiveID)
+	if len(fb) != len(path) {
+		t.Fatalf("fallbacks length %d != path length %d", len(fb), len(path))
+	}
+	// First step is entry→A; its fallback should be entry→B (reaches C→objective).
+	if path[0].From != EntryID {
+		t.Fatalf("unexpected first step %+v", path[0])
+	}
+	found := false
+	for _, alt := range fb[0] {
+		if alt.To == "B" {
+			found = true
+		}
+		if alt.To == path[0].To {
+			t.Error("the chosen edge must not appear as its own fallback")
+		}
+	}
+	if !found {
+		t.Errorf("expected entry→B as a fallback for the first step, got %+v", fb[0])
+	}
+}
+
+func TestStepFallbacks_NoDeadEndAlternatives(t *testing.T) {
+	// entry→A→objective is the path. entry also has an edge to a dead-end node D
+	// that never reaches the objective — it must NOT be offered as a fallback.
+	g := New()
+	g.AddNode(Node{ID: EntryID, Type: NodeEntry, Label: "attacker"})
+	g.AddNode(Node{ID: objectiveID, Type: NodeObjective, Label: "jewel"})
+	finding(g, "A", "rce", "RCE")
+	finding(g, "D", "recon", "dead end")
+	g.AddEdge(Edge{From: EntryID, To: "A", Exploitability: 0.8})
+	g.AddEdge(Edge{From: "A", To: objectiveID, Exploitability: 0.9})
+	g.AddEdge(Edge{From: EntryID, To: "D", Exploitability: 0.7}) // D reaches nothing
+
+	path, _ := g.ShortestPath(EntryID, objectiveID)
+	fb := g.StepFallbacks(path, objectiveID)
+	for _, alt := range fb[0] {
+		if alt.To == "D" {
+			t.Errorf("dead-end node D must not be a fallback: %+v", fb[0])
+		}
+	}
+}
+
 func TestRenderHTML_RingsTheMinimalFixSet(t *testing.T) {
 	g := buildChoke()
 	html := string(g.RenderHTML("demo"))
