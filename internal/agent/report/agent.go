@@ -111,6 +111,7 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 
 	// Rank the highest-leverage remediations by how many proven paths each closes.
 	report.FixPlan = summarizeFixPlan(findings, campaign.Objective)
+	report.FixPlanRanked = rankFixPlan(findings, campaign.Objective)
 
 	// Build risk summary
 	report.RiskSummary = buildRiskSummary(findings)
@@ -242,6 +243,34 @@ func summarizeFixPlan(findings []pipeline.ClassifiedFinding, objective string) [
 		}
 		out = append(out, fmt.Sprintf("Minimal fix set (%d): %s — %s.",
 			len(plan.MinimalSet), strings.Join(labels, ", "), verb))
+	}
+	return out
+}
+
+// rankFixPlan returns the structured fix-plan ranking (per finding: proven
+// paths its fix closes + whether it's in the minimal surface-closing set), for
+// SARIF/API consumers that want to prioritise by paths-closed rather than CVSS.
+// Empty when the objective isn't reachable from the findings.
+func rankFixPlan(findings []pipeline.ClassifiedFinding, objective string) []pipeline.FixRank {
+	g := attackgraph.BuildFromFindings(findings, objective)
+	plan := g.FixPlanToObjective(attackgraph.ObjectiveID(), 0)
+	if plan.TotalPaths == 0 || len(plan.PerFinding) == 0 {
+		return nil
+	}
+	inMinimal := map[string]bool{}
+	for _, fi := range plan.MinimalSet {
+		inMinimal[fi.NodeID] = true
+	}
+	out := make([]pipeline.FixRank, 0, len(plan.PerFinding))
+	for _, fi := range plan.PerFinding {
+		out = append(out, pipeline.FixRank{
+			Finding:      fi.Label,
+			Class:        fi.Class,
+			PathsCut:     fi.PathsCut,
+			PathsTotal:   fi.PathsTotal,
+			FractionCut:  fi.FractionCut,
+			InMinimalSet: inMinimal[fi.NodeID],
+		})
 	}
 	return out
 }

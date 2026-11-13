@@ -32,6 +32,14 @@ func (r *Renderer) ToSARIF(report *pipeline.PentestReport) ([]byte, error) {
 	var results []sarifResult
 	seen := map[string]struct{}{}
 
+	// Index the attack-graph fix plan by finding title so each result can carry
+	// its remediation leverage — how many proven paths closing it neutralises —
+	// letting a code-scanning reviewer prioritise by paths-closed, not CVSS.
+	fixByFinding := make(map[string]pipeline.FixRank, len(report.FixPlanRanked))
+	for _, fr := range report.FixPlanRanked {
+		fixByFinding[fr.Finding] = fr
+	}
+
 	for _, f := range report.Findings {
 		ruleID := sanitiseRuleID(f.Title)
 		if _, dup := seen[ruleID]; !dup {
@@ -61,6 +69,13 @@ func (r *Renderer) ToSARIF(report *pipeline.PentestReport) ([]byte, error) {
 			if f.VerifiedBy != "" {
 				props["verified_by"] = f.VerifiedBy
 			}
+		}
+		// Attack-graph fix-plan leverage, when this finding sits on a proven path.
+		if fr, ok := fixByFinding[f.Title]; ok {
+			props["fix_paths_cut"] = fr.PathsCut
+			props["fix_paths_total"] = fr.PathsTotal
+			props["fix_fraction_cut"] = fmt.Sprintf("%.2f", fr.FractionCut)
+			props["fix_in_minimal_set"] = fr.InMinimalSet
 		}
 		results = append(results, sarifResult{
 			RuleID:     ruleID,

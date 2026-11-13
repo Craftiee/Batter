@@ -279,10 +279,11 @@ type PentestReport struct {
 	Methodology      string            `json:"methodology"`
 	Findings         []ReportFinding   `json:"findings"`
 	AttackNarrative  string            `json:"attack_narrative"`
-	Techniques       []string          `json:"techniques,omitempty"`  // MITRE ATT&CK technique IDs the swarm exercised
-	KillChains       []string          `json:"kill_chains,omitempty"` // cross-finding kill-chains composed across the engagement
-	AttackPath       []string          `json:"attack_path,omitempty"` // most-likely planned path to the objective (attack-graph)
-	FixPlan          []string          `json:"fix_plan,omitempty"`    // highest-leverage remediations ranked by proven-paths closed (attack-graph cut-set)
+	Techniques       []string          `json:"techniques,omitempty"`      // MITRE ATT&CK technique IDs the swarm exercised
+	KillChains       []string          `json:"kill_chains,omitempty"`     // cross-finding kill-chains composed across the engagement
+	AttackPath       []string          `json:"attack_path,omitempty"`     // most-likely planned path to the objective (attack-graph)
+	FixPlan          []string          `json:"fix_plan,omitempty"`        // highest-leverage remediations ranked by proven-paths closed (attack-graph cut-set)
+	FixPlanRanked    []FixRank         `json:"fix_plan_ranked,omitempty"` // structured form of FixPlan, keyed by finding title (for SARIF/API consumers)
 	RiskSummary      RiskSummary       `json:"risk_summary"`
 	RemediationPlan  []RemediationItem `json:"remediation_plan"`
 	GeneratedAt      time.Time         `json:"generated_at"`
@@ -293,6 +294,18 @@ type PentestReport struct {
 	// isn't available (no metered provider, or campaign aborted before
 	// spend was tallied).
 	ROIFooter string `json:"roi_footer,omitempty"`
+}
+
+// FixRank is one finding's leverage in the attack-graph fix plan: how many
+// proven entry→objective paths its remediation closes, and whether it is part
+// of the minimal surface-closing set. Keyed to a finding by Finding (its title).
+type FixRank struct {
+	Finding      string  `json:"finding"`
+	Class        string  `json:"class,omitempty"`
+	PathsCut     int     `json:"paths_cut"`
+	PathsTotal   int     `json:"paths_total"`
+	FractionCut  float64 `json:"fraction_cut"`
+	InMinimalSet bool    `json:"in_minimal_set"`
 }
 
 // ReportFinding is a finding formatted for the report.

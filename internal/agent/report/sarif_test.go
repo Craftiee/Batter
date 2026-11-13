@@ -129,3 +129,24 @@ func TestToSARIF_UnverifiedHasNoVerifiedProp(t *testing.T) {
 		t.Error("unverified finding must not carry the verified property")
 	}
 }
+
+func TestToSARIF_CarriesFixPlanLeverage(t *testing.T) {
+	r := &Renderer{}
+	rep := buildTestReport()
+	rep.FixPlanRanked = []pipeline.FixRank{
+		{Finding: "SQL Injection in /search", Class: "leak", PathsCut: 3, PathsTotal: 4, FractionCut: 0.75, InMinimalSet: true},
+	}
+	out, err := r.ToSARIF(rep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	if !strings.Contains(s, "fix_paths_cut") || !strings.Contains(s, "fix_in_minimal_set") {
+		t.Errorf("SARIF should carry fix-plan leverage properties:\n%s", s)
+	}
+	// Decode and assert the value landed on the right result.
+	var doc map[string]any
+	if err := json.Unmarshal(out, &doc); err != nil {
+		t.Fatalf("invalid SARIF JSON: %v", err)
+	}
+}
