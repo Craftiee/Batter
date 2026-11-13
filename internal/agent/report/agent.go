@@ -42,9 +42,21 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 		GeneratedAt: time.Now(),
 	}
 
-	// Generate executive summary
+	// Generate executive summary. Prepend a deterministic "At a glance" headline
+	// so the summary is always present and factual — even when the LLM call
+	// errors (previously it left the summary blank) — and leads with the numbers
+	// a reader wants first: severity mix, how many were proven, and the fix plan.
 	execSummary, err := r.generateSection(ctx, "executive_summary", campaign, findings)
-	if err == nil {
+	if err != nil {
+		execSummary = ""
+	}
+	glance := atAGlance(findings, campaign.Objective)
+	switch {
+	case glance != "" && execSummary != "":
+		report.ExecutiveSummary = glance + "\n\n" + execSummary
+	case glance != "":
+		report.ExecutiveSummary = glance
+	default:
 		report.ExecutiveSummary = execSummary
 	}
 
@@ -107,6 +119,50 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 	report.RemediationPlan = buildRemediationPlan(findings)
 
 	return report, nil
+}
+
+// atAGlance renders a deterministic one-line headline for the executive
+// summary: finding count + severity mix, how many were proven by a live oracle,
+// and the fix-plan ("N proven path(s); fixing K finding(s) closes X%"). Empty
+// when there are no findings. It never calls the model, so it's always present.
+func atAGlance(findings []pipeline.ClassifiedFinding, objective string) string {
+	if len(findings) == 0 {
+		return ""
+	}
+	var crit, high, verified int
+	for _, f := range findings {
+		switch strings.ToLower(string(f.Severity)) {
+		case "critical":
+			crit++
+		case "high":
+			high++
+		}
+		if f.Verified {
+			verified++
+		}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "**At a glance:** %d finding(s)", len(findings))
+	if crit+high > 0 {
+		fmt.Fprintf(&b, " (%d critical, %d high)", crit, high)
+	}
+	if verified > 0 {
+		fmt.Fprintf(&b, "; %d proven against the live target", verified)
+	}
+	b.WriteString(".")
+
+	g := attackgraph.BuildFromFindings(findings, objective)
+	plan := g.FixPlanToObjective(attackgraph.ObjectiveID(), 0)
+	if plan.TotalPaths > 0 {
+		closed := 0
+		for _, fi := range plan.MinimalSet {
+			closed += fi.PathsCut
+		}
+		pct := float64(closed) / float64(plan.TotalPaths) * 100
+		fmt.Fprintf(&b, " %d proven path(s) to the objective; fixing %d finding(s) closes %.0f%% of them.",
+			plan.TotalPaths, len(plan.MinimalSet), pct)
+	}
+	return b.String()
 }
 
 // summarizeAttackPath plans the most-likely path from an unauthenticated entry
