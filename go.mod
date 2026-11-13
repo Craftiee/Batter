@@ -3,7 +3,7 @@ module github.com/Armur-Ai/Pentest-Swarm-AI
 go 1.26
 
 require (
-	github.com/Armur-Ai/armur-contracts v0.0.0-20261113094007-e1e2a77cb5ac
+	github.com/Armur-Ai/armur-contracts v0.0.0-20261113115408-e21a141b14a3
 	github.com/anthropics/anthropic-sdk-go v1.26.0
 	github.com/aws/aws-sdk-go-v2 v1.47.2
 	github.com/aws/aws-sdk-go-v2/config v1.33.8

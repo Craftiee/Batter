@@ -72,6 +72,12 @@ func EnvelopeToPack(env contracts.Envelope) (*ctxpack.Pack, error) {
 	if err := env.Decode(&b); err != nil {
 		return nil, fmt.Errorf("suite: decode DiscoveryBundle: %w", err)
 	}
+	// Reject a structurally malformed bundle (missing values, dup refs) before
+	// seeding the blackboard from it — a bad import must not silently warm-start
+	// the swarm with garbage endpoints.
+	if err := b.Validate(); err != nil {
+		return nil, fmt.Errorf("suite: %w", err)
+	}
 	return DiscoveryBundleToPack(b), nil
 }
 

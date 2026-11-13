@@ -54,6 +54,19 @@ func TestEnvelopeToPackRoundTrip(t *testing.T) {
 	}
 }
 
+func TestEnvelopeToPackRejectsMalformedBundle(t *testing.T) {
+	bad := contracts.DiscoveryBundle{
+		BundleID: "b-bad",
+		Components: []contracts.ComponentObservation{
+			{Kind: "endpoint", Value: ""}, // empty value — structurally invalid
+		},
+	}
+	env, _ := contracts.NewEnvelope(contracts.NSHayagriva, contracts.Producer{Product: "hayagriva"}, "DiscoveryBundle", bad)
+	if _, err := EnvelopeToPack(env); err == nil {
+		t.Fatal("a malformed bundle (empty component value) must be rejected, not seeded")
+	}
+}
+
 func TestMergePacks(t *testing.T) {
 	a := DiscoveryBundleToPack(sampleBundle())
 	b := DiscoveryBundleToPack(sampleBundle()) // same endpoints -> deduped
