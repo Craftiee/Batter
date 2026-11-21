@@ -6,6 +6,19 @@
   <strong>❤️ Loved by bug-bounty hunters, security researchers, pentesters, CTF players, and enterprise teams.</strong>
 </p>
 
+<p align="center">
+  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Hosted%20by-armur.ai-0E9F6E?style=for-the-badge&logo=icloud&logoColor=white" alt="Hosted by Armur AI"></a>
+  <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Book%20a-demo-111111?style=for-the-badge&logo=googlecalendar&logoColor=white" alt="Book a demo"></a>
+  <a href="https://www.blackhat.com/"><img src="https://img.shields.io/badge/Black%20Hat%20Arsenal-India-000000?style=for-the-badge&logo=hackaday&logoColor=white" alt="Presented at Black Hat Arsenal — India"></a>
+  <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><img src="https://img.shields.io/badge/Docs-read-0b7285?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation"></a>
+  <a href="https://discord.gg/6qtkhpW8tk"><img src="https://img.shields.io/badge/Discord-join%20the%20swarm-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
+  <img src="https://img.shields.io/github/stars/Armur-Ai/Pentest-Swarm-AI?style=for-the-badge&color=f59e0b" alt="Stars">
+  <img src="https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go" alt="Go">
+  <img src="https://img.shields.io/badge/License-AGPL%203.0-blue?style=for-the-badge" alt="License">
+  <img src="https://img.shields.io/badge/AI-Claude%20%7C%20Ollama-purple?style=for-the-badge" alt="AI">
+  <img src="https://img.shields.io/badge/status-alpha-orange?style=for-the-badge" alt="Status">
+</p>
+
 <h1 align="center">It doesn't just scan. It exploits — and proves it.</h1>
 
 <p align="center">
@@ -40,25 +53,16 @@
 > - 🛡️ **Safe by design** — fail-closed scope, egress guard, target authorization, and a full audit trail, so a scan only ever touches what you told it to.
 > - 🎯 **Drop-in use cases** — API security, external ASM, CI/CD, GraphQL, OWASP Top 10, internal network, CTF — each a one-command [playbook](#use-cases).
 
+<p align="center">
+  <img src="docs/pentest-swarm-concurrency.png" alt="A concurrent swarm at the exploit stage — sequential recon and classification feed many exploit agents working concurrently on the same campaign, converging into one aggregated report" width="100%">
+</p>
+
 > ### ☁️ Don't want to self-host?
 > **Armur AI runs Pentest-Swarm for you** — continuous scheduled pentests, human-reviewed reports, a hosted dashboard, and compliance-ready reporting (SOC 2 · ISO 27001 · PCI · HIPAA). Same open-source engine, fully managed.
 >
 > **→ [Get started at armur.ai](https://armur.ai/?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)** &nbsp;·&nbsp; 📅 **[Book a 15-min demo](https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)** &nbsp;·&nbsp; [See pricing](https://armur.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)
 >
 > _The commercial platform is a distinct, managed product — and it tests **only assets you own**. We verify ownership of every in-scope domain and asset before any scan runs._
-
-<p align="center">
-  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Hosted%20by-armur.ai-0E9F6E?style=for-the-badge&logo=icloud&logoColor=white" alt="Hosted by Armur AI"></a>
-  <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Book%20a-demo-111111?style=for-the-badge&logo=googlecalendar&logoColor=white" alt="Book a demo"></a>
-  <a href="https://www.blackhat.com/"><img src="https://img.shields.io/badge/Black%20Hat%20Arsenal-India-000000?style=for-the-badge&logo=hackaday&logoColor=white" alt="Presented at Black Hat Arsenal — India"></a>
-  <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><img src="https://img.shields.io/badge/Docs-read-0b7285?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation"></a>
-  <a href="https://discord.gg/6qtkhpW8tk"><img src="https://img.shields.io/badge/Discord-join%20the%20swarm-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <img src="https://img.shields.io/github/stars/Armur-Ai/Pentest-Swarm-AI?style=for-the-badge&color=f59e0b" alt="Stars">
-  <img src="https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go" alt="Go">
-  <img src="https://img.shields.io/badge/License-AGPL%203.0-blue?style=for-the-badge" alt="License">
-  <img src="https://img.shields.io/badge/AI-Claude%20%7C%20Ollama-purple?style=for-the-badge" alt="AI">
-  <img src="https://img.shields.io/badge/status-alpha-orange?style=for-the-badge" alt="Status">
-</p>
 
 <p align="center">
   <sub>🏴 <strong>Presented at <a href="https://www.blackhat.com/">Black Hat Arsenal — India</a></strong> · the open-source pentest swarm, demoed live.</sub>
