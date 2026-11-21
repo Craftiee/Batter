@@ -53,6 +53,14 @@
 > - 🛡️ **Safe by design** — fail-closed scope, egress guard, target authorization, and a full audit trail, so a scan only ever touches what you told it to.
 > - 🎯 **Drop-in use cases** — API security, external ASM, CI/CD, GraphQL, OWASP Top 10, internal network, CTF — each a one-command [playbook](#use-cases).
 
+### 🚀 Shipped continuously — the most actively-developed autonomous-pentest repo
+
+Most "AI pentest" projects are a one-time drop. **Pentest Swarm ships new capabilities every month — 742 commits, 41 releases, and counting.** It's the most actively-developed autonomous-penetration-testing repo on GitHub, adapting to new models, new vulns, and new attacker techniques as they land. **[⭐ Star it](https://github.com/Armur-Ai/Pentest-Swarm-AI)** and put it to work in your company.
+
+<p align="center">
+  <img src="docs/velocity.png" alt="Shipping velocity in 2026 — cumulative commits climbing to 742 across the year with 41 releases; built continuously and accelerating" width="100%">
+</p>
+
 <p align="center">
   <img src="docs/pentest-swarm-concurrency.png" alt="A concurrent swarm at the exploit stage — sequential recon and classification feed many exploit agents working concurrently on the same campaign, converging into one aggregated report" width="100%">
 </p>
@@ -89,6 +97,10 @@
   <img src="docs/demo-tui.gif" alt="Pentest Swarm AI — the live swarm TUI: stigmergic blackboard, exploit-chain reasoning, and verified findings" width="900">
 </p>
 
+<p align="center">
+  <img src="docs/pentest-swarm-poc-verify.png" alt="Writes the exploit, verifies the result — each confirmed finding ships with a self-contained Python PoC that is safety-scanned, run in a sandboxed runner against the authorized target, checked against observed evidence, and handed over as runnable proof plus a receipt" width="100%">
+</p>
+
 ## Test at machine speed.
 
 > 📖 **New here? Start with the [documentation](https://armur-ai.github.io/Pentest-Swarm-AI/)** — quickstart, provider setup, CLI reference, and troubleshooting. (Or run `pentestswarm docs` to open it.)
@@ -113,7 +125,11 @@ Run it on **any model** — Claude, anything OpenAI-compatible (incl. **Together
 
 ---
 
-## The model is the engine. The harness is the car.
+## Why can't I just use Mythos or GPT-Cyber? Why do I need a harness?
+
+Point a bare model — or a thin agent like **Mythos** or **GPT-Cyber** — at a target and it has to *invent the harness on the fly*: how to run tools, how to chain findings, how to verify a result, how to stay in scope — **probabilistically, and differently every single run.** That's non-reproducible, and it's exactly where unsafe, unreliable behaviour creeps in. Pentest Swarm ships a harness that's **already built and hardened**, so the *same* run produces the *same* disciplined, in-scope, **verified** result. You get **deterministic structure wrapped around a probabilistic engine** — which beats a raw model every time.
+
+The way to picture it: **the model is the engine; the harness is the car.**
 
 Frontier models are getting absurdly powerful, and they'll keep getting better. But raw capability is an engine on a test stand: it revs, it roars, and it moves nothing. A 1,000-horsepower engine with no transmission, no chassis, no tires, and no traction doesn't win races — it doesn't even leave the garage. **To put that power on the road, you need the rest of the car.**
 
