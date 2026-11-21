@@ -1,16 +1,24 @@
 <p align="center">
-  <img src="banner/hero.svg" alt="Pentest Swarm AI — the first open-source pentesting tool built on a real swarm" width="880">
+  <img src="banner/hero.jpg" alt="Pentest Swarm — open-source autonomous penetration testing that doesn't just scan: it exploits and proves it with a working PoC" width="100%">
 </p>
 
-<h1 align="center">The open-source XBOW alternative —<br>an autonomous API &amp; web-app pentester.</h1>
+<p align="center">
+  <strong>❤️ Loved by bug-bounty hunters, security researchers, pentesters, CTF players, and enterprise teams.</strong>
+</p>
+
+<h1 align="center">It doesn't just scan. It exploits — and proves it.</h1>
 
 <p align="center">
-  <strong>Dozens of AI agents don't just scan — they <em>exploit</em>. They chain attacks (BOLA/IDOR, JWT forgery, mass assignment, SSRF, injection), build and score attack paths, and prove real vulnerabilities at machine speed.</strong>
+  <strong>Every other tool hands you a list of <em>maybes</em>. Pentest Swarm sends a swarm of AI agents to actually <strong>exploit</strong> the weaknesses they find, build a <strong>working proof-of-concept</strong>, and hand it to you — confirmed, reproducible findings instead of scanner noise.</strong>
 </p>
 <p align="center">
-  <sub>Built for <strong>pentesters</strong> · <strong>bug bounty hunters</strong> · <strong>red teamers</strong> · <strong>security researchers</strong></sub>
+  <sub>🛡️ <strong>Safe for real engagements.</strong> Hard guardrails — fail-closed scope, egress control, target authorization, and a full audit trail — keep the swarm strictly inside the assets you authorize; it never wanders onto surfaces you didn't name. Safe to point at bug-bounty and pentest targets.</sub>
 </p>
 <p align="center">
+  <sub>🔒 To prevent misuse, this free &amp; open-source edition runs with its most powerful capabilities deliberately limited. The <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm">commercial platform</a> unlocks the full offensive range — gated behind a <strong>strict verification that you own the assets you're testing</strong>.</sub>
+</p>
+<p align="center">
+  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><strong>☁️ Hosted version</strong></a> &middot;
   <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><strong>📖 Documentation</strong></a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
   <a href="#use-cases">Use Cases</a> &middot;
@@ -23,16 +31,25 @@
 </p>
 
 <!-- What it does, at a glance (scannable capability list) -->
-> **Pentest Swarm AI is an autonomous, open-source API & web-app pentester built on a _real_ swarm.** Dozens of AI agents coordinate through a shared stigmergic blackboard to exploit, chain, and *prove* vulnerabilities at machine speed.
+> **Pentest Swarm AI is an open-source, self-hosted automated penetration-testing platform built on a _real_ swarm.** Dozens of AI agents coordinate through a shared stigmergic blackboard to test, prove, and report on vulnerabilities across your APIs and web apps.
 >
-> - 🐝 **A real swarm, not a pipeline** — dozens of agents work your surface concurrently, coordinating via pheromone-weighted findings; attack chains *emerge* instead of being scripted.
-> - 💥 **Exploits, doesn't just scan** — chains BOLA/IDOR, JWT forgery, mass assignment, SSRF, SQLi/NoSQLi, GraphQL abuse — then captures evidence and writes the report.
-> - 🧠 **Any model, self-hosted** — Claude, Together AI (GLM/Qwen/DeepSeek), Gemini, OpenAI-compatible, or **fully local Ollama / LM Studio**. We're the harness that gives models hands.
-> - ✅ **Proof over maybes** — non-LLM verification oracles (OOB / differential / timing) confirm findings against the live target; proven ones get a VERIFIED badge.
-> - 🛡️ **Safe by construction** — fail-closed scope, egress guard, an authorization gate, and a full audit trail.
-> - 🎯 **Drop-in use cases** — bug bounty, external ASM, CI/CD, internal network, CTF, GraphQL, OWASP Top 10 — each a one-command [playbook](#use-cases).
+> - 🐝 **A real swarm, not a pipeline** — dozens of agents work your surface concurrently, coordinating via pheromone-weighted findings; test coverage *emerges* instead of being scripted.
+> - ✅ **Proof, not maybes** — non-LLM verification oracles (OOB / differential / timing) confirm each finding against the live target, so you get a VERIFIED badge and evidence, not a noisy "possible" list.
+> - 🧠 **Any model, self-hosted** — Claude, Together AI (GLM/Qwen/DeepSeek), Gemini, OpenAI-compatible, or **fully local Ollama / LM Studio**. Your data and your targets never leave your infrastructure.
+> - 📋 **Findings you can act on** — every result comes with evidence, severity, CVSS, and a graded report; the [Armur suite](#the-armur-suite--pentest-swarm-in-the-middle) carries it on to triage and remediation.
+> - 🛡️ **Safe by design** — fail-closed scope, egress guard, target authorization, and a full audit trail, so a scan only ever touches what you told it to.
+> - 🎯 **Drop-in use cases** — API security, external ASM, CI/CD, GraphQL, OWASP Top 10, internal network, CTF — each a one-command [playbook](#use-cases).
+
+> ### ☁️ Don't want to self-host?
+> **Armur AI runs Pentest-Swarm for you** — continuous scheduled pentests, human-reviewed reports, a hosted dashboard, and compliance-ready reporting (SOC 2 · ISO 27001 · PCI · HIPAA). Same open-source engine, fully managed.
+>
+> **→ [Get started at armur.ai](https://armur.ai/?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)** &nbsp;·&nbsp; 📅 **[Book a 15-min demo](https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)** &nbsp;·&nbsp; [See pricing](https://armur.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-hosted)
+>
+> _The commercial platform is a distinct, managed product — and it tests **only assets you own**. We verify ownership of every in-scope domain and asset before any scan runs._
 
 <p align="center">
+  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Hosted%20by-armur.ai-0E9F6E?style=for-the-badge&logo=icloud&logoColor=white" alt="Hosted by Armur AI"></a>
+  <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm"><img src="https://img.shields.io/badge/Book%20a-demo-111111?style=for-the-badge&logo=googlecalendar&logoColor=white" alt="Book a demo"></a>
   <a href="https://www.blackhat.com/"><img src="https://img.shields.io/badge/Black%20Hat%20Arsenal-India-000000?style=for-the-badge&logo=hackaday&logoColor=white" alt="Presented at Black Hat Arsenal — India"></a>
   <a href="https://armur-ai.github.io/Pentest-Swarm-AI/"><img src="https://img.shields.io/badge/Docs-read-0b7285?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://discord.gg/6qtkhpW8tk"><img src="https://img.shields.io/badge/Discord-join%20the%20swarm-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
@@ -48,8 +65,7 @@
 </p>
 
 <p align="center">
-  <strong>⚠️ Authorized use only.</strong> This is an autonomous offensive tool that sends <strong>real attack traffic to live targets</strong>. Use it only against systems you <strong>own</strong> or have <strong>explicit written authorization</strong> to test. Unauthorized use is a crime, and <strong>you are solely responsible</strong>. Scope is enforced fail-closed, and the tool makes you affirm authorization before it attacks a real target.<br>
-  <strong>Read the <a href="docs/RESPONSIBLE_USE.md">Responsible Use Policy</a> before you run anything.</strong>
+  <sub>🔒 <strong>Scope note:</strong> like any pentesting tool, run it only against assets you own or are authorized to test. Scope is enforced fail-closed and every run is scoped and audited. See <a href="docs/RESPONSIBLE_USE.md">Responsible Use</a>.</sub>
 </p>
 
 <!-- Once trendshift.io lists the repo, replace the numeric id below.
@@ -66,14 +82,14 @@
 
 
 <p align="center">
-  <img src="docs/demo-flashy.gif" alt="Pentest Swarm AI — live campaign demo" width="900">
+  <img src="docs/demo-tui.gif" alt="Pentest Swarm AI — the live swarm TUI: stigmergic blackboard, exploit-chain reasoning, and verified findings" width="900">
 </p>
 
-## Hack at machine speed.
+## Test at machine speed.
 
 > 📖 **New here? Start with the [documentation](https://armur-ai.github.io/Pentest-Swarm-AI/)** — quickstart, provider setup, CLI reference, and troubleshooting. (Or run `pentestswarm docs` to open it.)
 
-**XBOW** proved a point: AI can top the bug-bounty leaderboards. But XBOW is a **closed, hosted SaaS** — one agent, on their cloud, on their model, at their price. We think the future of offense is **open, self-hosted, and a swarm** — so we built it.
+**XBOW** proved a point: AI can find vulnerabilities as well as a top human tester. But XBOW is a **closed, hosted SaaS** — one agent, on their cloud, on their model, at their price. We think automated pentesting should be **open, self-hosted, and a swarm** — so you can run it on your own infrastructure, against your own assets, on the model you choose.
 
 ### Pentest Swarm vs. XBOW
 
@@ -83,13 +99,13 @@
 | **Self-hosted** | ✅ your infra, your model, $0 floor | ❌ their cloud, their bill |
 | **A real swarm** | ✅ dozens of agents, concurrent | ❌ single agent |
 
-Three structural wins — and the swarm is the one that compounds. This isn't a single planner LLM walking recon → classify → exploit → report down a fixed line. **Dozens of agents work your surface at once**, coordinating through a shared stigmergic blackboard: the instant a finding lands it wakes whichever agent it's relevant to, so a 1,000-subdomain target gets hit in parallel — **attacking at machine speed.** And unlike a scanner that spits out unverified "maybes," the swarm *exploits what it finds, proves it* with captured evidence, then writes the report.
+Three structural wins — and the swarm is the one that compounds. This isn't a single planner LLM walking recon → classify → test → report down a fixed line. **Dozens of agents work your surface at once**, coordinating through a shared stigmergic blackboard: the instant a finding lands it wakes whichever agent it's relevant to, so a 1,000-subdomain target gets covered in parallel — **testing at machine speed.** And unlike a scanner that spits out unverified "maybes," the swarm *proves what it finds* with captured evidence, then writes the report.
 
-**Who it's for:** pentesters covering a whole scope overnight · **bug bounty hunters** racing to first-blood on a fresh target · **red teamers** who need breadth fast · **researchers** pushing autonomous offense.
+**Who it's for:** security teams covering a whole scope overnight · **engineering teams** gating releases in CI/CD · **pentesters** who need breadth fast · **researchers** advancing automated security testing.
 
 Run it on **any model** — Claude, anything OpenAI-compatible (incl. **Together AI**'s hosted Llama/Qwen/DeepSeek), the new **security-tuned open models** (Pentest-R1 and the wave behind it), or **fully local Ollama / LM Studio**. We don't compete with those models — **we're the harness that gives them hands**: real tools, swarm coordination, scope safety, and evidence-backed reports. Air-gapped, zero API cost, and not one byte of your data leaving your box.
 
-*For **authorized testing only** — see the [full legal disclaimer](#legal--credits) and [Responsible Use Policy](docs/RESPONSIBLE_USE.md).*
+*Test only assets you own or are authorized to test — see [Responsible Use](docs/RESPONSIBLE_USE.md).*
 
 ---
 
@@ -109,7 +125,7 @@ Pentest Swarm is that car. The model is the engine you drop in; everything aroun
 | **Brakes & seatbelts** | fail-closed scope, egress guard, authorization gate, full audit trail | power you can't stop is a liability, not a feature |
 | **The finish line** | captured evidence + the graded report | the whole point — a *proven* result, not a chat transcript |
 
-And here's the part that compounds: **a better engine makes a better car — but only if the car can use it.** Every time the frontier moves, Pentest Swarm gets better *for free*, because the harness is model-agnostic: swap the engine, keep the car. We don't compete with the labs building the engines — we're the layer that lets anyone put that power on the road, on their own infra, for authorized offense.
+And here's the part that compounds: **a better engine makes a better car — but only if the car can use it.** Every time the frontier moves, Pentest Swarm gets better *for free*, because the harness is model-agnostic: swap the engine, keep the car. We don't compete with the labs building the engines — we're the layer that lets anyone put that power on the road, on their own infra, for authorized security testing.
 
 > No matter how good the model gets, something still has to give it hands, aim it at a target safely, coordinate it at scale, and prove what it found. That's the harness. That's the hard part. That's us.
 
@@ -227,7 +243,7 @@ Key behaviours:
 
 ---
 
-## The Armur offensive suite — Pentest-Swarm in the middle
+## The Armur suite — Pentest-Swarm in the middle
 
 Pentest-Swarm isn't a monolith. It's the **orchestrator at the centre of a suite of
 independent tools**, each shippable and usable on its own, that exchange evidence as
@@ -235,30 +251,11 @@ independent tools**, each shippable and usable on its own, that exchange evidenc
 That shared vocabulary is the *only* thing they depend on each other for — no tool imports
 another's code, so any one of them upgrades, ships, or runs standalone without touching the rest.
 
-```mermaid
-flowchart TB
-    classDef center fill:#0b3d2e,stroke:#39ff14,stroke-width:2px,color:#eafff0;
-    classDef tool fill:#141414,stroke:#555,color:#e8e8e8;
-    classDef bus fill:#1a1030,stroke:#a06bff,color:#f0e9ff;
+<p align="center">
+  <img src="docs/armur-offensive-architecture.png" alt="Armur offensive suite architecture — six independent tools on one evidence loop (discover, model, prove, decide, repair, re-verify). Pentest-Swarm is the autonomous-exploitation hub that proves findings; Hayagriva discovers, Trishul reads code, Akira builds the attack-path graph, Engira triages, Dhantra remediates — all exchanging versioned JSON envelopes over armur-contracts." width="100%">
+</p>
 
-    HAY["<b>Hayagriva</b><br/>discovery &amp; recon"]:::tool
-    PSW["<b>Pentest-Swarm</b> ★<br/>autonomous exploitation<br/>— the orchestrator —"]:::center
-    ENG["<b>Engira</b><br/>triage &amp; CVE intel"]:::tool
-    DHA["<b>Dhantra</b><br/>remediation plans"]:::tool
-    AKI["<b>Akira</b><br/>scenario replay"]:::tool
-
-    HAY -- "DiscoveryBundle" --> PSW
-    PSW -- "AssessmentSnapshot" --> ENG
-    PSW -- "AssessmentSnapshot" --> DHA
-    PSW -- "AssessmentSnapshot" --> AKI
-
-    BUS["<b>armur-contracts</b> — the shared evidence vocabulary<br/>versioned envelopes · schema-compatibility gated · the only shared dependency"]:::bus
-    HAY -.->|speaks| BUS
-    PSW -.->|speaks| BUS
-    ENG -.->|speaks| BUS
-    DHA -.->|speaks| BUS
-    AKI -.->|speaks| BUS
-```
+> **Open-source users get the whole suite — automatically.** You don't wire any of this together or install the pieces separately. **Pentest-Swarm pulls in the rest of the offensive suite (Akira, Hayagriva, and the others) as dependencies**, so the full evidence loop works out of the box with zero extra setup — you get all of the benefits by default.
 
 | Tool | Role | Produces → consumes |
 |---|---|---|
@@ -270,7 +267,7 @@ flowchart TB
 
 Every edge is a contract, not a call: a producer whose schema major Pentest-Swarm can't read
 is **rejected at the seam** (`CheckEnvelope`), never mis-parsed — so the suite stays honest as
-each tool version-skews on its own cadence. Offense is a *composition of tools*; this is the
+each tool version-skews on its own cadence. A pentest is a *composition of tools*; this is the
 backbone that lets them compose.
 
 > **Defending, not attacking?** The same pattern runs in reverse for defense, with
@@ -410,11 +407,16 @@ make test             # Run tests
 make dev              # Hot-reload development
 ```
 
-Regenerate the demo GIF after any CLI change:
+Regenerate the demo after any CLI change:
 
 ```bash
-brew install vhs      # one-off
-vhs docs/demo-flashy.tape
+brew install vhs ffmpeg          # one-off
+# Record the live swarm TUI (offline replay — no key/Docker needed):
+vhs docs/demo-tui.tape           # → docs/demo-tui.mp4
+# Optimize it into the committed README GIF:
+ffmpeg -i docs/demo-tui.mp4 -vf "fps=12,scale=900:-1:flags=lanczos,palettegen=stats_mode=diff" /tmp/p.png -y
+ffmpeg -i docs/demo-tui.mp4 -i /tmp/p.png -lavfi "fps=12,scale=900:-1:flags=lanczos,paletteuse=dither=bayer:bayer_scale=3" docs/demo-tui.gif -y
+# (docs/demo-flashy.tape still builds the classic scripted walkthrough, kept as a fallback.)
 ```
 
 ---
@@ -453,19 +455,18 @@ Single agents are tools. Pipelines dressed up as agents are slightly fancier too
 
 ## Our Mission
 
-**Offense is going autonomous — the defense of it should be open.** XBOW proved AI
-can top the bug-bounty leaderboards; it did so as a closed, hosted SaaS. We
-believe the capability to find and prove vulnerabilities at machine speed
-shouldn't be locked behind one vendor's cloud and price — it should be
-**open-source, self-hosted, and inspectable**, so defenders, researchers, and
+**Security testing is going autonomous — it should be open.** XBOW proved AI can
+find and prove vulnerabilities as well as a top human tester; it did so as a
+closed, hosted SaaS. We believe that capability shouldn't be locked behind one
+vendor's cloud and price — it should be **open-source, self-hosted, and
+inspectable**, so security teams, engineering teams, researchers, and
 independent testers can run it on their own infrastructure and their own models.
 
 So our mission is to build the first *real* open-source pentest **swarm** in the
-open: a harness that turns any model — frontier or fully-local — into an
+open: a platform that turns any model — frontier or fully-local — into an
 *operating* pentester, with the safety rails (fail-closed scope, egress guard,
-an authorization gate, a full audit trail) that keep autonomous offense
-accountable. Powerful real-world-harm capabilities stay gated behind verified,
-contracted operators — on purpose.
+target authorization, a full audit trail) that keep automated testing
+accountable and in-scope by default.
 
 If a real open-source swarm is something you want to exist, **[help us build
 it](#community)**.
@@ -488,6 +489,20 @@ Running Pentest Swarm — internally, on client engagements, in CI, or embedded 
 
 ---
 
+## In the press
+
+Pentest Swarm has been featured and reviewed across the security community:
+
+- **GitGuardian** — featured in [*Beyond ARTEX: 45 AI Pentesting Tools and How to Find Them*](https://blog.gitguardian.com/ai-pentesting-tools-beyond-artex/), GitGuardian's industry map of autonomous pentesting tools.
+- **Cyber Security News** — [*Pentest Swarm AI — live, coordinated access to the full offensive stack*](https://cybersecuritynews.com/pentest-swarm-ai-tool/).
+- **VPNCentral** — [*Pentest Swarm AI Brings Agent-Based Security Testing to Open-Source Pentesting*](https://vpncentral.com/?p=251085).
+
+**Video walkthroughs** — community creators have demoed Pentest Swarm on YouTube. <!-- TODO: add the specific video links here -->
+
+Written or filmed something about Pentest Swarm? **[Tell us](mailto:akhil@armur.ai)** and we'll add it here.
+
+---
+
 ## Contributors
 
 Every PR, issue, tool adapter, and playbook makes the swarm better. Thank you to
@@ -501,32 +516,58 @@ New contributor? Grab a [`good first issue`](https://github.com/Armur-Ai/Pentest
 
 ---
 
-## Editions — Free · Commercial · Enterprise
+## Editions — Community · Pro · Enterprise
 
-**Pentest Swarm AI is free and open source (AGPL-3.0), and always will be. The open-source edition is a fully capable, defensive-grade autonomous API/web-app pentester** — it exploits and chains attacks (BOLA/IDOR, JWT, SSRF, SQLi, GraphQL, BFLA…), builds and scores attack paths, ships a large library of attack-path + CVE chains, and includes **every safety guardrail** (fail-closed scope, egress guard, the authorization gate, and a full audit trail).
+**The Community edition is free and open source (AGPL-3.0), and always will be** — but it is **deliberately limited.** It ships the core swarm, the scanners, every safety guardrail (fail-closed scope, egress guard, target authorization, a full audit trail), the CLI and TUI, and local reports — enough to find and safely demonstrate real issues on targets you're authorized to test. What it **does not** include is the platform's **advanced offensive capabilities**: full exploit automation, high-intensity exploitation, and scaled or continuous operation.
 
-**More aggressive offensive capabilities are deliberately _not_ in the open-source tool.** Post-exploitation and host takeover, credential testing at scale, red-team detection-evasion tradecraft, and similar high-impact capabilities are reserved for the **Commercial** and **Enterprise** tiers — and are **gated behind identity verification and a signed authorized-use agreement.** This is intentional, not a paywall trick: capabilities that are trivially abused for real-world harm should not be handed to anonymous users. Access requires completing verification so there is an accountable, contracted operator behind every powerful action.
+**That limit is on purpose — it's about authorization, not revenue.** Autonomous offensive tools are increasingly abused against systems their operators don't own (see the wave of ARTEX-style agents). We will not put that power behind an anonymous, unverified download. So the **advanced capabilities live only in the commercial platform**, and they unlock **only after a complete verification that you own the assets you're testing.** Same reason, every time: no tool of ours should ever run against a target someone can't prove they're allowed to touch.
 
-| | **Free / Community** (OSS) | **Commercial** (verified) | **Enterprise** |
+**Pro and Enterprise** unlock those verified advanced capabilities *and* the platform a team needs to run continuously: scheduled pentests, human-reviewed reports, a dashboard and history, compliance-ready reporting, a remediation/retest workflow, integrations, and (at Enterprise) SSO, RBAC, and on-prem deployment.
+
+| | **Community** (free, OSS) | **Pro** | **Enterprise** |
 |---|:---:|:---:|:---:|
-| Autonomous web/API exploitation + chaining | ✅ | ✅ | ✅ |
-| All safety guardrails (scope · egress · authorization · audit) | ✅ | ✅ | ✅ |
-| Multi-target batch · context ingestion · local memory · coverage catalog | ✅ | ✅ | ✅ |
-| **Advanced offensive reach** — post-exploitation & host takeover, credential testing at scale, red-team evasion tradecraft, and more | — | ✅ *(verified + contracted)* | ✅ |
-| **Fleet & platform** — parallel fleet dashboard, RBAC/SSO, scheduling, managed/hosted | — | — | ✅ |
-| **Compliance & assurance** — signed/tamper-evident audit, SIEM/SOAR, PCI/SOC2/HIPAA reporting | — | — | ✅ |
-| **Live chain feed + integrations** (Jira/ServiceNow, Burp, CI/CD, cloud, API/webhooks) | large, each release | ✅ live feed | ✅ live feed + full integrations |
-| Support | community / Discord | priority | ✅ SLA · onboarding · custom chains · managed service |
+| Core engine — recon, classification, scanning &amp; safe verification | ✅ | ✅ | ✅ |
+| **Advanced offensive capabilities** — full exploit automation &amp; intensity *(requires ownership verification)* | — | ✅ | ✅ |
+| Every safety guardrail (scope · egress · authorization · audit) | ✅ | ✅ | ✅ |
+| CLI · TUI · local reports (Markdown / JSON / SARIF) · playbooks · bundled labs | ✅ | ✅ | ✅ |
+| Continuous testing — scheduled, recurring pentests | self-run | ✅ monthly | ✅ custom cadence |
+| Human-reviewed pentest reports (pentester sign-off) | — | up to 3 / year | ✅ + on-demand depth |
+| Hosted dashboard, scan history & trends | — | ✅ | ✅ |
+| Scheduled / continuous scans + change alerts | — | ✅ | ✅ |
+| Compliance reports (SOC 2 · ISO 27001 · PCI DSS · HIPAA) + attestation letter | — | ✅ | ✅ |
+| Retest / fix-verification workflow | — | ✅ | ✅ |
+| Integrations (Jira · GitHub · Slack · Linear · webhooks) | — | ✅ | ✅ |
+| Team seats, multiple targets, managed CI/CD gating | 1 user | small team | unlimited |
+| SSO / SAML / SCIM · RBAC · tamper-evident audit · on-prem / air-gapped | — | — | ✅ |
+| Managed OOB infra · custom chains · deeper human-led testing | — | — | ✅ |
+| Support | community / Discord | email / priority | SLA · onboarding · dedicated |
 
-> **Want Commercial or Enterprise access?** It requires **identity verification and a signed authorized-use agreement** — a deliberate safety gate so powerful offensive capability only reaches accountable, authorized operators. Reach out and we'll walk you through verification.
+### How the commercial platform works — verified testing only
 
-📧 **[akhil@armur.ai](mailto:akhil@armur.ai)** — tell us your setup and what you're trying to do, and we'll get you set up.
+The commercial platform is **a different product from the self-run open-source engine** — a managed service for testing **your own** assets. Because it launches *real* offensive tests, we verify that you own every in-scope domain and asset **before any scan can run**. That keeps every engagement authorized and protects you.
+
+- **Self-serve (web app):** sign up and purchase directly at **[armur.ai](https://armur.ai/?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)** — you'll complete a quick **domain / asset ownership verification** before your first scan.
+- **Guided:** **[book a commercial demo](https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)** and we'll scope and verify it with you.
+
+No scan ever touches a target until ownership is verified.
+
+> **Want Pro or Enterprise?** See plans and pricing at **[armur.ai/pricing](https://armur.ai/pricing?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)**,
+> or **[book a 15-minute demo](https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)** and tell us what you're trying to prove
+> (compliance, continuous coverage, a specific scope) — we'll get you set up.
+
+🌐 **[armur.ai](https://armur.ai/?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)** &nbsp;·&nbsp; 📅 **[Book a demo](https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&utm_medium=readme&utm_campaign=pentest-swarm-editions)** &nbsp;·&nbsp; 📧 **[akhil@armur.ai](mailto:akhil@armur.ai)**
 
 ---
 
 ## Legal & Credits
 
-> **Legal Disclaimer:** Pentest Swarm AI is designed exclusively for **authorized security testing**, **bug bounty programs**, **CTF competitions**, and **educational research**. You must obtain explicit written permission from the target system owner before running any scan. Unauthorized access to computer systems is illegal under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide. The authors and contributors of this project accept **no liability** for misuse, damage, or any illegal activity conducted with this tool. By using this software, you agree that you are solely responsible for ensuring your use complies with all applicable laws and regulations. **Do not use this tool against systems you do not own or have explicit authorization to test.** The tool enforces scope fail-closed and requires you to affirm authorization before attacking a real target — see the full **[Responsible Use Policy](docs/RESPONSIBLE_USE.md)**.
+> **Scope & authorization.** Pentest Swarm AI is a penetration-testing tool for
+> **authorized security testing** — your own assets, or targets you have
+> permission to test (including bug bounty programs and CTFs). Like any pentesting
+> tool, only test what you're authorized to. Pentest Swarm enforces scope
+> fail-closed, keeps every run scoped and audited, and the software is provided
+> as-is without warranty. See **[Responsible Use](docs/RESPONSIBLE_USE.md)** for
+> the details.
 
 > ### Credits & Inspiration
 > This project stands on the shoulders of giants. We credit and thank these projects for pioneering AI-powered offensive security:
@@ -567,4 +608,12 @@ obligations. AGPL section 13 addresses remote interaction with modified
 versions. The license text controls; the price charged for a product or service
 does not determine its obligations.
 
-Built by [Armur AI](https://github.com/Armur-Ai).
+<p align="center">
+  <strong><a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm">armur.ai</a></strong> &middot;
+  <a href="https://armur.ai/pricing?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm">Pricing</a> &middot;
+  <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm">Book a demo</a> &middot;
+  <a href="https://armur-ai.github.io/Pentest-Swarm-AI/">Docs</a> &middot;
+  <a href="https://discord.gg/6qtkhpW8tk">Discord</a> &middot;
+  <a href="https://x.com/armur_ai">X</a>
+</p>
+<p align="center"><sub>Built by <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm">Armur AI</a> — autonomous offense &amp; adaptive defense. Hosted plans &amp; engagements: <a href="mailto:akhil@armur.ai">akhil@armur.ai</a></sub></p>

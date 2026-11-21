@@ -74,6 +74,16 @@ const config = {
             label: 'CLI',
           },
           {
+            href: 'https://armur.ai/?utm_source=docs&utm_medium=navbar&utm_campaign=pentest-swarm',
+            label: '☁️ Hosted',
+            position: 'right',
+          },
+          {
+            href: 'https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=docs&utm_medium=navbar&utm_campaign=pentest-swarm',
+            label: 'Book a demo',
+            position: 'right',
+          },
+          {
             href: 'https://github.com/Armur-Ai/Pentest-Swarm-AI',
             label: 'GitHub',
             position: 'right',
@@ -88,6 +98,14 @@ const config = {
       footer: {
         style: 'dark',
         links: [
+          {
+            title: 'Armur AI',
+            items: [
+              { label: 'Hosted platform', href: 'https://armur.ai/?utm_source=docs&utm_medium=footer&utm_campaign=pentest-swarm' },
+              { label: 'Pricing', href: 'https://armur.ai/pricing?utm_source=docs&utm_medium=footer&utm_campaign=pentest-swarm' },
+              { label: 'Book a demo', href: 'https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=docs&utm_medium=footer&utm_campaign=pentest-swarm' },
+            ],
+          },
           {
             title: 'Docs',
             items: [
@@ -117,7 +135,8 @@ const config = {
                 label: 'Roadmap',
                 href: 'https://github.com/orgs/Armur-Ai/projects/1',
               },
-              { label: 'Armur AI', href: 'https://github.com/Armur-Ai' },
+              { label: 'Armur AI (org)', href: 'https://github.com/Armur-Ai' },
+              { label: 'armur.ai', href: 'https://armur.ai/?utm_source=docs&utm_medium=footer&utm_campaign=pentest-swarm' },
             ],
           },
         ],
