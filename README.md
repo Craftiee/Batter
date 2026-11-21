@@ -243,6 +243,28 @@ Full walkthroughs with sample output live in the
 
 ---
 
+## Shipping every week? You can't pentest once a year.
+
+A pentest is a snapshot — true the day it's run, stale by your next deploy. If you're a **team of 50+**, pushing code continuously, handling customer data, or working toward **SOC 2 / ISO 27001 / PCI / HIPAA**, a once-a-year test leaves you exposed for the other 51 weeks. New endpoints, new dependencies, new auth flows — and new vulnerabilities — land between engagements, and attackers don't wait for your annual review.
+
+**Armur runs a continuous, always-on version of Pentest-Swarm for you.** You sign up once and it keeps working:
+
+- **Recurring, scheduled pentests** — your surface is tested on a cadence, not once a year
+- **Change alerts** — when a new endpoint or service appears, it gets tested automatically
+- **A posture dashboard** — track findings, fixes, and trend lines over time, across teams
+- **Human-reviewed reports** — pentester sign-off plus compliance-ready output (SOC 2 · ISO 27001 · PCI · HIPAA)
+- **Nothing to run or babysit** — fully hosted; no infra, no on-call, no scaling it yourself
+
+It's gated behind **ownership verification** (we confirm you own the assets before anything runs), and you can **sign up and start on the web app** today — or have our team scope it with you.
+
+<p align="center">
+  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm-continuous"><strong>→ Start continuous pentesting on armur.ai</strong></a>
+  &nbsp;·&nbsp; 📅 <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm-continuous"><strong>Book a 15-min demo</strong></a>
+  &nbsp;·&nbsp; 📧 <a href="mailto:akhil@armur.ai">akhil@armur.ai</a>
+</p>
+
+---
+
 ## How the swarm works
 
 <p align="center">
@@ -533,28 +555,6 @@ everyone building this in the open. 💛
 </a>
 
 New contributor? Grab a [`good first issue`](https://github.com/Armur-Ai/Pentest-Swarm-AI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
-
----
-
-## Shipping every week? You can't pentest once a year.
-
-A pentest is a snapshot — true the day it's run, stale by your next deploy. If you're a **team of 50+**, pushing code continuously, handling customer data, or working toward **SOC 2 / ISO 27001 / PCI / HIPAA**, a once-a-year test leaves you exposed for the other 51 weeks. New endpoints, new dependencies, new auth flows — and new vulnerabilities — land between engagements, and attackers don't wait for your annual review.
-
-**Armur runs a continuous, always-on version of Pentest-Swarm for you.** You sign up once and it keeps working:
-
-- **Recurring, scheduled pentests** — your surface is tested on a cadence, not once a year
-- **Change alerts** — when a new endpoint or service appears, it gets tested automatically
-- **A posture dashboard** — track findings, fixes, and trend lines over time, across teams
-- **Human-reviewed reports** — pentester sign-off plus compliance-ready output (SOC 2 · ISO 27001 · PCI · HIPAA)
-- **Nothing to run or babysit** — fully hosted; no infra, no on-call, no scaling it yourself
-
-It's gated behind **ownership verification** (we confirm you own the assets before anything runs), and you can **sign up and start on the web app** today — or have our team scope it with you.
-
-<p align="center">
-  <a href="https://armur.ai/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm-continuous"><strong>→ Start continuous pentesting on armur.ai</strong></a>
-  &nbsp;·&nbsp; 📅 <a href="https://calendly.com/akhil-armur/pentest-swarm-commercial-demo?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=pentest-swarm-continuous"><strong>Book a 15-min demo</strong></a>
-  &nbsp;·&nbsp; 📧 <a href="mailto:akhil@armur.ai">akhil@armur.ai</a>
-</p>
 
 ---
 
