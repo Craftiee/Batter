@@ -247,6 +247,12 @@ Full walkthroughs with sample output live in the
 
 A pentest is a snapshot — true the day it's run, stale by your next deploy. If you're a **team of 50+**, pushing code continuously, handling customer data, or working toward **SOC 2 / ISO 27001 / PCI / HIPAA**, a once-a-year test leaves you exposed for the other 51 weeks. New endpoints, new dependencies, new auth flows — and new vulnerabilities — land between engagements, and attackers don't wait for your annual review.
 
+<p align="center">
+  <img src="docs/vulns-2026.jpg" alt="2026 timeline of critical, in-the-wild RCEs across every major stack — vm2, Axios and Shai-Hulud npm worms, nginx Rift and nginx2root, Spring JMS deserialization, KindaRails2Shell, Next.js RCE, Django GeoDjango, PHP2Shell, Go build-time RCE, React2Shell, Java4Shell, Drupal — landing all year, between annual pentests" width="100%">
+</p>
+
+Just look at **2026**: critical, actively-exploited RCEs in PHP, nginx, Rails, Node, Python, Java, Go, and Next.js, month after month. A test you ran in March saw none of them.
+
 **Armur runs a continuous, always-on version of Pentest-Swarm for you.** You sign up once and it keeps working:
 
 - **Recurring, scheduled pentests** — your surface is tested on a cadence, not once a year
@@ -298,6 +304,8 @@ another's code, so any one of them upgrades, ships, or runs standalone without t
 </p>
 
 > **Open-source users get the whole suite — automatically.** You don't wire any of this together or install the pieces separately. **Pentest-Swarm pulls in the rest of the offensive suite (Akira, Hayagriva, and the others) as dependencies**, so the full evidence loop works out of the box with zero extra setup — you get all of the benefits by default.
+
+> **🔦 Add [Trishul](https://github.com/Armur-Ai/Trishul) and the swarm goes white-box.** On its own, Pentest-Swarm tests from the outside, like a real attacker. Feed it **Trishul's** code, dependency, secret, and IaC evidence and it tests *with knowledge of your source* — mapping the exact vulnerable dependency, the reachable sink, the exposed secret, then **proving** each one against the running target. White-box coverage finds **far more, far faster**: black-box recon that would take the swarm hours is handed to it in seconds. (Trishul is the `Source code analysis` node in the diagram above.)
 
 | Tool | Role | Produces → consumes |
 |---|---|---|
