@@ -1,5 +1,10 @@
 package pipeline
 
+import (
+	"fmt"
+	"strings"
+)
+
 // FindingsSummary is an aggregate view of a report's findings: how they break
 // down by severity band and OWASP category, and how many carry an external
 // verification proof. It is a pure count over a slice — useful for a report
@@ -44,4 +49,35 @@ func SummarizeFindings(findings []ReportFinding) FindingsSummary {
 		}
 	}
 	return s
+}
+
+// severityOrder is the fixed, most-severe-first ordering used for deterministic
+// rendering (maps have no stable iteration order).
+var severityOrder = []Severity{
+	SeverityCritical, SeverityHigh, SeverityMedium, SeverityLow, SeverityInformational,
+}
+
+// Markdown renders the summary as a deterministic GitHub-flavored Markdown
+// severity table followed by a totals/verified line. Severity rows always appear
+// in most-severe-first order (zero counts included) so the table shape is stable
+// across reports.
+func (s FindingsSummary) Markdown() string {
+	var b strings.Builder
+	b.WriteString("| Severity | Count |\n")
+	b.WriteString("| --- | ---: |\n")
+	for _, sev := range severityOrder {
+		b.WriteString(fmt.Sprintf("| %s | %d |\n", titleCase(string(sev)), s.BySeverity[sev]))
+	}
+	b.WriteString(fmt.Sprintf("| **Total** | **%d** |\n", s.Total))
+	b.WriteString(fmt.Sprintf("\nVerified: %d of %d\n", s.Verified, s.Total))
+	return b.String()
+}
+
+// titleCase upper-cases the first rune of a lowercase severity constant for
+// display ("critical" -> "Critical").
+func titleCase(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }

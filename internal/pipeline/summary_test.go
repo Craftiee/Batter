@@ -1,6 +1,51 @@
 package pipeline
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestFindingsSummaryMarkdown(t *testing.T) {
+	s := SummarizeFindings([]ReportFinding{
+		{Severity: SeverityCritical, Verified: true},
+		{Severity: SeverityHigh},
+		{Severity: SeverityHigh},
+		{Severity: "INFO"},
+	})
+	md := s.Markdown()
+
+	// Header + fixed severity order, zero rows included.
+	for _, want := range []string{
+		"| Severity | Count |",
+		"| Critical | 1 |",
+		"| High | 2 |",
+		"| Medium | 0 |",
+		"| Low | 0 |",
+		"| Informational | 1 |",
+		"| **Total** | **4** |",
+		"Verified: 1 of 4",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("markdown missing %q:\n%s", want, md)
+		}
+	}
+
+	// Deterministic: Critical row must precede High row.
+	if strings.Index(md, "| Critical |") > strings.Index(md, "| High |") {
+		t.Error("severity rows not in most-severe-first order")
+	}
+	// Deterministic across calls.
+	if s.Markdown() != md {
+		t.Error("Markdown must be deterministic")
+	}
+}
+
+func TestFindingsSummaryMarkdownEmpty(t *testing.T) {
+	md := SummarizeFindings(nil).Markdown()
+	if !strings.Contains(md, "| **Total** | **0** |") || !strings.Contains(md, "Verified: 0 of 0") {
+		t.Errorf("empty summary markdown unexpected:\n%s", md)
+	}
+}
 
 func TestSummarizeFindings(t *testing.T) {
 	findings := []ReportFinding{
