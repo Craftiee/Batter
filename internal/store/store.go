@@ -10,6 +10,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decisionlog"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
 )
@@ -56,6 +57,13 @@ type CampaignStore interface {
 	// fingerprint), e.g. marking a fixed weakness StatusClosed. Returns
 	// ErrNotFound when the weakness is unknown.
 	SetWeaknessStatus(ctx context.Context, campaignID uuid.UUID, fingerprint, status string) error
+
+	// SaveDecisions appends the agents' decision-log entries for a campaign. A
+	// decision with a nil ID is assigned a fresh one.
+	SaveDecisions(ctx context.Context, campaignID uuid.UUID, decisions []decisionlog.Decision) error
+	// ListDecisions returns a campaign's persisted decisions most-recent-first. A
+	// limit <= 0 means "no limit".
+	ListDecisions(ctx context.Context, campaignID uuid.UUID, limit int) ([]decisionlog.Decision, error)
 
 	// CountCampaigns returns the number of stored campaigns.
 	CountCampaigns(ctx context.Context) (int, error)

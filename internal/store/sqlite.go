@@ -82,7 +82,19 @@ CREATE TABLE IF NOT EXISTS weaknesses (
 	seen_count  INTEGER NOT NULL DEFAULT 0,
 	data        BLOB NOT NULL,
 	PRIMARY KEY (campaign_id, fingerprint)
-);`
+);
+CREATE TABLE IF NOT EXISTS decisions (
+	id          TEXT PRIMARY KEY,
+	campaign_id TEXT NOT NULL DEFAULT '',
+	time        INTEGER NOT NULL DEFAULT 0,
+	agent       TEXT NOT NULL DEFAULT '',
+	hypothesis  TEXT NOT NULL DEFAULT '',
+	action      TEXT NOT NULL DEFAULT '',
+	why         TEXT NOT NULL DEFAULT '',
+	result      TEXT NOT NULL DEFAULT '',
+	tokens_used INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_decisions_campaign ON decisions (campaign_id, time DESC);`
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
 	}
