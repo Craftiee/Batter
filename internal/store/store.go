@@ -45,6 +45,38 @@ type CampaignStore interface {
 	// GetReport returns the stored report for a campaign, or ErrNotFound.
 	GetReport(ctx context.Context, campaignID uuid.UUID) (*pipeline.PentestReport, error)
 
+	// UpsertFindings records each finding under its pipeline Fingerprint for a
+	// campaign: a re-seen weakness updates its last_seen (and is re-opened)
+	// rather than duplicating. Returns how many rows were newly inserted.
+	UpsertFindings(ctx context.Context, campaignID uuid.UUID, findings []pipeline.ReportFinding) (inserted int, err error)
+	// ListWeaknesses returns the tracked weaknesses for a campaign,
+	// most-recently-seen first.
+	ListWeaknesses(ctx context.Context, campaignID uuid.UUID) ([]Weakness, error)
+	// SetWeaknessStatus updates the status of one weakness (by campaign +
+	// fingerprint), e.g. marking a fixed weakness StatusClosed. Returns
+	// ErrNotFound when the weakness is unknown.
+	SetWeaknessStatus(ctx context.Context, campaignID uuid.UUID, fingerprint, status string) error
+
 	// Close releases the underlying database handle.
 	Close() error
+}
+
+// Weakness lifecycle statuses.
+const (
+	StatusOpen   = "open"
+	StatusClosed = "closed"
+)
+
+// Weakness is one tracked weakness in a campaign, keyed by fingerprint. It
+// carries the lifecycle timestamps/status plus a light summary of the most
+// recent instance.
+type Weakness struct {
+	CampaignID  uuid.UUID `json:"campaign_id"`
+	Fingerprint string    `json:"fingerprint"`
+	Title       string    `json:"title"`
+	Severity    string    `json:"severity"`
+	Status      string    `json:"status"`
+	FirstSeen   time.Time `json:"first_seen"`
+	LastSeen    time.Time `json:"last_seen"`
+	SeenCount   int       `json:"seen_count"`
 }

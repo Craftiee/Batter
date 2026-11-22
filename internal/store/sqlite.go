@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
@@ -18,6 +19,9 @@ import (
 // created_at, finding_count) for cheap listing.
 type sqliteStore struct {
 	db *sql.DB
+	// now returns the current time; overridable in tests for deterministic
+	// lifecycle timestamps. Defaults to time.Now.
+	now func() time.Time
 }
 
 // Open opens (creating if needed) a SQLite-backed store at path. Use ":memory:"
@@ -36,7 +40,7 @@ func Open(path string) (CampaignStore, error) {
 	if isMemory(path) {
 		db.SetMaxOpenConns(1)
 	}
-	s := &sqliteStore{db: db}
+	s := &sqliteStore{db: db, now: time.Now}
 	if err := s.migrate(context.Background()); err != nil {
 		db.Close()
 		return nil, err
@@ -66,6 +70,18 @@ CREATE TABLE IF NOT EXISTS reports (
 	generated_at  INTEGER NOT NULL DEFAULT 0,
 	finding_count INTEGER NOT NULL DEFAULT 0,
 	data          BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS weaknesses (
+	campaign_id TEXT NOT NULL,
+	fingerprint TEXT NOT NULL,
+	title       TEXT NOT NULL DEFAULT '',
+	severity    TEXT NOT NULL DEFAULT '',
+	status      TEXT NOT NULL DEFAULT 'open',
+	first_seen  INTEGER NOT NULL DEFAULT 0,
+	last_seen   INTEGER NOT NULL DEFAULT 0,
+	seen_count  INTEGER NOT NULL DEFAULT 0,
+	data        BLOB NOT NULL,
+	PRIMARY KEY (campaign_id, fingerprint)
 );`
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
