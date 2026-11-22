@@ -1,0 +1,50 @@
+package httpapi
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decisionlog"
+)
+
+// getDecisions handles GET /api/v1/campaigns/{id}/decisions — the persisted
+// decision log for a campaign, most-recent-first. Supports ?limit=N and
+// ?agent=<name> (exact, case-insensitive) to filter to one agent. 400 on a bad
+// UUID. An unknown campaign simply has no decisions (empty 200).
+func (h *Handler) getDecisions(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	limit, ok := intParam(w, r, "limit", 0)
+	if !ok {
+		return
+	}
+	decisions, err := h.store.ListDecisions(r.Context(), id, limit)
+	if writeStoreError(w, err) {
+		return
+	}
+	if agent := strings.TrimSpace(r.URL.Query().Get("agent")); agent != "" {
+		decisions = filterByAgent(decisions, agent)
+	}
+	if decisions == nil {
+		decisions = []decisionlog.Decision{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"decisions": decisions,
+		"count":     len(decisions),
+	})
+}
+
+// filterByAgent keeps only decisions from the named agent (case-insensitive),
+// preserving order.
+func filterByAgent(decisions []decisionlog.Decision, agent string) []decisionlog.Decision {
+	want := strings.ToLower(agent)
+	out := make([]decisionlog.Decision, 0, len(decisions))
+	for _, d := range decisions {
+		if strings.ToLower(d.Agent) == want {
+			out = append(out, d)
+		}
+	}
+	return out
+}
