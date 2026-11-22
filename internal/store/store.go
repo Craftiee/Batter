@@ -8,6 +8,7 @@ package store
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
@@ -16,6 +17,18 @@ import (
 // ErrNotFound is returned when a requested campaign or report does not exist.
 var ErrNotFound = errors.New("store: not found")
 
+// CampaignSummary is the lightweight row used for history/listing views: enough
+// to render a campaigns list without loading full reports. FindingCount is the
+// finding count of the campaign's stored report (0 when no report is stored).
+type CampaignSummary struct {
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Target       string    `json:"target"`
+	Status       string    `json:"status"`
+	CreatedAt    time.Time `json:"created_at"`
+	FindingCount int       `json:"finding_count"`
+}
+
 // CampaignStore persists campaigns and their reports. Implementations must be
 // safe for sequential use; a SQLite-backed implementation is provided by Open.
 type CampaignStore interface {
@@ -23,6 +36,9 @@ type CampaignStore interface {
 	SaveCampaign(ctx context.Context, c pipeline.Campaign) error
 	// GetCampaign returns a campaign by ID, or ErrNotFound.
 	GetCampaign(ctx context.Context, id uuid.UUID) (pipeline.Campaign, error)
+	// ListCampaigns returns campaign summaries most-recent-first (by created_at).
+	// A limit <= 0 means "no limit".
+	ListCampaigns(ctx context.Context, limit int) ([]CampaignSummary, error)
 
 	// SaveReport inserts or replaces the stored report for a campaign.
 	SaveReport(ctx context.Context, campaignID uuid.UUID, rep *pipeline.PentestReport) error
