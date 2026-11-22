@@ -329,6 +329,11 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 		// A flat CSV of findings — handy for spreadsheets / ticket import.
 		writeReport("csv", ".csv", func() ([]byte, error) { return renderFindingsCSV(rep) })
 	}
+	if want("findings-json") {
+		// Just the findings array as JSON — distinct from the full-report "json",
+		// for consumers that only want the findings (ticketing, diff tooling).
+		writeReport("findings-json", ".findings.json", func() ([]byte, error) { return renderFindingsJSON(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -616,4 +621,11 @@ func sanitizeFilename(s string) string {
 // format.
 func renderFindingsCSV(rep *pipeline.PentestReport) ([]byte, error) {
 	return []byte(pipeline.FindingsCSV(rep.Findings)), nil
+}
+
+// renderFindingsJSON renders just the report's findings array as indented JSON,
+// distinct from the full-report "json" format. Used by the "findings-json"
+// output format.
+func renderFindingsJSON(rep *pipeline.PentestReport) ([]byte, error) {
+	return json.MarshalIndent(rep.Findings, "", "  ")
 }
