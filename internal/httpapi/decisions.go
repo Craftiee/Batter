@@ -52,6 +52,25 @@ func (h *Handler) getDecisionsSummary(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, decisionlog.Summarize(decisions))
 }
 
+// getDecisionsCSV handles GET /api/v1/campaigns/{id}/decisions.csv — the
+// campaign's decision log as a CSV download (decisionlog.DecisionsCSV). 400 on a
+// bad UUID; an unknown campaign yields a header-only CSV (200). Errors still use
+// the JSON envelope.
+func (h *Handler) getDecisionsCSV(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	decisions, err := h.store.ListDecisions(r.Context(), id, 0)
+	if writeStoreError(w, err) {
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="decisions.csv"`)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(decisionlog.DecisionsCSV(decisions)))
+}
+
 // filterByAgent keeps only decisions from the named agent (case-insensitive),
 // preserving order.
 func filterByAgent(decisions []decisionlog.Decision, agent string) []decisionlog.Decision {
