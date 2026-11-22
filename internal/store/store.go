@@ -57,6 +57,12 @@ type CampaignStore interface {
 	// ErrNotFound when the weakness is unknown.
 	SetWeaknessStatus(ctx context.Context, campaignID uuid.UUID, fingerprint, status string) error
 
+	// CountCampaigns returns the number of stored campaigns.
+	CountCampaigns(ctx context.Context) (int, error)
+	// DeleteCampaign removes a campaign and all of its associated data (report
+	// and tracked weaknesses). Returns ErrNotFound when the campaign is unknown.
+	DeleteCampaign(ctx context.Context, id uuid.UUID) error
+
 	// Close releases the underlying database handle.
 	Close() error
 }
