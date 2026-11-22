@@ -339,6 +339,11 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 		// annotation or a Slack post.
 		writeReport("stats", ".stats.txt", func() ([]byte, error) { return renderFindingsStats(rep) })
 	}
+	if want("proven-md") {
+		// Only the externally-verified ("proven") findings, as Markdown — the
+		// high-confidence subset safe to share without caveats.
+		writeReport("proven-md", ".proven.md", func() ([]byte, error) { return renderProvenMarkdown(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -640,4 +645,11 @@ func renderFindingsJSON(rep *pipeline.PentestReport) ([]byte, error) {
 func renderFindingsStats(rep *pipeline.PentestReport) ([]byte, error) {
 	s := pipeline.SummarizeFindings(rep.Findings)
 	return []byte(s.StatsLine() + "\n\n" + s.Markdown()), nil
+}
+
+// renderProvenMarkdown renders only the externally-verified ("proven") findings
+// as a composed Markdown report. Used by the "proven-md" output format.
+func renderProvenMarkdown(rep *pipeline.PentestReport) ([]byte, error) {
+	proven, _ := pipeline.SplitByVerification(rep.Findings)
+	return []byte(pipeline.RenderReportMarkdown(proven, "Proven findings")), nil
 }
