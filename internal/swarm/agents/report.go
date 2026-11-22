@@ -349,6 +349,10 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 		// backfill + dedup/merge + sort + summary). Additive alongside "md".
 		writeReport("report-v2-md", ".v2.md", func() ([]byte, error) { return renderReportV2Markdown(rep) })
 	}
+	if want("audit") {
+		// A QA artifact: field-population / consistency issues per finding.
+		writeReport("audit", ".audit.txt", func() ([]byte, error) { return renderFindingsAudit(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -665,4 +669,28 @@ func renderProvenMarkdown(rep *pipeline.PentestReport) ([]byte, error) {
 // additive and does not replace the existing "md" format.
 func renderReportV2Markdown(rep *pipeline.PentestReport) ([]byte, error) {
 	return []byte(pipeline.RenderReportMarkdown(rep.Findings, rep.Target)), nil
+}
+
+// renderFindingsAudit renders the field-population / consistency issues reported
+// by pipeline.AuditFindings as a plain-text QA artifact. Used by the "audit"
+// output format.
+func renderFindingsAudit(rep *pipeline.PentestReport) ([]byte, error) {
+	audits := pipeline.AuditFindings(rep.Findings)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Finding audit: %d of %d findings have issues\n", len(audits), len(rep.Findings))
+	if len(audits) == 0 {
+		b.WriteString("\nNo issues found.\n")
+		return []byte(b.String()), nil
+	}
+	for _, fa := range audits {
+		title := fa.Title
+		if title == "" {
+			title = "(untitled)"
+		}
+		fmt.Fprintf(&b, "\n%s [%s]\n", title, fa.ID)
+		for _, issue := range fa.Issues {
+			fmt.Fprintf(&b, "  - %s\n", issue)
+		}
+	}
+	return []byte(b.String()), nil
 }
