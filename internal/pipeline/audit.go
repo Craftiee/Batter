@@ -40,6 +40,9 @@ func AuditFinding(f ReportFinding) []string {
 	if f.Verified && f.VerifiedBy == "" {
 		issues = append(issues, "verified is true but verified_by (the proof receipt) is empty")
 	}
+	for _, vi := range ValidateCVSSVector(f.CVSSVector) {
+		issues = append(issues, "cvss_vector: "+vi)
+	}
 	if f.CWE != "" && !cweFmtRe.MatchString(f.CWE) {
 		issues = append(issues, fmt.Sprintf("cwe %q is malformed (want CWE-<n>)", f.CWE))
 	}
