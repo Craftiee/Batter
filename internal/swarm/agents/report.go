@@ -325,6 +325,10 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 	if want("sarif") {
 		writeReport("sarif", ".sarif", func() ([]byte, error) { return a.renderer.ToSARIF(rep) })
 	}
+	if want("csv") {
+		// A flat CSV of findings — handy for spreadsheets / ticket import.
+		writeReport("csv", ".csv", func() ([]byte, error) { return renderFindingsCSV(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -605,4 +609,11 @@ func sanitizeFilename(s string) string {
 		return "report"
 	}
 	return out
+}
+
+// renderFindingsCSV renders a report's findings as a flat CSV (RFC 4180). It is
+// a thin, testable adapter over pipeline.FindingsCSV used by the "csv" output
+// format.
+func renderFindingsCSV(rep *pipeline.PentestReport) ([]byte, error) {
+	return []byte(pipeline.FindingsCSV(rep.Findings)), nil
 }
