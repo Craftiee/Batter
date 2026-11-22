@@ -325,6 +325,34 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 	if want("sarif") {
 		writeReport("sarif", ".sarif", func() ([]byte, error) { return a.renderer.ToSARIF(rep) })
 	}
+	if want("csv") {
+		// A flat CSV of findings — handy for spreadsheets / ticket import.
+		writeReport("csv", ".csv", func() ([]byte, error) { return renderFindingsCSV(rep) })
+	}
+	if want("findings-json") {
+		// Just the findings array as JSON — distinct from the full-report "json",
+		// for consumers that only want the findings (ticketing, diff tooling).
+		writeReport("findings-json", ".findings.json", func() ([]byte, error) { return renderFindingsJSON(rep) })
+	}
+	if want("stats") {
+		// A compact, human-readable stats line + severity table — handy for a CI
+		// annotation or a Slack post.
+		writeReport("stats", ".stats.txt", func() ([]byte, error) { return renderFindingsStats(rep) })
+	}
+	if want("proven-md") {
+		// Only the externally-verified ("proven") findings, as Markdown — the
+		// high-confidence subset safe to share without caveats.
+		writeReport("proven-md", ".proven.md", func() ([]byte, error) { return renderProvenMarkdown(rep) })
+	}
+	if want("report-v2-md") {
+		// The composed-toolkit Markdown report (severity-consistency + OWASP
+		// backfill + dedup/merge + sort + summary). Additive alongside "md".
+		writeReport("report-v2-md", ".v2.md", func() ([]byte, error) { return renderReportV2Markdown(rep) })
+	}
+	if want("audit") {
+		// A QA artifact: field-population / consistency issues per finding.
+		writeReport("audit", ".audit.txt", func() ([]byte, error) { return renderFindingsAudit(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -605,4 +633,64 @@ func sanitizeFilename(s string) string {
 		return "report"
 	}
 	return out
+}
+
+// renderFindingsCSV renders a report's findings as a flat CSV (RFC 4180). It is
+// a thin, testable adapter over pipeline.FindingsCSV used by the "csv" output
+// format.
+func renderFindingsCSV(rep *pipeline.PentestReport) ([]byte, error) {
+	return []byte(pipeline.FindingsCSV(rep.Findings)), nil
+}
+
+// renderFindingsJSON renders just the report's findings array as indented JSON,
+// distinct from the full-report "json" format. Used by the "findings-json"
+// output format.
+func renderFindingsJSON(rep *pipeline.PentestReport) ([]byte, error) {
+	return json.MarshalIndent(rep.Findings, "", "  ")
+}
+
+// renderFindingsStats renders a one-line stats summary plus the severity table
+// from pipeline.SummarizeFindings. Used by the "stats" output format.
+func renderFindingsStats(rep *pipeline.PentestReport) ([]byte, error) {
+	s := pipeline.SummarizeFindings(rep.Findings)
+	return []byte(s.StatsLine() + "\n\n" + s.Markdown()), nil
+}
+
+// renderProvenMarkdown renders only the externally-verified ("proven") findings
+// as a composed Markdown report. Used by the "proven-md" output format.
+func renderProvenMarkdown(rep *pipeline.PentestReport) ([]byte, error) {
+	proven, _ := pipeline.SplitByVerification(rep.Findings)
+	return []byte(pipeline.RenderReportMarkdown(proven, "Proven findings")), nil
+}
+
+// renderReportV2Markdown renders the full report via the composed pipeline
+// renderer (severity consistency, OWASP backfill, dedup/merge, sort, summary),
+// titled by the campaign target. Used by the "report-v2-md" output format; it is
+// additive and does not replace the existing "md" format.
+func renderReportV2Markdown(rep *pipeline.PentestReport) ([]byte, error) {
+	return []byte(pipeline.RenderReportMarkdown(rep.Findings, rep.Target)), nil
+}
+
+// renderFindingsAudit renders the field-population / consistency issues reported
+// by pipeline.AuditFindings as a plain-text QA artifact. Used by the "audit"
+// output format.
+func renderFindingsAudit(rep *pipeline.PentestReport) ([]byte, error) {
+	audits := pipeline.AuditFindings(rep.Findings)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Finding audit: %d of %d findings have issues\n", len(audits), len(rep.Findings))
+	if len(audits) == 0 {
+		b.WriteString("\nNo issues found.\n")
+		return []byte(b.String()), nil
+	}
+	for _, fa := range audits {
+		title := fa.Title
+		if title == "" {
+			title = "(untitled)"
+		}
+		fmt.Fprintf(&b, "\n%s [%s]\n", title, fa.ID)
+		for _, issue := range fa.Issues {
+			fmt.Fprintf(&b, "  - %s\n", issue)
+		}
+	}
+	return []byte(b.String()), nil
 }
