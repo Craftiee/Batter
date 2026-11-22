@@ -25,6 +25,7 @@ func NewHandler(s store.CampaignStore) http.Handler {
 	h := &Handler{store: s}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", h.health)
+	mux.HandleFunc("GET /api/v1/version", h.version)
 	mux.HandleFunc("GET /api/v1/campaigns", h.listCampaigns)
 	mux.HandleFunc("GET /api/v1/campaigns/{id}", h.getCampaign)
 	mux.HandleFunc("GET /api/v1/campaigns/{id}/report", h.getReport)
