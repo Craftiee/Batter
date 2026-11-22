@@ -334,6 +334,11 @@ func (a *ReportAgent) Handle(ctx context.Context, f blackboard.Finding, board bl
 		// for consumers that only want the findings (ticketing, diff tooling).
 		writeReport("findings-json", ".findings.json", func() ([]byte, error) { return renderFindingsJSON(rep) })
 	}
+	if want("stats") {
+		// A compact, human-readable stats line + severity table — handy for a CI
+		// annotation or a Slack post.
+		writeReport("stats", ".stats.txt", func() ([]byte, error) { return renderFindingsStats(rep) })
+	}
 	// Self-contained, shareable HTML (offline, on-brand). PDF is intentionally
 	// not produced mid-run (it needs a headless browser) — use
 	// `pentestswarm report --format pdf` on the finished run for that.
@@ -628,4 +633,11 @@ func renderFindingsCSV(rep *pipeline.PentestReport) ([]byte, error) {
 // output format.
 func renderFindingsJSON(rep *pipeline.PentestReport) ([]byte, error) {
 	return json.MarshalIndent(rep.Findings, "", "  ")
+}
+
+// renderFindingsStats renders a one-line stats summary plus the severity table
+// from pipeline.SummarizeFindings. Used by the "stats" output format.
+func renderFindingsStats(rep *pipeline.PentestReport) ([]byte, error) {
+	s := pipeline.SummarizeFindings(rep.Findings)
+	return []byte(s.StatsLine() + "\n\n" + s.Markdown()), nil
 }
