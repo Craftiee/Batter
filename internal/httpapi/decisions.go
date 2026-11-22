@@ -36,6 +36,22 @@ func (h *Handler) getDecisions(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// getDecisionsSummary handles GET /api/v1/campaigns/{id}/decisions/summary — the
+// swarm-explainability rollup (total decisions, per-agent counts, total token
+// spend) via decisionlog.Summarize. 400 on a bad UUID; an unknown campaign
+// yields a zero summary (200).
+func (h *Handler) getDecisionsSummary(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	decisions, err := h.store.ListDecisions(r.Context(), id, 0)
+	if writeStoreError(w, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, decisionlog.Summarize(decisions))
+}
+
 // filterByAgent keeps only decisions from the named agent (case-insensitive),
 // preserving order.
 func filterByAgent(decisions []decisionlog.Decision, agent string) []decisionlog.Decision {

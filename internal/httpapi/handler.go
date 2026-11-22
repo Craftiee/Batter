@@ -34,6 +34,7 @@ func NewHandler(s store.CampaignStore) http.Handler {
 	mux.HandleFunc("GET /api/v1/campaigns/{id}/findings.csv", h.getFindingsCSV)
 	mux.HandleFunc("GET /api/v1/campaigns/{id}/grouped", h.getGrouped)
 	mux.HandleFunc("GET /api/v1/campaigns/{id}/decisions", h.getDecisions)
+	mux.HandleFunc("GET /api/v1/campaigns/{id}/decisions/summary", h.getDecisionsSummary)
 	return mux
 }
 
