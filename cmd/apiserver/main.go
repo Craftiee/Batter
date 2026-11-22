@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 type config struct {
 	Addr   string
 	DBPath string
+	CORS   string // comma-separated allowed origins ("*" for any); empty = off
 }
 
 func main() {
@@ -33,6 +35,7 @@ func main() {
 	}
 	flag.StringVar(&cfg.Addr, "addr", cfg.Addr, "address to listen on (host:port)")
 	flag.StringVar(&cfg.DBPath, "db", cfg.DBPath, "path to the SQLite store")
+	flag.StringVar(&cfg.CORS, "cors", envOr("PENTEST_CORS", "", nil), "comma-separated allowed CORS origins (\"*\" for any); empty disables CORS")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -55,7 +58,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	}
 	defer s.Close()
 
-	srv := newAPIServer(s, cfg.Addr, logger)
+	srv := newAPIServer(s, cfg.Addr, logger, corsOptions(cfg.CORS)...)
 
 	errCh := make(chan error, 1)
 	go func() {
@@ -79,12 +82,33 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 // newAPIServer wires the read-only API handler (with logging) into a configured
 // *http.Server. Extracted so the wiring can be exercised in tests without
 // binding a real port.
-func newAPIServer(s store.CampaignStore, addr string, logger *slog.Logger) *http.Server {
+func newAPIServer(s store.CampaignStore, addr string, logger *slog.Logger, opts ...httpapi.Option) *http.Server {
 	return &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.Mount(s, logger),
+		Handler:           httpapi.Mount(s, logger, opts...),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+}
+
+// corsOptions turns the comma-separated --cors value into Mount options (none
+// when empty).
+func corsOptions(cors string) []httpapi.Option {
+	origins := splitAndTrim(cors)
+	if len(origins) == 0 {
+		return nil
+	}
+	return []httpapi.Option{httpapi.WithCORS(origins...)}
+}
+
+// splitAndTrim splits a comma-separated list, dropping blank entries.
+func splitAndTrim(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if t := strings.TrimSpace(p); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // envOr returns the environment value for key (optionally transformed), or def

@@ -11,11 +11,21 @@ import (
 // Mount returns the read-only API wrapped in basic request logging — a single
 // composable http.Handler the UI/cmd layer can adopt as-is (it is not itself
 // wired into any server here). A nil logger falls back to slog.Default().
-func Mount(s store.CampaignStore, logger *slog.Logger) http.Handler {
+// Options (e.g. WithCORS) layer additional middleware under the logging.
+func Mount(s store.CampaignStore, logger *slog.Logger, opts ...Option) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return LoggingMiddleware(logger, NewHandler(s))
+	var o mountOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+
+	var h http.Handler = NewHandler(s)
+	if len(o.corsOrigins) > 0 {
+		h = CORSMiddleware(o.corsOrigins, h)
+	}
+	return LoggingMiddleware(logger, h)
 }
 
 // LoggingMiddleware logs one line per request (method, path, status, duration)
