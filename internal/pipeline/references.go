@@ -41,6 +41,28 @@ func CleanFindingReferences(findings []ReportFinding) int {
 	return removed
 }
 
+// DedupReferencesAcross normalizes and de-dupes every finding's References in
+// place (via CleanReferences) and returns the sorted, de-duplicated union of all
+// references across the whole report — the material for a single consolidated
+// "References" appendix. Unlike CleanFindingReferences, which only tidies each
+// finding, this also collapses the same URL cited by several findings into one
+// report-level entry.
+func DedupReferencesAcross(findings []ReportFinding) []string {
+	seen := map[string]bool{}
+	var union []string
+	for i := range findings {
+		findings[i].References = CleanReferences(findings[i].References)
+		for _, r := range findings[i].References {
+			if !seen[r] {
+				seen[r] = true
+				union = append(union, r)
+			}
+		}
+	}
+	sort.Strings(union)
+	return union
+}
+
 // validRefURL reports whether s is an absolute http(s) URL with a host.
 func validRefURL(s string) bool {
 	u, err := url.Parse(s)
