@@ -35,7 +35,7 @@ func (m *Meter) Record(u Usage) {
 }
 
 // Snapshot returns the cumulative usage + dollar cost right now.
-func (m *Meter) Snapshot() (Usage, float64) {
+func (m *Meter) Snapshot() (usage Usage, costUSD float64) {
 	m.mu.RLock()
 	u := m.total
 	m.mu.RUnlock()
