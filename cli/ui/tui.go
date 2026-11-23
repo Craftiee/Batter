@@ -7,11 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // Styles — hero palette (see banner.go) so the live campaign TUI matches the
@@ -406,7 +407,7 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 		// Prefer the structured finding payload the swarm streams
 		// ({"severity","title",...}); fall back to text if it's absent.
 		title := event.Detail
-		var sev pipeline.Severity = pipeline.SeverityMedium
+		var sev = pipeline.SeverityMedium
 		verified := false
 		if len(event.Data) > 0 {
 			var d struct {

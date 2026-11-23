@@ -237,10 +237,10 @@ func SwarmCluster(agents map[string]AgentStatus, pulse map[string]int, frame, wi
 		for j := 0; j < lvl; j++ {
 			pb.WriteString(st.Render(string(trail[(frame+j+i)%len(trail)])))
 		}
-		b.WriteString(fmt.Sprintf("  %s %s %s\n",
+		fmt.Fprintf(&b, "  %s %s %s\n",
 			st.Render(padRight(r.name, 10)),
 			stFaint.Render(truncateStr(agents[r.id].Detail, detailW)),
-			pb.String()))
+			pb.String())
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -394,7 +394,7 @@ func agentActivityBars(bars []agentBar, barW int) string {
 			fill = 1
 		}
 		bar := st.Render(strings.Repeat("█", fill)) + stFaint.Render(strings.Repeat("·", barW-fill))
-		b.WriteString(fmt.Sprintf("  %s %s\n", st.Render(padRight(r.label, 9)), bar))
+		fmt.Fprintf(&b, "  %s %s\n", st.Render(padRight(r.label, 9)), bar)
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -513,7 +513,7 @@ func SeverityBars(crit, high, med, low int) string {
 			fill = 1
 		}
 		bar := r.st.Render(strings.Repeat("█", fill)) + stFaint.Render(strings.Repeat("·", barW-fill))
-		b.WriteString(fmt.Sprintf("  %s %s %s\n", r.st.Render(r.label), bar, stMuted.Render(fmt.Sprintf("%d", r.n))))
+		fmt.Fprintf(&b, "  %s %s %s\n", r.st.Render(r.label), bar, stMuted.Render(fmt.Sprintf("%d", r.n)))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

@@ -770,7 +770,7 @@ func budgetForResult(m launchModel) float64 {
 }
 
 // RunLauncher shows the interactive launcher and returns the chosen config.
-// The bool is false if the user cancelled (esc / ctrl-c).
+// The bool is false if the user canceled (esc / ctrl-c).
 func RunLauncher(providers []string, def LaunchConfig) (LaunchConfig, bool, error) {
 	m := newLaunchModel(providers, def)
 	res, err := tea.NewProgram(m).Run()
