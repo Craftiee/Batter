@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
-	"github.com/google/uuid"
 )
 
 func writeCF(ctx context.Context, t *testing.T, board blackboard.Board, campaignID uuid.UUID, cf pipeline.ClassifiedFinding) {

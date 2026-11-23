@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -12,8 +11,7 @@ import (
 // The demo replay must emit a full offline campaign: 4 graded findings, attack
 // chains, a probe fan-out, and a completion milestone — without any network.
 func TestRunDemoReplay(t *testing.T) {
-	os.Setenv("PENTESTSWARM_DEMO_SPEED", "60") // run fast
-	defer os.Unsetenv("PENTESTSWARM_DEMO_SPEED")
+	t.Setenv("PENTESTSWARM_DEMO_SPEED", "60") // run fast; auto-restored
 
 	counts := map[pipeline.EventType]int{}
 	var findings int
@@ -42,15 +40,15 @@ func TestRunDemoReplay(t *testing.T) {
 	}
 }
 
-// Cancelling the context stops the replay promptly (killswitch / TUI quit).
+// Canceling the context stops the replay promptly (killswitch / TUI quit).
 func TestRunDemoReplayCancels(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel() // already cancelled
+	cancel() // already canceled
 	done := make(chan struct{})
-	go func() { RunDemoReplay(ctx, CampaignConfig{}, func(pipeline.CampaignEvent) {}); close(done) }()
+	go func() { _ = RunDemoReplay(ctx, CampaignConfig{}, func(pipeline.CampaignEvent) {}); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
-		t.Fatal("RunDemoReplay did not stop on cancelled context")
+		t.Fatal("RunDemoReplay did not stop on canceled context")
 	}
 }

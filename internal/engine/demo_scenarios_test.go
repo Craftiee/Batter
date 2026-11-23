@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 
@@ -11,10 +10,9 @@ import (
 
 // Every demo target must replay a real campaign offline: at least one graded
 // finding, attack chains carrying planner reasoning, and a completion
-// milestone — and the selector must honour the chosen target.
+// milestone — and the selector must honor the chosen target.
 func TestDemoScenariosAllReplay(t *testing.T) {
-	os.Setenv("PENTESTSWARM_DEMO_SPEED", "200")
-	defer os.Unsetenv("PENTESTSWARM_DEMO_SPEED")
+	t.Setenv("PENTESTSWARM_DEMO_SPEED", "200")
 
 	for _, key := range DemoScenarioKeys() {
 		t.Run(key, func(t *testing.T) {
@@ -57,8 +55,7 @@ func TestDemoScenariosAllReplay(t *testing.T) {
 
 // An unknown target falls back to crAPI rather than erroring or emitting nothing.
 func TestDemoUnknownTargetFallsBack(t *testing.T) {
-	os.Setenv("PENTESTSWARM_DEMO_SPEED", "200")
-	defer os.Unsetenv("PENTESTSWARM_DEMO_SPEED")
+	t.Setenv("PENTESTSWARM_DEMO_SPEED", "200")
 	var findings int
 	_ = RunDemoReplay(context.Background(), CampaignConfig{DemoTarget: "does-not-exist"}, func(e pipeline.CampaignEvent) {
 		if e.EventType == pipeline.EventFindingDiscovered {
