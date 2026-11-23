@@ -41,9 +41,10 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
-	if err := run(ctx, cfg, logger); err != nil {
+	err := run(ctx, cfg, logger)
+	stop()
+	if err != nil {
 		logger.Error("apiserver failed", "error", err)
 		os.Exit(1)
 	}
@@ -56,7 +57,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 
 	srv := newAPIServer(s, cfg.Addr, logger, corsOptions(cfg.CORS)...)
 
