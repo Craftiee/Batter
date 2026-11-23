@@ -54,7 +54,7 @@ func (h *Handler) getFindings(w http.ResponseWriter, r *http.Request) {
 // boolParam parses an optional boolean query parameter. Missing/empty yields
 // false; a malformed value writes a 400 and returns ok=false. Accepts the
 // strconv.ParseBool set (true/false/1/0/t/f).
-func boolParam(w http.ResponseWriter, r *http.Request, name string) (bool, bool) {
+func boolParam(w http.ResponseWriter, r *http.Request, name string) (value, ok bool) {
 	raw := strings.TrimSpace(r.URL.Query().Get(name))
 	if raw == "" {
 		return false, true

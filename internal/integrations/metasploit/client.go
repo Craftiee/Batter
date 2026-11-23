@@ -35,7 +35,7 @@ type Client struct {
 	token string // valid for the session — re-logged-in on 401
 }
 
-// Config customises a Client.
+// Config customizes a Client.
 type Config struct {
 	Endpoint string // default https://127.0.0.1:55553/api/
 	User     string
@@ -181,7 +181,7 @@ func (c *Client) rpc(ctx context.Context, method string, params []any, out any) 
 	if err != nil {
 		return fmt.Errorf("msfrpcd transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	buf, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("msfrpcd status %d: %s", resp.StatusCode, string(buf))
@@ -205,7 +205,7 @@ func (c *Client) authRPC(ctx context.Context, method string, params []any, out a
 	if err != nil {
 		return fmt.Errorf("msfrpcd transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	buf, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode == http.StatusUnauthorized {
 		// Token went stale — log back in once and retry.

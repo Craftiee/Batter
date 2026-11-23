@@ -17,7 +17,7 @@ func TestMountFlowsThroughLoggingToHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
@@ -26,11 +26,8 @@ func TestMountFlowsThroughLoggingToHandler(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	// Request flows through the middleware to the health handler.
-	resp, err := http.Get(srv.URL + "/api/v1/health")
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
+	resp := httpGet(t, srv.URL+"/api/v1/health")
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("health through middleware = %d want 200", resp.StatusCode)
 	}
@@ -50,15 +47,12 @@ func TestMountNilLoggerDoesNotPanic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 
 	srv := httptest.NewServer(Mount(s, nil)) // nil -> slog.Default()
 	t.Cleanup(srv.Close)
-	resp, err := http.Get(srv.URL + "/api/v1/health")
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
+	resp := httpGet(t, srv.URL+"/api/v1/health")
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d want 200", resp.StatusCode)
 	}
@@ -66,7 +60,6 @@ func TestMountNilLoggerDoesNotPanic(t *testing.T) {
 
 // LoggingMiddleware must capture a non-200 status (e.g. a 404) for the log.
 func TestLoggingMiddlewareCapturesErrorStatus(t *testing.T) {
-	_ = context.Background()
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
 	h := LoggingMiddleware(logger, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -74,7 +67,7 @@ func TestLoggingMiddlewareCapturesErrorStatus(t *testing.T) {
 	}))
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/x", nil))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/x", http.NoBody))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d want 404", rec.Code)
 	}

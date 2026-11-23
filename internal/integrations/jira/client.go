@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
@@ -99,7 +100,7 @@ func (c *Client) CreateIssue(ctx context.Context, f pipeline.ClassifiedFinding) 
 	if err != nil {
 		return "", fmt.Errorf("jira transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("jira status %d: %s", resp.StatusCode, string(data))
@@ -115,7 +116,7 @@ func (c *Client) CreateIssue(ctx context.Context, f pipeline.ClassifiedFinding) 
 
 func buildDescription(f pipeline.ClassifiedFinding) string {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Severity: *%s* | CVSS: %.1f", strings.Title(string(f.Severity)), f.CVSSScore)
+	fmt.Fprintf(&sb, "Severity: *%s* | CVSS: %.1f", titleCase(string(f.Severity)), f.CVSSScore)
 	if f.CVSSVector != "" {
 		fmt.Fprintf(&sb, " (`%s`)", f.CVSSVector)
 	}
@@ -130,6 +131,22 @@ func buildDescription(f pipeline.ClassifiedFinding) string {
 
 func basicAuth(user, pass string) string {
 	return base64.StdEncoding.EncodeToString([]byte(user + ":" + pass))
+}
+
+// titleCase upper-cases the first letter of each whitespace-separated word.
+// It is a minimal stand-in for the deprecated strings.Title covering the
+// short severity labels rendered here, without pulling golang.org/x/text
+// into the module's direct dependencies.
+func titleCase(s string) string {
+	prevIsSep := true
+	return strings.Map(func(r rune) rune {
+		if prevIsSep && unicode.IsLetter(r) {
+			prevIsSep = unicode.IsSpace(r)
+			return unicode.ToTitle(r)
+		}
+		prevIsSep = unicode.IsSpace(r)
+		return r
+	}, s)
 }
 
 func sanitiseLabel(s string) string {

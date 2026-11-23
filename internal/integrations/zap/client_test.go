@@ -15,7 +15,7 @@ func fakeZAP(t *testing.T, apiKey string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if apiKey != "" && r.URL.Query().Get("apikey") != apiKey {
-			http.Error(w, "bad api key", 403)
+			http.Error(w, "bad api key", http.StatusForbidden)
 			return
 		}
 		switch r.URL.Path {
@@ -119,5 +119,38 @@ func TestQueryEncoding(t *testing.T) {
 	_, _ = c.StartSpider(context.Background(), "https://example.com/foo bar?x=y")
 	if got.Get("url") != "https://example.com/foo bar?x=y" {
 		t.Fatalf("url param not passed through properly: %v", got)
+	}
+}
+
+// TestSpiderStatusNonNumeric covers the status-parse error path: a
+// non-numeric status from ZAP yields 0% progress and no error.
+func TestSpiderStatusNonNumeric(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/JSON/spider/view/status/":
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "unknown"})
+		case "/JSON/ascan/view/status/":
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": ""})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	c := NewClient(Config{Endpoint: srv.URL})
+
+	pct, err := c.SpiderStatus(context.Background(), "1")
+	if err != nil {
+		t.Fatalf("SpiderStatus: %v", err)
+	}
+	if pct != 0 {
+		t.Errorf("spider pct = %d want 0 for non-numeric status", pct)
+	}
+
+	pct, err = c.ActiveScanStatus(context.Background(), "1")
+	if err != nil {
+		t.Fatalf("ActiveScanStatus: %v", err)
+	}
+	if pct != 0 {
+		t.Errorf("ascan pct = %d want 0 for empty status", pct)
 	}
 }

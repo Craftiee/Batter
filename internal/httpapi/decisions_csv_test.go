@@ -7,19 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/store"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/store"
 )
 
 func TestGetDecisionsCSV(t *testing.T) {
 	var id uuid.UUID
 	srv := newTestServer(t, func(ctx context.Context, s store.CampaignStore) { id = seedDecisions(ctx, s) })
 
-	resp, err := http.Get(srv.URL + "/api/v1/campaigns/" + id.String() + "/decisions.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
+	resp := httpGet(t, srv.URL+"/api/v1/campaigns/"+id.String()+"/decisions.csv")
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d want 200", resp.StatusCode)
 	}
@@ -38,11 +36,8 @@ func TestGetDecisionsCSV(t *testing.T) {
 
 func TestGetDecisionsCSVEmptyHeaderOnly(t *testing.T) {
 	srv := newTestServer(t, nil)
-	resp, err := http.Get(srv.URL + "/api/v1/campaigns/" + uuid.New().String() + "/decisions.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
+	resp := httpGet(t, srv.URL+"/api/v1/campaigns/"+uuid.New().String()+"/decisions.csv")
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d want 200", resp.StatusCode)
 	}

@@ -58,12 +58,14 @@ func (j *JiraClient) CreateIssue(ctx context.Context, finding pipeline.Classifie
 	if err != nil {
 		return "", fmt.Errorf("creating Jira issue: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		Key string `json:"key"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("decoding Jira response: %w", err)
+	}
 
 	return result.Key, nil
 }

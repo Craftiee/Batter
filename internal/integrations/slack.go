@@ -2,6 +2,7 @@ package integrations
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -29,32 +30,32 @@ func NewSlackClient(webhookURL, botToken, channel string) *SlackClient {
 }
 
 // NotifyCampaignStart sends a notification when a campaign begins.
-func (s *SlackClient) NotifyCampaignStart(campaign pipeline.Campaign) error {
-	return s.sendMessage(fmt.Sprintf(
-		":rocket: *Campaign started*\nTarget: `%s`\nObjective: %s\nMode: %s",
+func (s *SlackClient) NotifyCampaignStart(ctx context.Context, campaign pipeline.Campaign) error {
+	return s.sendMessage(ctx, fmt.Sprintf(
+		":rocket: *Campaign started*\nTarget: %#q\nObjective: %s\nMode: %s",
 		campaign.Target, campaign.Objective, campaign.Mode,
 	))
 }
 
 // NotifyCriticalFinding sends an immediate alert for critical/high findings.
-func (s *SlackClient) NotifyCriticalFinding(finding pipeline.ClassifiedFinding) error {
+func (s *SlackClient) NotifyCriticalFinding(ctx context.Context, finding pipeline.ClassifiedFinding) error {
 	emoji := severityEmoji(finding.Severity)
-	return s.sendMessage(fmt.Sprintf(
-		"%s *%s finding discovered*\n*%s* (CVSS: %.1f)\nTarget: `%s`\n%s",
+	return s.sendMessage(ctx, fmt.Sprintf(
+		"%s *%s finding discovered*\n*%s* (CVSS: %.1f)\nTarget: %#q\n%s",
 		emoji, finding.Severity, finding.Title, finding.CVSSScore, finding.Target, finding.Description,
 	))
 }
 
 // NotifyCampaignComplete sends a summary when a campaign finishes.
-func (s *SlackClient) NotifyCampaignComplete(campaign pipeline.Campaign, findingCount int) error {
-	return s.sendMessage(fmt.Sprintf(
-		":white_check_mark: *Campaign complete*\nTarget: `%s`\nFindings: %d\nDuration: %s",
+func (s *SlackClient) NotifyCampaignComplete(ctx context.Context, campaign pipeline.Campaign, findingCount int) error {
+	return s.sendMessage(ctx, fmt.Sprintf(
+		":white_check_mark: *Campaign complete*\nTarget: %#q\nFindings: %d\nDuration: %s",
 		campaign.Target, findingCount,
 		campaign.CompletedAt.Sub(*campaign.StartedAt).Round(time.Second),
 	))
 }
 
-func (s *SlackClient) sendMessage(text string) error {
+func (s *SlackClient) sendMessage(ctx context.Context, text string) error {
 	body, _ := json.Marshal(map[string]string{
 		"text":    text,
 		"channel": s.channel,
@@ -65,7 +66,7 @@ func (s *SlackClient) sendMessage(text string) error {
 		url = "https://slack.com/api/chat.postMessage"
 	}
 
-	req, err := http.NewRequest("POST", url, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -78,7 +79,7 @@ func (s *SlackClient) sendMessage(text string) error {
 	if err != nil {
 		return fmt.Errorf("sending Slack message: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	return nil
 }
