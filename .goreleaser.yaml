@@ -23,6 +23,9 @@ project_name: pentestswarm
 before:
   hooks:
     - go mod tidy
+    # Generate the man-page tree so the nfpm (.deb/.rpm/.apk) packages can ship
+    # it under /usr/share/man — a hard requirement for Debian/Kali inclusion.
+    - go run ./cmd/pentestswarm/ man --dir ./man
 
 builds:
   - id: pentestswarm
@@ -62,6 +65,46 @@ archives:
 checksum:
   name_template: 'checksums.txt'
   algorithm: sha256
+
+# Native Linux packages (.deb / .rpm / .apk) built from the same static binary.
+# These are what make `apt install` and Debian/Kali/BlackArch inclusion
+# possible: they drop the binary in /usr/bin and the generated man pages under
+# /usr/share/man. See docs/PACKAGING.md for the distro-submission playbook.
+nfpms:
+  - id: linux-packages
+    package_name: pentestswarm
+    ids:
+      - pentestswarm
+    vendor: Armur AI
+    homepage: https://github.com/Armur-Ai/Pentest-Swarm-AI
+    maintainer: Akhil Sharma <akhilsails@gmail.com>
+    description: |-
+      Open-source autonomous penetration testing.
+      A swarm of AI agents performs recon, classifies findings, chains
+      vulnerabilities, and proves exploitation with a working proof-of-concept —
+      behind hard scope, egress, and authorization guardrails. An open,
+      self-hosted alternative to closed AI-pentest SaaS.
+    license: AGPL-3.0-or-later
+    formats:
+      - deb
+      - rpm
+      - apk
+    bindir: /usr/bin
+    section: utils
+    priority: optional
+    contents:
+      - src: ./man/*.1
+        dst: /usr/share/man/man1/
+        file_info:
+          mode: 0644
+      - src: ./LICENSE
+        dst: /usr/share/doc/pentestswarm/LICENSE
+      - src: ./README.md
+        dst: /usr/share/doc/pentestswarm/README.md
+    deb:
+      lintian_overrides:
+        # Go produces static binaries by design; silence the expected warning.
+        - statically-linked-binary
 
 changelog:
   use: github

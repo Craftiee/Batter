@@ -91,3 +91,4 @@ NEXT_SESSION.md
 # Local scan output and editor/session state (never commit)
 /reports/
 .claude/
+/man/
