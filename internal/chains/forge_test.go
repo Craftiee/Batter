@@ -18,7 +18,6 @@ func (f *fakeLLM) Complete(_ context.Context, _ llm.CompletionRequest) (*llm.Com
 	f.calls++
 	return &llm.CompletionResponse{Content: r}, nil
 }
-func min(a, b int) int { if a < b { return a }; return b }
 
 const forged = "```yaml\nid: acme-ssrf-rce\nname: Acme SSRF to RCE\ncves: [CVE-2026-9999]\nproduct: Acme\nlinks:\n  - name: SSRF\n    cve: CVE-2026-9999\n    verify: benign canary callback\n```"
 
@@ -36,8 +35,8 @@ func TestForge_ValidFirstTry(t *testing.T) {
 }
 
 func TestForge_RepairsInvalid(t *testing.T) {
-	bad := "id:\nlinks: []\n"                       // invalid
-	f := &fakeLLM{replies: []string{bad, forged}}   // first invalid, repair returns valid
+	bad := "id:\nlinks: []\n"                     // invalid
+	f := &fakeLLM{replies: []string{bad, forged}} // first invalid, repair returns valid
 	ch, _, err := Forge(context.Background(), f, "advisory", "")
 	if err != nil {
 		t.Fatalf("repair should succeed: %v", err)

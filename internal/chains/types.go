@@ -37,8 +37,8 @@ type Fingerprint struct {
 // Verify is SAFE, non-weaponized guidance the swarm follows to confirm the link
 // is present/reachable without exploiting it destructively.
 type Link struct {
-	Name   string `yaml:"name" json:"name"`
-	CVE    string `yaml:"cve,omitempty" json:"cve,omitempty"`
+	Name    string `yaml:"name" json:"name"`
+	CVE     string `yaml:"cve,omitempty" json:"cve,omitempty"`
 	Enables string `yaml:"enables,omitempty" json:"enables,omitempty"` // what this link unlocks (the next link / outcome)
-	Verify string `yaml:"verify" json:"verify"`                       // safe verification guidance (non-weaponized)
+	Verify  string `yaml:"verify" json:"verify"`                       // safe verification guidance (non-weaponized)
 }

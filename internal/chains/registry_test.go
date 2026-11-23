@@ -14,11 +14,11 @@ func TestUpdate_IndexJSONRegistry(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/index.json":
-			json.NewEncoder(w).Encode([]string{"demo-ssrf-rce.yaml", "broken.yaml"})
+			_ = json.NewEncoder(w).Encode([]string{"demo-ssrf-rce.yaml", "broken.yaml"})
 		case "/demo-ssrf-rce.yaml":
-			w.Write([]byte(validChain))
+			_, _ = w.Write([]byte(validChain))
 		case "/broken.yaml":
-			w.Write([]byte("id:\nlinks: []\n")) // invalid → must be skipped
+			_, _ = w.Write([]byte("id:\nlinks: []\n")) // invalid → must be skipped
 		default:
 			w.WriteHeader(404)
 		}
