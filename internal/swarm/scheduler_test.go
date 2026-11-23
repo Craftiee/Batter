@@ -121,8 +121,12 @@ func TestScheduler_BudgetExceededCancels(t *testing.T) {
 	go func() { done <- sched.Run(ctx) }()
 
 	select {
-	case <-done:
-		// Scheduler returned — expected.
+	case err := <-done:
+		// Scheduler returned — expected. A budget stop is graceful, so Run
+		// must not surface an error.
+		if err != nil {
+			t.Fatalf("budget stop returned error: %v", err)
+		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("budget enforcement did not cancel the scheduler")
 	}
@@ -196,8 +200,8 @@ func TestScheduler_QuiescenceWaitsForInflightHandle(t *testing.T) {
 	// The handle sleeps 250ms; at 150ms it is still in-flight, so the idle
 	// window (60ms) must NOT have completed the campaign yet.
 	select {
-	case <-done:
-		t.Fatal("scheduler completed while a Handle was still in-flight")
+	case err := <-done:
+		t.Fatalf("scheduler completed while a Handle was still in-flight (err=%v)", err)
 	case <-time.After(150 * time.Millisecond):
 	}
 

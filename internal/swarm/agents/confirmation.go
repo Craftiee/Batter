@@ -171,7 +171,7 @@ func (a *ConfirmationAgent) reproduceHTTP(ctx context.Context, r *pipeline.Repro
 	if err != nil {
 		return false, "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	buf := new(bytes.Buffer)
 	_, _ = buf.ReadFrom(resp.Body)
 	return indicatorMatches(r.ExpectedIndicator, buf.String()), buf.String(), nil
