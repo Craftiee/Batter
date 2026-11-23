@@ -902,7 +902,7 @@ func (c *Client) postSystemOne(ctx context.Context, url string, req sysOneReques
 		c.audit(start, "native", url, req, nil, "", nil, err)
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, readErr := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		err := fmt.Errorf("decision model returned status %d", resp.StatusCode)
@@ -1258,7 +1258,7 @@ func (c *Client) llamacppChatEvaluate(ctx context.Context, req sysOneRequest) (*
 		c.audit(start, "chat", chatURL, req, nil, "", nil, err)
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, readErr := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		err = fmt.Errorf("llama-server returned status %d", resp.StatusCode)
@@ -1605,11 +1605,12 @@ func llamacppFirstJSONObject(s string) string {
 	for i := 0; i < len(s); i++ {
 		ch := s[i]
 		if inString {
-			if escaped {
+			switch {
+			case escaped:
 				escaped = false
-			} else if ch == '\\' {
+			case ch == '\\':
 				escaped = true
-			} else if ch == '"' {
+			case ch == '"':
 				inString = false
 			}
 			continue

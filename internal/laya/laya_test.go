@@ -40,7 +40,7 @@ func TestTruePositiveProbabilitiesAgainstContract(t *testing.T) {
 			}
 			ans[id] = answer{Type: "noul", Noul: p}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -76,7 +76,7 @@ func TestTruePositiveProbabilitiesAgainstContract(t *testing.T) {
 func TestScoreStrategies(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			// "strong" strategy scores high, "weak" low.
@@ -86,7 +86,7 @@ func TestScoreStrategies(t *testing.T) {
 			}
 			ans[id] = answer{Type: "noul", Noul: p}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -112,7 +112,7 @@ func TestScoreStrategies(t *testing.T) {
 func TestTolerantAnswerShapes(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"model":"laya","answers":{"typed":{"type":"noul","noul":0.42},"bare":0.13}}`))
+		_, _ = w.Write([]byte(`{"model":"laya","answers":{"typed":{"type":"noul","noul":0.42},"bare":0.13}}`))
 		_ = r
 	}))
 	defer srv.Close()
@@ -136,9 +136,9 @@ func TestOptionsAndDefaults(t *testing.T) {
 	gotModel := ""
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		gotModel = req.Model
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: map[string]answer{"ping": {Type: "noul", Noul: 0.5}}})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: map[string]answer{"ping": {Type: "noul", Noul: 0.5}}})
 	}))
 	defer srv.Close()
 
@@ -195,12 +195,12 @@ func TestBatchingAcrossRequests(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			ans[id] = answer{Type: "noul", Noul: 0.5}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -681,12 +681,12 @@ func TestLlamaCppEndpointAliasForms(t *testing.T) {
 func TestAuditTrailCapturesNativeQandA(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			ans[id] = answer{Type: "noul", Noul: 0.31}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -734,7 +734,7 @@ func TestAuditTrailDistinguishesRoutes(t *testing.T) {
 			return
 		}
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			ans[id] = answer{Type: "noul", Noul: 0.5}
@@ -828,7 +828,7 @@ func TestScoreModels(t *testing.T) {
 			}
 			ans[id] = answer{Type: "noul", Noul: p}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -961,7 +961,7 @@ func TestNativeBudgetFit(t *testing.T) {
 		for id := range gotReq.Questions {
 			ans[id] = answer{Type: "noul", Noul: 0.7}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: gotReq.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
