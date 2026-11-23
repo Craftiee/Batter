@@ -29,7 +29,7 @@ func ImportScope(program *BugBountyProgram) (*pipeline.ScopeDefinition, error) {
 
 	// Add out-of-scope as exclusions
 	for _, asset := range program.OutOfScope {
-		if strings.ToLower(asset.AssetType) == "cidr" {
+		if strings.EqualFold(asset.AssetType, "cidr") {
 			scope.ExcludedCIDRs = append(scope.ExcludedCIDRs, asset.Identifier)
 		}
 	}

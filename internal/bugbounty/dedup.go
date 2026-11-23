@@ -101,10 +101,3 @@ func extractDomain(target string) string {
 	parts := strings.Split(target, "/")
 	return parts[0]
 }
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}

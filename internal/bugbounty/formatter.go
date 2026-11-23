@@ -42,15 +42,15 @@ func formatVulnInfo(f pipeline.ClassifiedFinding) string {
 	if len(f.CVEIDs) > 0 {
 		b.WriteString("## CVE References\n\n")
 		for _, cve := range f.CVEIDs {
-			b.WriteString(fmt.Sprintf("- %s\n", cve))
+			fmt.Fprintf(&b, "- %s\n", cve)
 		}
 		b.WriteString("\n")
 	}
 
-	b.WriteString(fmt.Sprintf("## CVSS Score\n\n%.1f (%s)\n\n", f.CVSSScore, f.Severity))
+	fmt.Fprintf(&b, "## CVSS Score\n\n%.1f (%s)\n\n", f.CVSSScore, f.Severity)
 
 	if f.CVSSVector != "" {
-		b.WriteString(fmt.Sprintf("Vector: `%s`\n\n", f.CVSSVector))
+		fmt.Fprintf(&b, "Vector: %#q\n\n", f.CVSSVector)
 	}
 
 	return b.String()
@@ -74,11 +74,11 @@ func formatPoC(f pipeline.ClassifiedFinding) string {
 	b.WriteString("## Steps to Reproduce\n\n")
 
 	for i, e := range f.Evidence {
-		b.WriteString(fmt.Sprintf("### Step %d\n\n", i+1))
+		fmt.Fprintf(&b, "### Step %d\n\n", i+1)
 		if e.Description != "" {
 			b.WriteString(e.Description + "\n\n")
 		}
-		b.WriteString(fmt.Sprintf("```\n%s\n```\n\n", e.Content))
+		fmt.Fprintf(&b, "```\n%s\n```\n\n", e.Content)
 	}
 
 	if len(f.Evidence) == 0 {
