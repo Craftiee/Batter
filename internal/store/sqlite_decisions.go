@@ -60,7 +60,7 @@ LIMIT ?`, campaignID.String(), lim)
 	if err != nil {
 		return nil, fmt.Errorf("store: list decisions: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []decisionlog.Decision
 	for rows.Next() {

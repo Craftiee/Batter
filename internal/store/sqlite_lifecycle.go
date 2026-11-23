@@ -76,7 +76,7 @@ ORDER BY last_seen DESC, fingerprint ASC`, campaignID.String())
 	if err != nil {
 		return nil, fmt.Errorf("store: list weaknesses: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []Weakness
 	for rows.Next() {

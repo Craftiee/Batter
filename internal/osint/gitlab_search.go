@@ -138,7 +138,7 @@ func (g *GitLabSearchClient) runOne(ctx context.Context, query string, cache map
 	if err != nil {
 		return nil, fmt.Errorf("gitlab request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("gitlab returned %d — check the token at https://gitlab.com/-/user_settings/personal_access_tokens (needs read_api scope)", resp.StatusCode)
@@ -197,7 +197,7 @@ func (g *GitLabSearchClient) resolveProject(ctx context.Context, projectID int, 
 	if err != nil {
 		return gitlabProject{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return gitlabProject{}, fmt.Errorf("project lookup status %d", resp.StatusCode)
 	}

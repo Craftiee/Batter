@@ -66,7 +66,7 @@ func (h *HackerOneClient) GetProgram(ctx context.Context, handle string) (*BugBo
 	if err != nil {
 		return nil, fmt.Errorf("fetching H1 program %s: %w", handle, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)

@@ -177,7 +177,7 @@ func (g *GitHubSearchClient) runOne(ctx context.Context, query string) ([]Asset,
 	if err != nil {
 		return nil, fmt.Errorf("github request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		body, _ := io.ReadAll(resp.Body)

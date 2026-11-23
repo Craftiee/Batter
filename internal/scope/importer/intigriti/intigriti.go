@@ -65,7 +65,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 	if err != nil {
 		return nil, fmt.Errorf("intigriti transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("intigriti %d: %s", resp.StatusCode, string(body))

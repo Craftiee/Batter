@@ -43,7 +43,7 @@ func Open(path string) (CampaignStore, error) {
 	}
 	s := &sqliteStore{db: db, now: time.Now}
 	if err := s.migrate(context.Background()); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	return s, nil

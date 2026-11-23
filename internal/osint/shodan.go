@@ -110,7 +110,7 @@ func (s *ShodanClient) Lookup(ctx context.Context, target string) ([]Asset, erro
 	if err != nil {
 		return nil, fmt.Errorf("shodan request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
 		return nil, fmt.Errorf("shodan returned 401 — check the API key (https://account.shodan.io/)")

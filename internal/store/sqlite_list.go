@@ -27,7 +27,7 @@ LIMIT ?`, lim)
 	if err != nil {
 		return nil, fmt.Errorf("store: list campaigns: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []CampaignSummary
 	for rows.Next() {
