@@ -15,7 +15,7 @@ func fakeZAP(t *testing.T, apiKey string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if apiKey != "" && r.URL.Query().Get("apikey") != apiKey {
-			http.Error(w, "bad api key", 403)
+			http.Error(w, "bad api key", http.StatusForbidden)
 			return
 		}
 		switch r.URL.Path {
