@@ -220,8 +220,10 @@ phases:
       Classify findings and prioritize for exploitation.
 `
 		path := "playbooks/my-playbook.yaml"
-		os.MkdirAll("playbooks", 0755)
-		if err := os.WriteFile(path, []byte(template), 0644); err != nil {
+		if err := os.MkdirAll("playbooks", 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, []byte(template), 0o644); err != nil {
 			return err
 		}
 		fmt.Printf("  %s Created %s\n", colorGreen("*"), path)
