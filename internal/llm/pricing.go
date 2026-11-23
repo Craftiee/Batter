@@ -26,11 +26,15 @@ func PricingFor(model string) Pricing {
 	switch model {
 	// --- Anthropic ---
 	case "claude-opus-4-7", "claude-opus-4-6":
-		return Pricing{InputPerMillion: 15.0, CachedInputPerMillion: 1.50, OutputPerMillion: 75.0}
+		// Opus 4.6/4.7 list at $5/$25 per MTok (cache read $0.50) — a drop from
+		// the old Opus 4.1 $15/$75 rate. The stale $15/$75 overstated Opus runs
+		// 3x in the cost meter, estimate range, and ROI footer.
+		return Pricing{InputPerMillion: 5.0, CachedInputPerMillion: 0.50, OutputPerMillion: 25.0}
 	case "claude-sonnet-4-6":
 		return Pricing{InputPerMillion: 3.0, CachedInputPerMillion: 0.30, OutputPerMillion: 15.0}
 	case "claude-haiku-4-5-20251001":
-		return Pricing{InputPerMillion: 0.80, CachedInputPerMillion: 0.08, OutputPerMillion: 4.0}
+		// Haiku 4.5 lists at $1/$5 per MTok (cache read $0.10).
+		return Pricing{InputPerMillion: 1.0, CachedInputPerMillion: 0.10, OutputPerMillion: 5.0}
 
 	// --- Together AI (open-weight hosted) ---
 	// Pricing snapshot per Together AI's published list at integration time.
