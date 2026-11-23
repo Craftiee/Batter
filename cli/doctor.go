@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os/exec"
@@ -134,44 +135,52 @@ func looksGoInstallable(hint string) bool {
 	return strings.HasPrefix(hint, "go install ")
 }
 
+// dialCheck opens a short-lived TCP connection to addr, preserving the 2s
+// timeout the health checks have always used while satisfying the context-
+// aware dial requirement.
+func dialCheck(addr string) (net.Conn, error) {
+	d := net.Dialer{Timeout: 2 * time.Second}
+	return d.DialContext(context.Background(), "tcp", addr)
+}
+
 func checkAPI() (string, bool) {
-	conn, err := net.DialTimeout("tcp", "localhost:8080", 2*time.Second)
+	conn, err := dialCheck("localhost:8080")
 	if err != nil {
 		return "not reachable at localhost:8080 — run 'pentestswarm serve'", false
 	}
-	conn.Close()
+	_ = conn.Close()
 	return "listening on :8080", true
 }
 
 func checkPostgres() (string, bool) {
-	conn, err := net.DialTimeout("tcp", "localhost:5432", 2*time.Second)
+	conn, err := dialCheck("localhost:5432")
 	if err != nil {
 		return "not reachable — run 'docker compose -f deploy/docker-compose.dev.yml up -d'", false
 	}
-	conn.Close()
+	_ = conn.Close()
 	return "listening on :5432", true
 }
 
 func checkRedis() (string, bool) {
-	conn, err := net.DialTimeout("tcp", "localhost:6379", 2*time.Second)
+	conn, err := dialCheck("localhost:6379")
 	if err != nil {
 		return "not reachable — run 'docker compose -f deploy/docker-compose.dev.yml up -d'", false
 	}
-	conn.Close()
+	_ = conn.Close()
 	return "listening on :6379", true
 }
 
 func checkOllama() (string, bool) {
-	conn, err := net.DialTimeout("tcp", "localhost:11434", 2*time.Second)
+	conn, err := dialCheck("localhost:11434")
 	if err != nil {
 		return "not reachable — install from https://ollama.com and run 'ollama serve'", false
 	}
-	conn.Close()
+	_ = conn.Close()
 	return "listening on :11434", true
 }
 
 func checkDocker() (string, bool) {
-	out, err := exec.Command("docker", "info", "--format", "{{.ServerVersion}}").Output()
+	out, err := exec.CommandContext(context.Background(), "docker", "info", "--format", "{{.ServerVersion}}").Output()
 	if err != nil {
 		return "not running — install from https://docker.com", false
 	}
