@@ -84,7 +84,7 @@ func TestNewSpec_CustomMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s.MarkerToken() != "INJECT" || !strings.Contains(s.Inject("X"), "id=X") {
-		t.Errorf("custom marker not honoured: %q", s.Inject("X"))
+		t.Errorf("custom marker not honored: %q", s.Inject("X"))
 	}
 }
 

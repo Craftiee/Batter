@@ -23,7 +23,7 @@ type TimeProbe func(ctx context.Context, c verify.Candidate, delay time.Duration
 // jitter does not get mistaken for an induced delay.
 type TimingConfig struct {
 	Delay           time.Duration // injected delay for attack samples (default 5s)
-	BaselineSamples int           // clean requests to characterise normal latency (default 5)
+	BaselineSamples int           // clean requests to characterize normal latency (default 5)
 	AttackSamples   int           // delayed requests (default 3)
 	SigmaK          float64       // induced delay must clear K baseline std-devs (default 3)
 	MinInducedFrac  float64       // and at least this fraction of Delay (default 0.6)

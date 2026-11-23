@@ -122,7 +122,7 @@ func TestTiming_ContextCancel(t *testing.T) {
 	cancel()
 	o := NewTiming(scriptProbe(ms(20), ms(220), nil), WithTimingConfig(fastCfg()))
 	if _, _, _, err := o.Probe(ctx, sqliTimingCand()); err == nil {
-		t.Error("cancelled context should error")
+		t.Error("canceled context should error")
 	}
 }
 

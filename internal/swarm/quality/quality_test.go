@@ -19,7 +19,7 @@ func TestTierFor_OrdersByPrice(t *testing.T) {
 }
 
 // Unknown models default to the frontier tier — we only ever discount known
-// cheap models, never inflate or over-penalise an unrecognised one.
+// cheap models, never inflate or over-penalize an unrecognized one.
 func TestTierFor_UnknownIsTrusted(t *testing.T) {
 	if f := TierFor("some/brand-new-model").Factor; f != 1.0 {
 		t.Errorf("unknown model factor = %.2f, want 1.0 (trusted by default)", f)

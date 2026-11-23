@@ -8,14 +8,14 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
 )
 
-// slowOracle blocks until ctx is done, then reports whether it was cancelled.
-type slowOracle struct{ cancelled bool }
+// slowOracle blocks until ctx is done, then reports whether it was canceled.
+type slowOracle struct{ canceled bool }
 
 func (s *slowOracle) Name() string                  { return "slow" }
 func (s *slowOracle) Applies(verify.Candidate) bool { return true }
 func (s *slowOracle) Probe(ctx context.Context, _ verify.Candidate) (verify.OracleVerdict, float64, string, error) {
 	<-ctx.Done()
-	s.cancelled = true
+	s.canceled = true
 	return verify.Inconclusive, 0, "", ctx.Err()
 }
 
@@ -30,8 +30,8 @@ func TestWithTimeout_BoundsProbe(t *testing.T) {
 	if elapsed > 500*time.Millisecond {
 		t.Errorf("probe took %v, timeout should have fired at ~20ms", elapsed)
 	}
-	if !s.cancelled || err == nil || v != verify.Inconclusive {
-		t.Errorf("expected a cancelled inconclusive probe, got v=%v err=%v", v, err)
+	if !s.canceled || err == nil || v != verify.Inconclusive {
+		t.Errorf("expected a canceled inconclusive probe, got v=%v err=%v", v, err)
 	}
 }
 
