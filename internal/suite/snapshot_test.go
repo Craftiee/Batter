@@ -3,10 +3,11 @@ package suite
 import (
 	"testing"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	contracts "github.com/Armur-Ai/armur-contracts"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 func TestSnapshotFromGraph(t *testing.T) {

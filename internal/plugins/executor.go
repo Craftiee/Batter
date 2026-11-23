@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/prompts"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	reportpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
@@ -18,13 +20,12 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/google/uuid"
 )
 
 // Executor runs a playbook deterministically: it executes each phase's declared
 // tools (with their options, scope-enforced) in order, turns the tool output
 // into findings, lets the LLM reason over each phase's post_analysis, and
-// renders a report. This replaces the old behaviour of flattening phases into a
+// renders a report. This replaces the old behavior of flattening phases into a
 // single free-text objective and hoping the model ran the right tools.
 type Executor struct {
 	cfg         *config.Config
@@ -151,7 +152,7 @@ func (e *Executor) runPhase(ctx context.Context, phase Phase, target string, sco
 	return results
 }
 
-// report synthesises and writes the campaign report. With a provider it uses
+// report synthesizes and writes the campaign report. With a provider it uses
 // the LLM report agent (executive summary, etc.); without one it writes a
 // deterministic findings summary so a run always leaves an artifact.
 func (e *Executor) report(ctx context.Context, pb *Playbook, target string, campaignID uuid.UUID, scopeDef *scope.ScopeDefinition, findings []pipeline.ClassifiedFinding, provider llm.Provider, emit func(pipeline.EventType, string, string)) error {

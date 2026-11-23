@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 	contracts "github.com/Armur-Ai/armur-contracts"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 )
 
 // SnapshotFromGraph projects Pentest Swarm's attack graph into a

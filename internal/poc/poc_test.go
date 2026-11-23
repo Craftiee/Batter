@@ -120,7 +120,7 @@ type fakeRunner struct {
 	calls   int
 }
 
-func (r *fakeRunner) Run(ctx context.Context, script, target string, timeout time.Duration) (string, int, error) {
+func (r *fakeRunner) Run(ctx context.Context, script, target string, timeout time.Duration) (output string, exitCode int, err error) {
 	i := r.calls
 	if i >= len(r.outputs) {
 		i = len(r.outputs) - 1

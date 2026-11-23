@@ -54,12 +54,13 @@ type Log struct {
 	nextSub     int
 }
 
-// NewLog returns a log that keeps the most recent max decisions (<=0 → 500).
-func NewLog(max int) *Log {
-	if max <= 0 {
-		max = 500
+// NewLog returns a log that keeps the most recent `capacity` decisions
+// (<=0 → 500).
+func NewLog(capacity int) *Log {
+	if capacity <= 0 {
+		capacity = 500
 	}
-	return &Log{max: max, subscribers: map[int]chan Decision{}}
+	return &Log{max: capacity, subscribers: map[int]chan Decision{}}
 }
 
 // Record appends a decision, evicting the oldest past capacity, and fans it out
@@ -108,7 +109,7 @@ func (l *Log) Len() int {
 
 // Subscribe returns a channel of future decisions and an unsubscribe func. The
 // buffer bounds how far a slow consumer can fall behind before events drop.
-func (l *Log) Subscribe(buffer int) (<-chan Decision, func()) {
+func (l *Log) Subscribe(buffer int) (events <-chan Decision, unsubscribe func()) {
 	if buffer <= 0 {
 		buffer = 64
 	}

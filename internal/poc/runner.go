@@ -137,7 +137,7 @@ func (lr *LocalRunner) Available() bool {
 	return err == nil
 }
 
-func (lr *LocalRunner) Run(ctx context.Context, script, target string, timeout time.Duration) (string, int, error) {
+func (lr *LocalRunner) Run(ctx context.Context, script, target string, timeout time.Duration) (output string, exitCode int, err error) {
 	py := lr.Python
 	if py == "" {
 		py = "python3"
@@ -146,7 +146,7 @@ func (lr *LocalRunner) Run(ctx context.Context, script, target string, timeout t
 	if err != nil {
 		return "", -1, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	path := filepath.Join(dir, "poc.py")
 	if err := os.WriteFile(path, []byte(script), 0o600); err != nil {
 		return "", -1, err

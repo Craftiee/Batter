@@ -16,8 +16,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
 	contracts "github.com/Armur-Ai/armur-contracts"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
 )
 
 // DiscoveryBundleToPack converts a contracts.DiscoveryBundle into the

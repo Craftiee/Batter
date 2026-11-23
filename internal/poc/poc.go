@@ -75,7 +75,7 @@ MANDATORY safety rules — this is a PROOF, not an attack:
 - NEVER destroy, modify, or bulk-extract data. No DROP/DELETE/UPDATE/INSERT, no rm/rmtree/file writes, no shutdown, no flooding loops, no lateral movement, no persistence, no reading credentials or secret files.
 - Stay on the single in-scope target host. Reach no other host.`
 
-// Generate synthesises a class-aware, multi-artifact PoC for a finding, without
+// Generate synthesizes a class-aware, multi-artifact PoC for a finding, without
 // running it (Verified stays false). It validates the script with the safety
 // scan and makes one repair attempt before giving up; a script that cannot be
 // made safe returns an error rather than an unsafe PoC. (nil, nil) means the

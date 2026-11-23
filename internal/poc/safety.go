@@ -41,7 +41,7 @@ var dangerous = []*regexp.Regexp{
 type SafetyIssue = string
 
 // safetyScan returns the dangerous patterns found in a script. Empty means the
-// script passed. This is defence-in-depth behind the prompt — generated code is
+// script passed. This is defense-in-depth behind the prompt — generated code is
 // never trusted on the model's word alone.
 func safetyScan(script string) []SafetyIssue {
 	var hits []SafetyIssue
