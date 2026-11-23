@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"bufio"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,7 +15,7 @@ import (
 func TestHandleIndexServesHTML(t *testing.T) {
 	s := New("")
 	rec := httptest.NewRecorder()
-	s.handleIndex(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	s.handleIndex(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", http.NoBody))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -29,7 +30,7 @@ func TestHandleIndexServesHTML(t *testing.T) {
 func TestHandleIndexNotFoundForOtherPaths(t *testing.T) {
 	s := New("")
 	rec := httptest.NewRecorder()
-	s.handleIndex(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
+	s.handleIndex(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/nope", http.NoBody))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("non-root path should 404, got %d", rec.Code)
 	}
@@ -42,7 +43,7 @@ func TestHandleStopFiresCallbackOnce(t *testing.T) {
 
 	post := func() *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		s.handleStop(rec, httptest.NewRequest(http.MethodPost, "/api/stop", nil))
+		s.handleStop(rec, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/stop", http.NoBody))
 		return rec
 	}
 	rec := post()
@@ -58,7 +59,7 @@ func TestHandleStopFiresCallbackOnce(t *testing.T) {
 func TestHandleStopRejectsGet(t *testing.T) {
 	s := New("")
 	rec := httptest.NewRecorder()
-	s.handleStop(rec, httptest.NewRequest(http.MethodGet, "/api/stop", nil))
+	s.handleStop(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/stop", http.NoBody))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("GET /api/stop should be 405, got %d", rec.Code)
 	}
@@ -141,7 +142,7 @@ func TestHandleReportNoContentThenServes(t *testing.T) {
 
 	// No report yet → 204.
 	rec := httptest.NewRecorder()
-	s.handleReport(rec, httptest.NewRequest(http.MethodGet, "/api/report", nil))
+	s.handleReport(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/report", http.NoBody))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("expected 204 before any report, got %d", rec.Code)
 	}
@@ -152,7 +153,7 @@ func TestHandleReportNoContentThenServes(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec = httptest.NewRecorder()
-	s.handleReport(rec, httptest.NewRequest(http.MethodGet, "/api/report", nil))
+	s.handleReport(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/report", http.NoBody))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 once a report exists, got %d", rec.Code)
 	}
@@ -197,12 +198,12 @@ func TestHandleEventsReplaysBufferOverSSE(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(s.handleEvents))
 	defer srv.Close()
 
-	req, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL, http.NoBody)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "text/event-stream") {
 		t.Errorf("content-type = %q, want text/event-stream", ct)
 	}
