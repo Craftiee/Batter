@@ -24,6 +24,10 @@ linters:
         - rangeValCopy
     misspell:
       locale: US
+      ignore-rules:
+        # MITRE is a proper noun (the MITRE Corporation / ATT&CK framework),
+        # not a misspelling of "miter". It appears throughout the taxonomy.
+        - MITRE
   exclusions:
     generated: lax
     paths:
