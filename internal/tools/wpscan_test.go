@@ -94,7 +94,7 @@ func TestParseWPScanJSON_MalformedReturnsNil(t *testing.T) {
 		// Empty array is valid JSON but doesn't match our object shape —
 		// expect nil (or possibly empty slice, but we've coded for nil).
 		got := parseWPScanJSON(c)
-		if got != nil && len(got) != 0 {
+		if len(got) != 0 {
 			t.Errorf("input %q should produce nil/empty, got %v", c, got)
 		}
 	}

@@ -145,8 +145,7 @@ func parseCrackMapExecText(output string) []map[string]any {
 		name := fields[3]
 		msg := strings.Join(fields[4:], " ")
 
-		switch {
-		case strings.HasPrefix(msg, "[+]"):
+		if strings.HasPrefix(msg, "[+]") {
 			// Successful authentication. "(Pwn3d!)" means admin access.
 			sev := "medium"
 			category := "valid_credentials"

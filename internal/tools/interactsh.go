@@ -131,9 +131,7 @@ func (i *InteractshTool) Run(ctx context.Context, target string, opts Options) (
 			"instructions": "Embed " + url + " in payloads (DNS/HTTP/SMTP/LDAP) targeting the asset under test. Any inbound interaction to this URL during the listen window will be surfaced as a separate finding.",
 		})
 	}
-	for _, ix := range interactions {
-		result.ParsedFindings = append(result.ParsedFindings, ix)
-	}
+	result.ParsedFindings = append(result.ParsedFindings, interactions...)
 
 	return result, nil
 }

@@ -96,7 +96,7 @@ func TestRandLabel_ValidDNSLabel(t *testing.T) {
 			t.Fatalf("label %q len = %d, want 10", l, len(l))
 		}
 		for _, r := range l {
-			if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f')) {
+			if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
 				t.Fatalf("label %q has non-hex char %q", l, r)
 			}
 		}

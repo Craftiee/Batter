@@ -158,7 +158,7 @@ func (s *InteractshSession) Payload(ctx context.Context) (url, token string, err
 // Observed blocks up to window for any buffered interaction whose raw record
 // references token, returning a short proof receipt when one is found. Silence
 // returns (false, "", nil) — absence of a callback is not disproof.
-func (s *InteractshSession) Observed(ctx context.Context, token string, window time.Duration) (bool, string, error) {
+func (s *InteractshSession) Observed(ctx context.Context, token string, window time.Duration) (observed bool, proof string, err error) {
 	deadline := time.After(window)
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
@@ -182,7 +182,7 @@ func (s *InteractshSession) Observed(ctx context.Context, token string, window t
 
 // scan looks for the first buffered interaction mentioning token and renders a
 // proof string from it.
-func (s *InteractshSession) scan(token string) (bool, string) {
+func (s *InteractshSession) scan(token string) (observed bool, proof string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, line := range s.raw {
