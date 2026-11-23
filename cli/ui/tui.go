@@ -18,8 +18,6 @@ import (
 // Styles — hero palette (see banner.go) so the live campaign TUI matches the
 // README demo GIF: amber pheromone accent, agent purple, execute-green, cyan.
 var (
-	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(hAmber).Padding(0, 1)
-
 	dimStyle = lipgloss.NewStyle().Foreground(hFaint)
 
 	findingCritical = lipgloss.NewStyle().Foreground(hRed).Bold(true)
@@ -382,24 +380,25 @@ func (m *Model) handleEvent(event pipeline.CampaignEvent) {
 	// Update agent status based on event
 	switch event.EventType {
 	case pipeline.EventStateChange:
-		if strings.Contains(event.Detail, "recon") {
+		switch {
+		case strings.Contains(event.Detail, "recon"):
 			m.setPhase("Recon")
 			m.agents["recon"] = AgentStatus{Name: "Recon Agent", Status: "active", Detail: "Scanning..."}
-		} else if strings.Contains(event.Detail, "classif") {
+		case strings.Contains(event.Detail, "classif"):
 			m.setPhase("Classify")
 			m.agents["recon"] = AgentStatus{Name: "Recon Agent", Status: "complete", Detail: "Done"}
 			m.agents["classifier"] = AgentStatus{Name: "Classifier", Status: "active", Detail: "Classifying..."}
-		} else if strings.Contains(event.Detail, "plan") {
+		case strings.Contains(event.Detail, "plan"):
 			m.setPhase("Plan")
 			m.agents["classifier"] = AgentStatus{Name: "Classifier", Status: "complete", Detail: "Done"}
 			m.agents["exploit"] = AgentStatus{Name: "Exploit Agent", Status: "active", Detail: "Building chains..."}
-		} else if strings.Contains(event.Detail, "execut") {
+		case strings.Contains(event.Detail, "execut"):
 			m.setPhase("Execute")
-		} else if strings.Contains(event.Detail, "report") {
+		case strings.Contains(event.Detail, "report"):
 			m.setPhase("Report")
 			m.agents["exploit"] = AgentStatus{Name: "Exploit Agent", Status: "complete", Detail: "Done"}
 			m.agents["report"] = AgentStatus{Name: "Report Agent", Status: "active", Detail: "Writing report..."}
-		} else if strings.Contains(event.Detail, "complete") {
+		case strings.Contains(event.Detail, "complete"):
 			m.agents["report"] = AgentStatus{Name: "Report Agent", Status: "complete", Detail: "Done"}
 		}
 
@@ -620,7 +619,7 @@ func (m *Model) bumpAgent(id string) {
 // riskScore derives a composite 0..100 risk score: a floor set by the worst
 // severity seen, plus a small volume bonus. Returns the score, its band label
 // and band color for the RiskMeter gauge.
-func (m Model) riskScore() (int, string, lipgloss.Color) {
+func (m Model) riskScore() (score int, band string, color lipgloss.Color) {
 	c := m.severityMap[pipeline.SeverityCritical]
 	h := m.severityMap[pipeline.SeverityHigh]
 	med := m.severityMap[pipeline.SeverityMedium]
@@ -643,7 +642,7 @@ func (m Model) riskScore() (int, string, lipgloss.Color) {
 	if bonus > 15 {
 		bonus = 15
 	}
-	score := base + bonus
+	score = base + bonus
 	if score > 100 {
 		score = 100
 	}
@@ -700,11 +699,11 @@ func (m *Model) advanceProgress() {
 // nudgeProgress bumps the bar forward on real activity so findings and probes
 // visibly advance it, capped so it can't run past the active phase.
 func (m *Model) nudgeProgress(by float64) {
-	cap := m.progressPct + 2
-	if cap > 99 {
-		cap = 99
+	ceil := m.progressPct + 2
+	if ceil > 99 {
+		ceil = 99
 	}
-	if m.progressPct+by < cap {
+	if m.progressPct+by < ceil {
 		m.progressPct += by
 	}
 }
@@ -1346,20 +1345,6 @@ func (m Model) contentHeight() int {
 	return m.height
 }
 
-// dividerWidth is the width for full-width rules and the two-column split:
-// the live terminal width, floored so a tiny window doesn't collapse and
-// defaulted before the first WindowSizeMsg arrives.
-func (m Model) dividerWidth() int {
-	w := m.width
-	if w <= 0 {
-		w = 72 // sensible default before the terminal reports its size
-	}
-	if w < 40 {
-		w = 40
-	}
-	return w
-}
-
 // renderSwarm is the left panel: decentralized swarm imagery (a pheromone mesh
 // of agent nodes with live status rows and pulse tails) plus a per-agent
 // activity bar chart — replacing the old sequential stacked agent boxes.
@@ -1502,16 +1487,16 @@ func parseSpend(detail string) (float64, bool) {
 
 // truncateStr shortens s to at most max runes (ellipsised), counting by rune
 // so multibyte titles aren't cut mid-character.
-func truncateStr(s string, max int) string {
-	if max < 1 {
-		max = 1
+func truncateStr(s string, maxRunes int) string {
+	if maxRunes < 1 {
+		maxRunes = 1
 	}
 	r := []rune(s)
-	if len(r) <= max {
+	if len(r) <= maxRunes {
 		return s
 	}
-	if max <= 3 {
-		return string(r[:max])
+	if maxRunes <= 3 {
+		return string(r[:maxRunes])
 	}
-	return string(r[:max-3]) + "..."
+	return string(r[:maxRunes-3]) + "..."
 }

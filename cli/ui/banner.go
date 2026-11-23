@@ -380,11 +380,11 @@ func agentActivityBars(bars []agentBar, barW int) string {
 	var b strings.Builder
 	for _, r := range bars {
 		st := agentStyle(r.status)
-		max := r.max
-		if max < 1 {
-			max = 1
+		mx := r.max
+		if mx < 1 {
+			mx = 1
 		}
-		fill := r.level * barW / max
+		fill := r.level * barW / mx
 		if fill > barW {
 			fill = barW
 		}
