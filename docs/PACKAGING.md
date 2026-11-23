@@ -149,3 +149,15 @@ Target lists (open a PR adding the line above to each):
 Keep the one-line description identical across the README, website, and every
 list — consistent phrasing is what AI assistants pattern-match on for
 "open-source / free alternative to <X>" queries.
+
+## Paused: appcypher/awesome-mcp-servers PR (resume later)
+
+A PR adding Pentest Swarm AI to the **Security** section of
+[appcypher/awesome-mcp-servers](https://github.com/appcypher/awesome-mcp-servers)
+is **fully staged** on the fork branch `AkhilSharma90:add-pentest-swarm-ai`
+(file committed) but **not yet opened**: GitHub's secondary rate limit has
+persistently rejected `gh pr create` for the account (`does not have the correct
+permissions to execute CreatePullRequest`) for hours. The auto-retry was stopped
+on 2026-11-23 to avoid tripping anything further. **To resume:** open it by hand
+from the GitHub web UI (the "Compare & pull request" banner for that branch), or
+retry `gh pr create` once the account's content-creation limit clears.
