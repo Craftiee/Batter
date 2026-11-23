@@ -155,44 +155,47 @@ release:
     ---
     Full source: github.com/Armur-Ai/Pentest-Swarm-AI
 
-# --- Follow-ups (intentionally not enabled yet — require secrets/setup) ---
+# --- Auto-publish to self-serve channels -----------------------------------
+# Generated every release. They only PUSH when the matching secret is present
+# (the skip_upload guards below). Without the secret, GoReleaser builds the
+# formula/PKGBUILD locally and skips the push instead of failing the release —
+# so enabling these can never break a tag.
 #
-# Once HOMEBREW_TAP_TOKEN secret is added to the repo (a PAT with write
-# access to Armur-Ai/homebrew-tap), uncomment the brews: block below to
-# have GoReleaser push the formula directly on each release, replacing
-# the 6h-cron polling in homebrew-tap/.github/workflows/update-formula.yml:
-#
-# brews:
-#   - name: pentestswarm
-#     repository:
-#       owner: Armur-Ai
-#       name: homebrew-tap
-#       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
-#     directory: Formula
-#     homepage: https://github.com/Armur-Ai/Pentest-Swarm-AI
-#     description: Swarm of AI agents for authorized penetration testing
-#     license: AGPL-3.0-only
-#     test: |
-#       assert_match "pentestswarm version", shell_output("#{bin}/pentestswarm --version")
-#     install: |
-#       bin.install "pentestswarm"
-#
-# Once an AUR_KEY secret is added (SSH private key with push access to
-# aur:pentestswarm-bin.git), uncomment the aurs: block to push PKGBUILD
-# updates on each release, replacing manual maintenance of the AUR repo:
-#
-# aurs:
-#   - name: pentestswarm-bin
-#     homepage: https://github.com/Armur-Ai/Pentest-Swarm-AI
-#     description: Swarm of AI agents for authorized penetration testing
-#     maintainers:
-#       - 'Akhil Sharma <akhilsails@gmail.com>'
-#     license: AGPL-3.0-only
-#     private_key: '{{ .Env.AUR_KEY }}'
-#     git_url: 'ssh://aur@aur.archlinux.org/pentestswarm-bin.git'
-#     provides:
-#       - pentestswarm
-#     conflicts:
-#       - pentestswarm
-#     package: |-
-#       install -Dm755 ./pentestswarm "${pkgdir}/usr/bin/pentestswarm"
+# To actually publish, one-time setup:
+#   Homebrew — create repo Armur-Ai/homebrew-tap; add secret HOMEBREW_TAP_TOKEN
+#              (a PAT with write access to it).
+#   AUR      — register the pentestswarm-bin package on the AUR; add secret
+#              AUR_KEY (an SSH private key with push access).
+# Fedora COPR is NOT GoReleaser — configure it once on copr.fedorainfracloud.org
+# to auto-build from packaging/fedora/pentestswarm.spec (see docs/PACKAGING.md).
+
+homebrew_casks:
+  - name: pentestswarm
+    repository:
+      owner: Armur-Ai
+      name: homebrew-tap
+      token: '{{ index .Env "HOMEBREW_TAP_TOKEN" }}'
+    directory: Casks
+    homepage: https://github.com/Armur-Ai/Pentest-Swarm-AI
+    description: Swarm of AI agents for authorized penetration testing
+    license: AGPL-3.0-only
+    # Binary is auto-detected from the archive; modern GoReleaser also strips the
+    # Gatekeeper quarantine xattr for casks automatically, so no install hook.
+    skip_upload: '{{ if index .Env "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
+
+aurs:
+  - name: pentestswarm-bin
+    homepage: https://github.com/Armur-Ai/Pentest-Swarm-AI
+    description: Swarm of AI agents for authorized penetration testing
+    maintainers:
+      - 'Akhil Sharma <akhilsails@gmail.com>'
+    license: AGPL-3.0-only
+    private_key: '{{ index .Env "AUR_KEY" }}'
+    git_url: 'ssh://aur@aur.archlinux.org/pentestswarm-bin.git'
+    skip_upload: '{{ if index .Env "AUR_KEY" }}false{{ else }}true{{ end }}'
+    provides:
+      - pentestswarm
+    conflicts:
+      - pentestswarm
+    package: |-
+      install -Dm755 ./pentestswarm "${pkgdir}/usr/bin/pentestswarm"
