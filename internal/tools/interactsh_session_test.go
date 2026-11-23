@@ -84,7 +84,7 @@ func TestInteractshSession_ObservedContextCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, _, err := s.Observed(ctx, "x", time.Second); err == nil {
-		t.Error("cancelled context should return an error")
+		t.Error("canceled context should return an error")
 	}
 }
 

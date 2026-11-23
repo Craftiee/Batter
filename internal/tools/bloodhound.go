@@ -31,7 +31,7 @@ import (
 // plus a summary object-count finding.
 //
 // This is an INTERNAL-SCOPE tool: it authenticates to a domain
-// controller and is only appropriate for programs authorising internal
+// controller and is only appropriate for programs authorizing internal
 // AD testing. Scope validation gates the target (domain / DC).
 //
 // Plan reference: 2.1.19 (P3) in IMPLEMENTATION_PLAN.md. Powers 5.15.8.

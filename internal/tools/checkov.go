@@ -103,17 +103,17 @@ type checkovResults struct {
 }
 
 type checkovCheck struct {
-	CheckID      string `json:"check_id"`
-	BCCheckID    string `json:"bc_check_id,omitempty"`
-	CheckName    string `json:"check_name"`
-	CheckResult  struct {
+	CheckID     string `json:"check_id"`
+	BCCheckID   string `json:"bc_check_id,omitempty"`
+	CheckName   string `json:"check_name"`
+	CheckResult struct {
 		Result string `json:"result"`
 	} `json:"check_result"`
-	FilePath     string   `json:"file_path"`
-	FileLineRange [2]int  `json:"file_line_range"`
-	Resource     string   `json:"resource"`
-	Severity     string   `json:"severity,omitempty"` // "CRITICAL", "HIGH", "MEDIUM", "LOW"; sometimes omitted
-	Guideline    string   `json:"guideline,omitempty"`
+	FilePath      string `json:"file_path"`
+	FileLineRange [2]int `json:"file_line_range"`
+	Resource      string `json:"resource"`
+	Severity      string `json:"severity,omitempty"` // "CRITICAL", "HIGH", "MEDIUM", "LOW"; sometimes omitted
+	Guideline     string `json:"guideline,omitempty"`
 }
 
 // parseCheckovJSON handles both shapes checkov emits:

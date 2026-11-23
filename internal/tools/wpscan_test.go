@@ -12,7 +12,7 @@ func TestWPScanTool_IsAvailable(t *testing.T) { _ = NewWPScanTool().IsAvailable(
 
 // TestParseWPScanJSON_CoreThemePluginVulns — wpscan emits CVEs across
 // core/theme/plugin slots; each must produce one HIGH finding tagged
-// with the right component so the classifier can prioritise.
+// with the right component so the classifier can prioritize.
 func TestParseWPScanJSON_CoreThemePluginVulns(t *testing.T) {
 	input := []byte(`{
 		"version": {

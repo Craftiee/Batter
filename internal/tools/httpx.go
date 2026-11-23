@@ -31,10 +31,11 @@ func (h *HttpxTool) Run(ctx context.Context, target string, opts Options) (*Tool
 }
 
 // buildHttpxArgs assembles the httpx command line from playbook options. Pure so
-// the option→flag mapping is unit-testable without the httpx binary. Recognised:
+// the option→flag mapping is unit-testable without the httpx binary. Recognized:
 //   - follow_redirects bool     → -follow-redirects        (default true)
 //   - paths            []string → -path /a,/b              (probe extra paths)
 //   - threads          int      → -threads N
+//
 // The probe flags (-tech-detect/-status-code/-title/-server) are always on so a
 // playbook always gets the fingerprint data the analysis step relies on.
 func buildHttpxArgs(target string, opts Options) []string {

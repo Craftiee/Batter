@@ -18,7 +18,7 @@ import (
 // GeminiProvider implements Provider against Google's first-party
 // Generative Language API (generativelanguage.googleapis.com/v1beta).
 // Gemini doesn't expose an OpenAI-compatible endpoint, so this is a
-// separate wire format from OpenAIProvider. The Vertex AI flavour
+// separate wire format from OpenAIProvider. The Vertex AI flavor
 // (vertexai.googleapis.com, OAuth bearer tokens) is intentionally
 // not handled here — most researchers want the simpler first-party
 // path; a Vertex provider can land later if there's demand.
@@ -387,7 +387,7 @@ func (g *GeminiProvider) buildRequest(req CompletionRequest) gemRequest {
 // parseResponse converts a Gemini generateContent response into the
 // standardized CompletionResponse. Concatenates all text parts and
 // emits one ToolCall per functionCall part (with args serialized to a
-// JSON string to match the OpenAI / our standardised convention).
+// JSON string to match the OpenAI / our standardized convention).
 func (g *GeminiProvider) parseResponse(resp *gemResponse) *CompletionResponse {
 	result := &CompletionResponse{
 		Usage: Usage{

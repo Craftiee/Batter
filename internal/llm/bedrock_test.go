@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/document"
 	brtypes "github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 )
 
 func TestAWSCredentialModeFor(t *testing.T) {
@@ -47,7 +48,7 @@ func TestNewBedrockProvider_Timeout(t *testing.T) {
 			want: defaultBedrockTimeout,
 		},
 		{
-			name: "explicit timeout is honoured",
+			name: "explicit timeout is honored",
 			cfg:  BedrockProviderConfig{Model: "zai.glm-5", AWSAccessKeyID: "AKIA", AWSSecretAccessKey: "secret", Timeout: 90 * time.Second},
 			want: 90 * time.Second,
 		},

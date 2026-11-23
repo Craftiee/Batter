@@ -106,7 +106,7 @@ func (i *InteractshTool) Run(ctx context.Context, target string, opts Options) (
 
 	// A timeout-driven exit is the *normal* termination path here —
 	// we asked the client to listen for N seconds, the context
-	// cancelled, the process exited with signal. Don't surface that
+	// canceled, the process exited with signal. Don't surface that
 	// as an error. Anything else is a real failure.
 	if runErr != nil && !errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 		var exitErr *exec.ExitError
@@ -114,7 +114,7 @@ func (i *InteractshTool) Run(ctx context.Context, target string, opts Options) (
 			result.Error = fmt.Errorf("interactsh-client: %w (stderr: %s)", runErr, truncateLog(stderr.String(), 256))
 			return result, result.Error
 		}
-		// ExitError with a signal because the deadline cancelled the
+		// ExitError with a signal because the deadline canceled the
 		// process is expected; tolerate it.
 	}
 
