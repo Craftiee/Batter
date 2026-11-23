@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	exploitpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	reconpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
@@ -14,7 +16,6 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
-	"github.com/google/uuid"
 )
 
 // interestingEndpointType is a virtual finding-type used only for tuning

@@ -8,11 +8,12 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/ctxpack"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
-	"github.com/google/uuid"
 )
 
 // Seed writes the initial TARGET_REGISTERED finding that kicks the swarm off.

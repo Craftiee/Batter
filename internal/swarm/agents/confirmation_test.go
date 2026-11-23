@@ -8,10 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
-	"github.com/google/uuid"
 )
 
 func writeFindingForTest(t *testing.T, board blackboard.Board, cid uuid.UUID, cf pipeline.ClassifiedFinding) blackboard.Finding {

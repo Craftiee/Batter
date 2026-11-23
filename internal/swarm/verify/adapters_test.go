@@ -5,8 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 func TestParseVerdict(t *testing.T) {

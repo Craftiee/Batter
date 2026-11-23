@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 // buildBoard returns an in-memory board + campaign id for testing.

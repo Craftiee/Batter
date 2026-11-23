@@ -8,11 +8,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/ratelimit"
-	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 // Scheduler is the thin coordinator for the swarm. It does NOT plan — each

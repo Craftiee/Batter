@@ -11,7 +11,7 @@ import (
 // slowOracle blocks until ctx is done, then reports whether it was cancelled.
 type slowOracle struct{ cancelled bool }
 
-func (s *slowOracle) Name() string            { return "slow" }
+func (s *slowOracle) Name() string                  { return "slow" }
 func (s *slowOracle) Applies(verify.Candidate) bool { return true }
 func (s *slowOracle) Probe(ctx context.Context, _ verify.Candidate) (verify.OracleVerdict, float64, string, error) {
 	<-ctx.Done()
@@ -51,8 +51,8 @@ func TestWithTimeout_PreservesNameAndApplies(t *testing.T) {
 
 type fakeOracleT struct{}
 
-func (fakeOracleT) Name() string                   { return "named" }
-func (fakeOracleT) Applies(verify.Candidate) bool  { return true }
+func (fakeOracleT) Name() string                  { return "named" }
+func (fakeOracleT) Applies(verify.Candidate) bool { return true }
 func (fakeOracleT) Probe(context.Context, verify.Candidate) (verify.OracleVerdict, float64, string, error) {
 	return verify.Proven, 1, "x", nil
 }

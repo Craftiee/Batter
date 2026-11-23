@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	classifierpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/classifier"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/quality"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
-	"github.com/google/uuid"
 )
 
 // ClassifierAgent triggers on raw recon findings and publishes CVE_MATCH /

@@ -12,8 +12,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 //go:embed pheromones_default.yaml
