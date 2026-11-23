@@ -101,13 +101,15 @@ func TestDecisionsSurviveReopen(t *testing.T) {
 	if err := s1.SaveDecisions(ctx, cid, decisionsFixture(base)); err != nil {
 		t.Fatal(err)
 	}
-	s1.Close()
+	if err := s1.Close(); err != nil {
+		t.Fatalf("close s1: %v", err)
+	}
 
 	s2, err := Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s2.Close() })
+	t.Cleanup(func() { _ = s2.Close() })
 	got, err := s2.ListDecisions(ctx, cid, 0)
 	if err != nil {
 		t.Fatal(err)

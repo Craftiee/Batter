@@ -18,7 +18,7 @@ func openTestStore(t *testing.T) CampaignStore {
 	if err != nil {
 		t.Fatalf("Open(:memory:): %v", err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 
