@@ -259,7 +259,7 @@ func (p Proof) Proven() bool { return p.Verdict == Proven }
 // the decision plus the weight to use if it is written (unchanged for Pass,
 // raised for Promote, 0 for Reject). ev may be nil (skips free corroboration).
 // It is DecideWithProof with the proof discarded.
-func (c *Corroborator) Decide(ctx context.Context, cand Candidate, ev Evidence) (Decision, float64) {
+func (c *Corroborator) Decide(ctx context.Context, cand Candidate, ev Evidence) (decision Decision, conf float64) {
 	d, w, _ := c.DecideWithProof(ctx, cand, ev)
 	return d, w
 }

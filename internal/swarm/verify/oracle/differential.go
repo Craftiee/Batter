@@ -95,7 +95,7 @@ func (d *Differential) Applies(c verify.Candidate) bool {
 //     Proven: a data-returning divergence (e.g. injection yielding different
 //     rows).
 //  4. Anything else → Inconclusive.
-func (d *Differential) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (d *Differential) Probe(ctx context.Context, c verify.Candidate) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	attack, control, err := d.probe(ctx, c)
 	if err != nil {
 		return verify.Inconclusive, 0, "", err

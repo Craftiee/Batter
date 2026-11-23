@@ -27,7 +27,7 @@ type fakeVerifier struct {
 	calls int
 }
 
-func (f *fakeVerifier) Verify(ctx context.Context, c Candidate) (bool, float64, error) {
+func (f *fakeVerifier) Verify(ctx context.Context, c Candidate) (ok bool, conf float64, err error) {
 	f.calls++
 	return f.real, f.conf, f.err
 }

@@ -105,7 +105,7 @@ func (t *Timing) Applies(c verify.Candidate) bool {
 
 // Probe samples baseline then attack latencies and decides from their
 // separation, controlling for baseline jitter.
-func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	baseline, err := t.sample(ctx, c, 0, t.cfg.BaselineSamples)
 	if err != nil {
 		return verify.Inconclusive, 0, "", err
@@ -163,7 +163,7 @@ func (t *Timing) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVe
 // the induced latency must grow by at least MinInducedFrac·Delay more, i.e. it
 // tracks the injected delay. A response that is merely slow (not injectable)
 // does not scale, so this is the gold-standard guard against a false positive.
-func (t *Timing) ladder(ctx context.Context, c verify.Candidate, baseMed, induced1 time.Duration) (verify.OracleVerdict, float64, string, error) {
+func (t *Timing) ladder(ctx context.Context, c verify.Candidate, baseMed, induced1 time.Duration) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	d2 := t.cfg.Delay * 2
 	attack2, err := t.sample(ctx, c, d2, t.cfg.AttackSamples)
 	if err != nil {

@@ -64,7 +64,7 @@ Decide whether it is a REAL, plausibly exploitable vulnerability or a likely fal
 Respond with STRICT JSON only, no prose: {"real": true|false, "confidence": 0.0-1.0}.
 Be skeptical: if the evidence is thin or generic, mark it not real.`
 
-func (v llmVerifier) Verify(ctx context.Context, c Candidate) (bool, float64, error) {
+func (v llmVerifier) Verify(ctx context.Context, c Candidate) (ok bool, conf float64, err error) {
 	if v.provider == nil {
 		return false, 0, fmt.Errorf("verify: nil provider")
 	}

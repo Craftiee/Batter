@@ -60,7 +60,7 @@ func (o *Redirect) Applies(c verify.Candidate) bool {
 
 // Probe injects the attack URL and proves the finding iff the response is a 3xx
 // whose Location points at the attacker-controlled host from the attack payload.
-func (o *Redirect) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (o *Redirect) Probe(ctx context.Context, c verify.Candidate) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	status, loc, err := o.probe(ctx, c)
 	if err != nil {
 		return verify.Inconclusive, 0, "", err

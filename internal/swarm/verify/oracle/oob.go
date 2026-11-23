@@ -103,7 +103,7 @@ func (o *OOB) Applies(c verify.Candidate) bool {
 // Probe arms the listener, delivers the OOB payload (if a Delivery was given),
 // and waits for a callback. A callback is Proven ground truth; silence is
 // Inconclusive, never Disproven.
-func (o *OOB) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (o *OOB) Probe(ctx context.Context, c verify.Candidate) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	url, token, err := o.session.Payload(ctx)
 	if err != nil {
 		return verify.Inconclusive, 0, "", err

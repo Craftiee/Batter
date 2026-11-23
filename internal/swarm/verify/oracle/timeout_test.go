@@ -13,7 +13,7 @@ type slowOracle struct{ canceled bool }
 
 func (s *slowOracle) Name() string                  { return "slow" }
 func (s *slowOracle) Applies(verify.Candidate) bool { return true }
-func (s *slowOracle) Probe(ctx context.Context, _ verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (s *slowOracle) Probe(ctx context.Context, _ verify.Candidate) (verdict verify.OracleVerdict, conf float64, detail string, err error) {
 	<-ctx.Done()
 	s.canceled = true
 	return verify.Inconclusive, 0, "", ctx.Err()

@@ -21,7 +21,7 @@ type fakeOracle struct {
 
 func (f *fakeOracle) Name() string             { return f.name }
 func (f *fakeOracle) Applies(c Candidate) bool { return f.applies }
-func (f *fakeOracle) Probe(ctx context.Context, c Candidate) (OracleVerdict, float64, string, error) {
+func (f *fakeOracle) Probe(ctx context.Context, c Candidate) (verdict OracleVerdict, conf float64, detail string, err error) {
 	f.probes++
 	return f.verdict, f.conf, f.proof, f.err
 }
