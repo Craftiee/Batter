@@ -474,37 +474,6 @@ const labNodeGoatCompose = `services:
       - "127.0.0.1:4000:4000"
 `
 
-// labPixiCompose is Pixi (DevSlop), a MongoDB-backed vulnerable app — BOLA,
-// mass assignment, admin functions behind a bare token check, and a JWT that
-// embeds the user's password. The only reliable prebuilt image
-// (insecureapps/pixi-app) is the older *web* build (server-rendered routes like
-// /register and /other_users_profile/:id), not the /api/* JSON build that
-// internal/agent/recon/apiprofile_pixi.go curates — so that profile won't
-// fingerprint it, and recon reaches it through the crawl plus the --verify
-// sweeps instead. The app hardcodes its Mongo host as `pixidb:27017`, so the
-// Mongo service MUST be named pixidb; a healthcheck gates app start and
-// restart:on-failure covers a slow first connect. The image is amd64-only, so it
-// runs under emulation on Apple Silicon (fine for a small Node app, just slower).
-// Kept in sync with deploy/lab/pixi/docker-compose.yml.
-const labPixiCompose = `services:
-  pixidb:
-    image: mongo:4.4
-    healthcheck:
-      test: ["CMD", "mongo", "--eval", "db.runCommand('ping').ok"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-  pixi:
-    image: insecureapps/pixi-app:latest
-    platform: linux/amd64
-    restart: on-failure
-    depends_on:
-      pixidb:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:8090:8000"
-`
-
 // labProfiles maps a --lab-target value to its bundled target definition.
 var labProfiles = map[string]labProfile{
 	"juiceshop": {
@@ -698,7 +667,7 @@ func LabTargets() []LabTarget {
 func startLab(profile labProfile, quiet bool) (target, scope string, teardown func(), err error) {
 	if _, lookErr := exec.LookPath("docker"); lookErr != nil {
 		return "", "", nil, fmt.Errorf(
-			"--lab needs Docker, which isn't on your PATH.\n  Install Docker (https://docs.docker.com/get-docker/) and re-run.")
+			"--lab needs Docker, which isn't on your PATH.\n  Install Docker (https://docs.docker.com/get-docker/) and re-run")
 	}
 
 	dir, err := os.MkdirTemp("", "pentestswarm-lab-")
@@ -721,14 +690,14 @@ func startLab(profile labProfile, quiet bool) (target, scope string, teardown fu
 		if !quiet {
 			fmt.Println("  " + colorDim("[lab] tearing down the practice target…"))
 		}
-		down := exec.Command("docker", "compose", "-p", project, "-f", composePath, "down", "-v")
+		down := exec.CommandContext(context.Background(), "docker", "compose", "-p", project, "-f", composePath, "down", "-v")
 		_ = down.Run()
 		_ = os.RemoveAll(dir)
 	}
 
 	// Reclaim any prior instance of THIS target first (e.g. a run that was
 	// Ctrl-C'd and left containers up). Idempotent and quiet.
-	reclaim := exec.Command("docker", "compose", "-p", project, "-f", composePath, "down", "-v")
+	reclaim := exec.CommandContext(context.Background(), "docker", "compose", "-p", project, "-f", composePath, "down", "-v")
 	_ = reclaim.Run()
 
 	// Pre-flight the fixed host ports this lab binds. If one is taken by some
@@ -775,7 +744,11 @@ func startLab(profile labProfile, quiet bool) (target, scope string, teardown fu
 	deadline := time.Now().Add(profile.readyTimeout)
 	ready := false
 	for time.Now().Before(deadline) {
-		resp, getErr := client.Get(profile.readyURL)
+		req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, profile.readyURL, http.NoBody)
+		if reqErr != nil {
+			break
+		}
+		resp, getErr := client.Do(req)
 		if getErr == nil {
 			_ = resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
@@ -840,7 +813,8 @@ func busyLabPorts(compose string) []string {
 		if n, err := strconv.Atoi(p); err != nil || n <= 0 || n > 65535 {
 			continue
 		}
-		ln, err := net.Listen("tcp", "127.0.0.1:"+p)
+		var lc net.ListenConfig
+		ln, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:"+p)
 		if err != nil {
 			busy = append(busy, p)
 			continue
