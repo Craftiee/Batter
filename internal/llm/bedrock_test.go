@@ -86,7 +86,8 @@ func TestNewBedrockProvider_Timeout(t *testing.T) {
 func TestBedrockProvider_Complete_TimesOutOnStalledConnection(t *testing.T) {
 	release := make(chan struct{})
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	lc := net.ListenConfig{}
+	ln, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
@@ -99,13 +100,13 @@ func TestBedrockProvider_Complete_TimesOutOnStalledConnection(t *testing.T) {
 			// Blackhole: hold the connection open without ever responding.
 			go func(c net.Conn) {
 				<-release
-				c.Close()
+				_ = c.Close()
 			}(conn)
 		}
 	}()
 	// Deferred last-in-first-out, so release is closed before ln.Close()
 	// ends the accept loop.
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	defer close(release)
 
 	t.Setenv("AWS_ENDPOINT_URL", "http://"+ln.Addr().String())
