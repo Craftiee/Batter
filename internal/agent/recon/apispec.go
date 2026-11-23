@@ -105,7 +105,7 @@ func fetchSpec(ctx context.Context, client *http.Client, url string) ([]byte, bo
 	if err != nil {
 		return nil, false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, false
 	}
