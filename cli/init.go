@@ -7,9 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/keychain"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolprobe"
-	"github.com/spf13/cobra"
 )
 
 // initCmd is the one-shot interactive setup a researcher runs once after

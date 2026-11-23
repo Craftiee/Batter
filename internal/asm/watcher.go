@@ -5,8 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // WatchedScope defines a scope being continuously monitored.

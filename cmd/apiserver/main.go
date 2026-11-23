@@ -49,7 +49,7 @@ func main() {
 	}
 }
 
-// run opens the store, builds the server, and serves until ctx is cancelled,
+// run opens the store, builds the server, and serves until ctx is canceled,
 // then shuts down gracefully. It is the testable heart of main.
 func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	s, err := store.Open(cfg.DBPath)

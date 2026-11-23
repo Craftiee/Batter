@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	mcpserver "github.com/Armur-Ai/Pentest-Swarm-AI/internal/mcp"
-	"github.com/spf13/cobra"
 )
 
 var mcpCmd = &cobra.Command{

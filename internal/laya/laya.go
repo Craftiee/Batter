@@ -47,7 +47,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decision"
 	"io"
 	"net/http"
 	"os"
@@ -56,6 +55,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decision"
 )
 
 const (
@@ -880,7 +881,7 @@ func (c *Client) evaluate(ctx context.Context, req sysOneRequest) (*sysOneRespon
 func (c *Client) postSystemOne(ctx context.Context, url string, req sysOneRequest) (*sysOneResponse, error) {
 	// The native contract caps each question (instructions + criteria, and
 	// each criteria option alone); an over-budget question is a hard 400 for
-	// the whole pass. Fit the payload BEFORE it is marshalled, sent, and
+	// the whole pass. Fit the payload BEFORE it is marshaled, sent, and
 	// audited — the audit trail must show the request that actually went out.
 	req = fitRequest(req)
 	start := time.Now()
@@ -934,7 +935,7 @@ func (c *Client) record(start time.Time, endpointURL string, req sysOneRequest, 
 	if c.rec == nil {
 		return
 	}
-	in, out := decision.EstimateTokens(len(fmt.Sprint(req.State))+instructionChars(req)),
+	in, out := decision.EstimateTokens(len(req.State)+instructionChars(req)),
 		decision.EstimateTokens(outputBytes)
 	if usage != nil {
 		if usage.InputTokens > 0 {
@@ -1005,7 +1006,7 @@ func (c *Client) audit(start time.Time, route, url string, req sysOneRequest, an
 		Raw:          auditCapture(raw),
 		OK:           err == nil,
 		LatencyMS:    time.Since(start).Milliseconds(),
-		InputTokens:  decision.EstimateTokens(len(fmt.Sprint(req.State)) + instructionChars(req)),
+		InputTokens:  decision.EstimateTokens(len(req.State) + instructionChars(req)),
 		OutputTokens: decision.EstimateTokens(len(raw)),
 	}
 	if err != nil {

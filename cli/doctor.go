@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolprobe"
 	"github.com/spf13/cobra"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolprobe"
 )
 
 var doctorCmd = &cobra.Command{

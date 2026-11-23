@@ -8,9 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 )
 
 var configCmd = &cobra.Command{
@@ -167,7 +168,7 @@ var configShowCmd = &cobra.Command{
 var configPathCmd = &cobra.Command{
 	Use:   "path",
 	Short: "Print the resolved config file path",
-	Long: `Prints the config file pentestswarm would load right now — honouring
+	Long: `Prints the config file pentestswarm would load right now — honoring
 --config and any active workspace ('pentestswarm workspace current'),
 falling back to the default search order (./config.yaml,
 ~/.pentestswarm/config.yaml, /etc/pentestswarm/config.yaml).`,
@@ -223,7 +224,7 @@ var configSetCmd = &cobra.Command{
 	Use:   "set <key> <value>",
 	Short: "Set a dotted config key in the config file",
 	Long: `Writes <key>=<value> into the config file pentestswarm would load
-(honouring --config and any active workspace), preserving the rest of
+(honoring --config and any active workspace), preserving the rest of
 the file's structure and comments. Creates the file if it doesn't
 exist yet.
 

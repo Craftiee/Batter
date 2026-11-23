@@ -1,8 +1,9 @@
 package coverage
 
-import "strings"
-
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Blocked + no recon → LOW confidence and an explicit "not secure" zero-finding
 // message (Vamsi #10 — the confident zero-finding report).

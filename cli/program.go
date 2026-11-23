@@ -6,11 +6,12 @@ import (
 	"os"
 	"strings"
 
+	"github.com/spf13/cobra"
+	"go.yaml.in/yaml/v3"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/keychain"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope/importer/hackerone"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope/programterms"
-	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
 )
 
 var programCmd = &cobra.Command{

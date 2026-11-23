@@ -6,8 +6,9 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
 	"github.com/spf13/cobra"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
 )
 
 // installToolsCmd is the "self-sufficient CLI" bootstrap: it makes

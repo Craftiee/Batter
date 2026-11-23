@@ -4,11 +4,12 @@ import (
 	"context"
 	"sync/atomic"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/cli/ui"
 	livedash "github.com/Armur-Ai/Pentest-Swarm-AI/internal/dashboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 // runCampaignTUI runs a campaign with the full-screen Bubble Tea dashboard as

@@ -418,7 +418,7 @@ const labBwappCompose = `services:
 // labMutillidaeCompose is OWASP Mutillidae II, a PHP app with deliberately
 // vulnerable pages for the OWASP Top 10, each selectable at a chosen security
 // level. The citizenstig/nowasp all-in-one image serves on :80; first run
-// initialises its DB at /set-up-database.php. Kept in sync with
+// initializes its DB at /set-up-database.php. Kept in sync with
 // deploy/lab/mutillidae/docker-compose.yml.
 const labMutillidaeCompose = `services:
   mutillidae:
@@ -590,7 +590,7 @@ var labProfiles = map[string]labProfile{
 		readyURL:     "http://localhost:8085/index.php",
 		upTimeout:    5 * time.Minute,
 		readyTimeout: 3 * time.Minute,
-		note:         "Mutillidae first run: visit /set-up-database.php once to initialise the DB",
+		note:         "Mutillidae first run: visit /set-up-database.php once to initialize the DB",
 	},
 	"tiredful": {
 		name:         "tiredful",

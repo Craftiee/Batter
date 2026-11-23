@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/prompts"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report/dedup"
@@ -17,7 +19,6 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope/importer/hackerone"
-	"github.com/spf13/cobra"
 )
 
 var submitCmd = &cobra.Command{
@@ -130,8 +131,8 @@ func runSubmit(cmd *cobra.Command, args []string) error {
 			var sb strings.Builder
 			sb.WriteString("> ⚠ Possible duplicate of:\n")
 			for _, h := range hits {
-				sb.WriteString(fmt.Sprintf("> - #%s (%s) — %.0f%% title similarity\n",
-					h.Prior.ID, h.Prior.State, h.Similarity*100))
+				fmt.Fprintf(&sb, "> - #%s (%s) — %.0f%% title similarity\n",
+					h.Prior.ID, h.Prior.State, h.Similarity*100)
 			}
 			body = append([]byte(sb.String()+"\n"), body...)
 			fmt.Printf("  %s %-40s ↔ #%s (%.0f%% match)\n",
@@ -145,7 +146,7 @@ func runSubmit(cmd *cobra.Command, args []string) error {
 			if err == nil && qr != nil {
 				if !qr.Pass() {
 					var sb strings.Builder
-					sb.WriteString(fmt.Sprintf("> 🛑 **Quality gate blocked** — overall %.1f/10\n", qr.OverallScore))
+					fmt.Fprintf(&sb, "> 🛑 **Quality gate blocked** — overall %.1f/10\n", qr.OverallScore)
 					if qr.BlockingIssue != "" {
 						sb.WriteString("> " + qr.BlockingIssue + "\n")
 					}
@@ -186,7 +187,7 @@ func runSubmit(cmd *cobra.Command, args []string) error {
 // neither source returns anything. Dedup is an enhancement, never a
 // hard block on submit.
 func loadPriors(ctx context.Context, platform, program string) []dedup.Prior {
-	if strings.ToLower(platform) != "h1" && strings.ToLower(platform) != "hackerone" {
+	if !strings.EqualFold(platform, "h1") && !strings.EqualFold(platform, "hackerone") {
 		// Bugcrowd / Intigriti dedup endpoints are TBD.
 		return nil
 	}

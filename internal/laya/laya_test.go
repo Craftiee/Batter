@@ -148,7 +148,7 @@ func TestOptionsAndDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	if gotModel != "qwen2.5-decision" {
-		t.Fatalf("env model not honoured: %q", gotModel)
+		t.Fatalf("env model not honored: %q", gotModel)
 	}
 
 	// Explicit WithModel wins over env.
@@ -157,7 +157,7 @@ func TestOptionsAndDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	if gotModel != "laya" {
-		t.Fatalf("explicit model not honoured: %q", gotModel)
+		t.Fatalf("explicit model not honored: %q", gotModel)
 	}
 
 	// Defaults when nothing set anywhere.

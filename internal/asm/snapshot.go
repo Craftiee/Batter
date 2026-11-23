@@ -3,8 +3,9 @@ package asm
 import (
 	"sync"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // SnapshotStore stores attack surface snapshots in memory.

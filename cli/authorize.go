@@ -6,9 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/authz"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/authz"
 )
 
 // ensureAuthorized is the operator authorization gate. Before the swarm sends

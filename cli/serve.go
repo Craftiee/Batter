@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/api"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
-	"github.com/spf13/cobra"
 )
 
 var serveCmd = &cobra.Command{

@@ -8,14 +8,15 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/cli/ui"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	livedash "github.com/Armur-Ai/Pentest-Swarm-AI/internal/dashboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/keychain"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
-	"github.com/spf13/cobra"
-	"golang.org/x/term"
 )
 
 var runCmd = &cobra.Command{
@@ -102,7 +103,7 @@ func launchInteractive() error {
 	}
 	if !launched {
 		stopPreStartedDashboard()
-		fmt.Println(colorDim("  cancelled."))
+		fmt.Println(colorDim("  canceled."))
 		return nil
 	}
 
@@ -184,7 +185,7 @@ func launchInteractive() error {
 }
 
 // stopPreStartedDashboard tears down the launcher-started dashboard when the
-// run is cancelled before a campaign takes ownership of it.
+// run is canceled before a campaign takes ownership of it.
 func stopPreStartedDashboard() {
 	if preStartedDashboard != nil {
 		preStartedDashboard.Stop()

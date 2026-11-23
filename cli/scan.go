@@ -15,6 +15,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/audit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	livedash "github.com/Armur-Ai/Pentest-Swarm-AI/internal/dashboard"
@@ -24,8 +27,6 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
-	"github.com/spf13/cobra"
-	"golang.org/x/term"
 )
 
 // preStartedDashboard, when non-nil, is a live dashboard the interactive

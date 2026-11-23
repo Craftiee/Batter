@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os/exec"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
-	"github.com/spf13/cobra"
 )
 
 var quickstartCmd = &cobra.Command{

@@ -9,12 +9,13 @@ import (
 	"sort"
 	"syscall"
 
+	"github.com/spf13/cobra"
+
 	pentestswarm "github.com/Armur-Ai/Pentest-Swarm-AI"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/plugins"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/spf13/cobra"
 )
 
 // resolvePlaybook loads a playbook by path or name: an explicit file path first,

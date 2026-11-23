@@ -52,7 +52,7 @@ type upgradeResult struct {
 func runUpgrade(cmd *cobra.Command, args []string) error {
 	current, _, _ := buildVersionInfo()
 
-	req, err := http.NewRequest(http.MethodGet, latestReleaseURL, nil)
+	req, err := http.NewRequest(http.MethodGet, latestReleaseURL, http.NoBody)
 	if err != nil {
 		return fmt.Errorf("building request: %w", err)
 	}

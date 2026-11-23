@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 	"github.com/spf13/cobra"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
 )
 
 var demoCmd = &cobra.Command{
@@ -245,9 +246,10 @@ func reconPhase(target string, tempo demoTempo) {
 	for _, r := range rows {
 		host := padTo(fg(cText, r.host), 20)
 		code := fg(cGreen, r.code)
-		if r.code == "403" {
+		switch r.code {
+		case "403":
 			code = fg(cAmber, r.code)
-		} else if r.code == "—" {
+		case "—":
 			code = fg(cFaint, r.code)
 		}
 		line := fmt.Sprintf("  %s %s %s  %s  %s",
@@ -273,7 +275,7 @@ type finding struct {
 
 func blackboardPhase(tempo demoTempo) {
 	sectionRule("BLACKBOARD  pheromone weights", cAmber)
-	fmt.Println("  " + fg(cFaint, "bar = weight · colour = severity · ▸ = agent action"))
+	fmt.Println("  " + fg(cFaint, "bar = weight · color = severity · ▸ = agent action"))
 	fmt.Println()
 	fds := []finding{
 		{"CRITICAL", "SQLi", "/search?q=", 0.98, fg(cAmber, "▸ escalating to sqlmap")},
@@ -357,7 +359,7 @@ func hbar(frac float64, width int, col rgb) string {
 		b.WriteRune(' ')
 	}
 	track := b.String()
-	// colour the filled glyphs; leave the empty track faint
+	// color the filled glyphs; leave the empty track faint
 	return fg(col, strings.TrimRight(track, " ")) + fg(cFaint, strings.Repeat("·", width-visLen(strings.TrimRight(track, " "))))
 }
 
@@ -471,7 +473,7 @@ func sparkline(vals []float64) string {
 // shared bits
 // ─────────────────────────────────────────────────────────────────────
 
-// sectionRule prints a futuristic section header: a coloured chevron, the
+// sectionRule prints a futuristic section header: a colored chevron, the
 // label, and a hairline rule out to the right.
 func sectionRule(label string, col rgb) {
 	head := fg(col, "▸ ") + fg(col, label) + " "
