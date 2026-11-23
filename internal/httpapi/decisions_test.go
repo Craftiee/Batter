@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decisionlog"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/store"
-	"github.com/google/uuid"
 )
 
 type decisionsResp struct {
