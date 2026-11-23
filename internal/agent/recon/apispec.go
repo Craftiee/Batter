@@ -96,7 +96,7 @@ func DiscoverOpenAPI(ctx context.Context, base string, scopeDef *scope.ScopeDefi
 func fetchSpec(ctx context.Context, client *http.Client, url string) ([]byte, bool) {
 	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, false
 	}

@@ -56,9 +56,9 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 	var b strings.Builder
 
 	b.WriteString("# Penetration Test Report\n\n")
-	b.WriteString(fmt.Sprintf("**Target:** %s\n\n", report.Target))
-	b.WriteString(fmt.Sprintf("**Objective:** %s\n\n", report.Objective))
-	b.WriteString(fmt.Sprintf("**Date:** %s\n\n", report.GeneratedAt.Format("January 2, 2006")))
+	fmt.Fprintf(&b, "**Target:** %s\n\n", report.Target)
+	fmt.Fprintf(&b, "**Objective:** %s\n\n", report.Objective)
+	fmt.Fprintf(&b, "**Date:** %s\n\n", report.GeneratedAt.Format("January 2, 2006"))
 	b.WriteString("---\n\n")
 
 	// Executive Summary
@@ -67,31 +67,31 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 
 	// Risk Summary
 	b.WriteString("## Risk Summary\n\n")
-	b.WriteString(fmt.Sprintf("| Severity | Count |\n|---|---|\n"))
-	b.WriteString(fmt.Sprintf("| Critical | %d |\n", report.RiskSummary.CriticalCount))
-	b.WriteString(fmt.Sprintf("| High | %d |\n", report.RiskSummary.HighCount))
-	b.WriteString(fmt.Sprintf("| Medium | %d |\n", report.RiskSummary.MediumCount))
-	b.WriteString(fmt.Sprintf("| Low | %d |\n", report.RiskSummary.LowCount))
-	b.WriteString(fmt.Sprintf("| Info | %d |\n\n", report.RiskSummary.InfoCount))
+	b.WriteString("| Severity | Count |\n|---|---|\n")
+	fmt.Fprintf(&b, "| Critical | %d |\n", report.RiskSummary.CriticalCount)
+	fmt.Fprintf(&b, "| High | %d |\n", report.RiskSummary.HighCount)
+	fmt.Fprintf(&b, "| Medium | %d |\n", report.RiskSummary.MediumCount)
+	fmt.Fprintf(&b, "| Low | %d |\n", report.RiskSummary.LowCount)
+	fmt.Fprintf(&b, "| Info | %d |\n\n", report.RiskSummary.InfoCount)
 
 	// Verification summary: how many findings carry external, non-model proof.
 	// Only shown when at least one finding was externally verified, so a report
 	// from a run without --verify is unchanged.
 	if v := countVerified(report.Findings); v > 0 {
-		b.WriteString(fmt.Sprintf("**✅ %d of %d findings externally verified** (proven against the live target by a non-LLM oracle).\n\n",
-			v, len(report.Findings)))
+		fmt.Fprintf(&b, "**✅ %d of %d findings externally verified** (proven against the live target by a non-LLM oracle).\n\n",
+			v, len(report.Findings))
 	}
 
 	// Findings — most-severe first, proven (VERIFIED) first within each severity.
 	b.WriteString("## Findings\n\n")
 	for i, f := range orderFindings(report.Findings) {
-		b.WriteString(fmt.Sprintf("### %d. [%s] %s (CVSS: %.1f)\n\n", i+1, strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore))
+		fmt.Fprintf(&b, "### %d. [%s] %s (CVSS: %.1f)\n\n", i+1, strings.ToUpper(string(f.Severity)), f.Title, f.CVSSScore)
 
 		// VERIFIED badge: an external oracle proved this finding against the
 		// live target, so it carries ground truth, not a model's confidence.
 		if f.Verified {
 			if f.VerifiedBy != "" {
-				b.WriteString(fmt.Sprintf("> ✅ **VERIFIED** — %s\n\n", f.VerifiedBy))
+				fmt.Fprintf(&b, "> ✅ **VERIFIED** — %s\n\n", f.VerifiedBy)
 			} else {
 				b.WriteString("> ✅ **VERIFIED** by an external oracle\n\n")
 			}
@@ -117,7 +117,7 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 		if len(f.Evidence) > 0 {
 			b.WriteString("**Evidence:**\n\n")
 			for _, e := range f.Evidence {
-				b.WriteString(fmt.Sprintf("```\n%s\n```\n\n", e.Content))
+				fmt.Fprintf(&b, "```\n%s\n```\n\n", e.Content)
 			}
 		}
 
@@ -126,10 +126,10 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 		if rp := f.Reproduce; rp != nil && (rp.Command != "" || rp.HTTPRequest != "" || rp.ExpectedIndicator != "") {
 			b.WriteString("**Steps to Reproduce:**\n\n")
 			if rp.Command != "" {
-				b.WriteString(fmt.Sprintf("```sh\n%s\n```\n\n", rp.Command))
+				fmt.Fprintf(&b, "```sh\n%s\n```\n\n", rp.Command)
 			}
 			if rp.HTTPRequest != "" {
-				b.WriteString(fmt.Sprintf("```http\n%s\n```\n\n", rp.HTTPRequest))
+				fmt.Fprintf(&b, "```http\n%s\n```\n\n", rp.HTTPRequest)
 			}
 			if rp.ExpectedIndicator != "" {
 				b.WriteString(fmt.Sprintf("Expected indicator: `%s`\n\n", rp.ExpectedIndicator))
@@ -203,8 +203,8 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 	b.WriteString("## Remediation Plan\n\n")
 	b.WriteString("| Priority | Finding | Action | Effort | Impact |\n|---|---|---|---|---|\n")
 	for _, item := range report.RemediationPlan {
-		b.WriteString(fmt.Sprintf("| %d | %s | %s | %s | %s |\n",
-			item.Priority, item.Finding, item.Action, item.Effort, item.Impact))
+		fmt.Fprintf(&b, "| %d | %s | %s | %s | %s |\n",
+			item.Priority, item.Finding, item.Action, item.Effort, item.Impact)
 	}
 
 	// ROI footer (4.5.7) — only renders when the runner supplied spend data.

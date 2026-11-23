@@ -6,9 +6,22 @@ import (
 	"fmt"
 	"strings"
 	"text/template"
+	"unicode"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
+
+// titleWord upper-cases the first rune of s (e.g. "high" -> "High"). Severity
+// levels are single lowercase words, so this is all the deprecated
+// strings.Title did here, without pulling in golang.org/x/text/cases.
+func titleWord(s string) string {
+	if s == "" {
+		return s
+	}
+	r := []rune(s)
+	r[0] = unicode.ToUpper(r[0])
+	return string(r)
+}
 
 //go:embed templates/hackerone.md.tmpl templates/bugcrowd.md.tmpl templates/intigriti.md.tmpl
 var submissionTemplates embed.FS
@@ -40,7 +53,7 @@ func BuildSubmissionView(f pipeline.ReportFinding, cf *pipeline.ClassifiedFindin
 	v := SubmissionView{
 		Title:              f.Title,
 		Target:             firstNonEmpty(f.AffectedComponents),
-		Severity:           strings.Title(string(f.Severity)),
+		Severity:           titleWord(string(f.Severity)),
 		CVSSScore:          f.CVSSScore,
 		CVSSVector:         f.CVSSVector,
 		Evidence:           f.Evidence,

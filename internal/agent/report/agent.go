@@ -470,10 +470,8 @@ func (r *ReportAgent) generateNarrative(ctx context.Context, campaign pipeline.C
 		if len(output) > 500 {
 			output = output[:500] + "... (truncated)"
 		}
-		resultsBuilder.WriteString(fmt.Sprintf(
-			"Step %d [%s]: command=%q output=%q\n",
-			i+1, status, res.CommandExecuted, output,
-		))
+		fmt.Fprintf(&resultsBuilder, "Step %d [%s]: command=%q output=%q\n",
+			i+1, status, res.CommandExecuted, output)
 	}
 
 	resp, err := r.provider.Complete(ctx, llm.CompletionRequest{

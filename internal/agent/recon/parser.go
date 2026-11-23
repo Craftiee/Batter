@@ -320,9 +320,7 @@ func stripCodeFence(s string) string {
 	}
 
 	// Remove ``` suffix
-	if strings.HasSuffix(s, "```") {
-		s = s[:len(s)-3]
-	}
+	s = strings.TrimSuffix(s, "```")
 
 	return strings.TrimSpace(s)
 }
