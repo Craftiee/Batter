@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -115,7 +116,7 @@ func installGoTools(names []string) (installed, failed []string, ran bool) {
 	env := append(os.Environ(), "GOBIN="+binDir)
 	for _, t := range selected {
 		fmt.Printf("  %s %-10s %s\n", colorYellow("installing…"), t.Name, colorDim(t.Package))
-		cmd := exec.Command("go", "install", t.Package)
+		cmd := exec.CommandContext(context.Background(), "go", "install", t.Package)
 		cmd.Env = env
 		if runErr := cmd.Run(); runErr != nil {
 			fmt.Printf("  %s %-10s %s\n", colorRed("✗"), t.Name, colorDim(runErr.Error()))
