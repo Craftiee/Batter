@@ -132,7 +132,7 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 				fmt.Fprintf(&b, "```http\n%s\n```\n\n", rp.HTTPRequest)
 			}
 			if rp.ExpectedIndicator != "" {
-				b.WriteString(fmt.Sprintf("Expected indicator: `%s`\n\n", rp.ExpectedIndicator))
+				fmt.Fprintf(&b, "Expected indicator: %#q\n\n", rp.ExpectedIndicator)
 			}
 		}
 

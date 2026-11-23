@@ -105,17 +105,18 @@ func (c *ClassifierAgent) Classify(ctx context.Context, campaignID uuid.UUID, ra
 
 		// Merge LLM results back
 		for j, e := range enriched {
-			if i+j < len(classified) {
-				classified[i+j].Title = e.Title
-				classified[i+j].Description = e.Description
-				classified[i+j].CVEIDs = e.CVEIDs
-				classified[i+j].CVSSScore = e.CVSSScore
-				classified[i+j].CVSSVector = e.CVSSVector
-				classified[i+j].Severity = e.Severity
-				classified[i+j].AttackCategory = e.AttackCategory
-				classified[i+j].Confidence = e.Confidence
-				classified[i+j].ChainCandidates = e.ChainCandidates
+			if i+j >= len(classified) {
+				continue
 			}
+			classified[i+j].Title = e.Title
+			classified[i+j].Description = e.Description
+			classified[i+j].CVEIDs = e.CVEIDs
+			classified[i+j].CVSSScore = e.CVSSScore
+			classified[i+j].CVSSVector = e.CVSSVector
+			classified[i+j].Severity = e.Severity
+			classified[i+j].AttackCategory = e.AttackCategory
+			classified[i+j].Confidence = e.Confidence
+			classified[i+j].ChainCandidates = e.ChainCandidates
 		}
 	}
 
@@ -316,15 +317,15 @@ func parseClassifierFindings(content string) ([]pipeline.ClassifiedFinding, erro
 // Returns "" when no balanced structure is found.
 func extractFirstJSON(s string) string {
 	start := -1
-	var open, close byte
+	var open, closeBrkt byte
 	for i := 0; i < len(s); i++ {
 		if s[i] == '[' || s[i] == '{' {
 			start = i
 			open = s[i]
 			if open == '[' {
-				close = ']'
+				closeBrkt = ']'
 			} else {
-				close = '}'
+				closeBrkt = '}'
 			}
 			break
 		}
@@ -350,7 +351,7 @@ func extractFirstJSON(s string) string {
 			// ignore structural chars inside strings
 		case c == open:
 			depth++
-		case c == close:
+		case c == closeBrkt:
 			depth--
 			if depth == 0 {
 				return s[start : i+1]
@@ -388,10 +389,10 @@ func stripCodeFence(s string) string {
 }
 
 func trimString(s string) string {
-	for len(s) > 0 && (s[0] == ' ' || s[0] == '\n' || s[0] == '\r' || s[0] == '\t') {
+	for s != "" && (s[0] == ' ' || s[0] == '\n' || s[0] == '\r' || s[0] == '\t') {
 		s = s[1:]
 	}
-	for len(s) > 0 && (s[len(s)-1] == ' ' || s[len(s)-1] == '\n' || s[len(s)-1] == '\r' || s[len(s)-1] == '\t') {
+	for s != "" && (s[len(s)-1] == ' ' || s[len(s)-1] == '\n' || s[len(s)-1] == '\r' || s[len(s)-1] == '\t') {
 		s = s[:len(s)-1]
 	}
 	return s

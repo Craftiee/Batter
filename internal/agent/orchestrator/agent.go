@@ -225,11 +225,11 @@ func toLower(s string) string {
 	return string(b)
 }
 
-func truncate(s string, max int) string {
-	if len(s) <= max {
+func truncate(s string, maxLen int) string {
+	if len(s) <= maxLen {
 		return s
 	}
-	return s[:max] + "..."
+	return s[:maxLen] + "..."
 }
 
 const orchestratorSystemPrompt = `You are the orchestrator of an autonomous penetration testing platform. You coordinate four specialist agents:

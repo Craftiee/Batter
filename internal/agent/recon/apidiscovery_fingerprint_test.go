@@ -26,15 +26,15 @@ func TestApiProfile_NegativeControlGuardsFingerprint(t *testing.T) {
 	}
 
 	// Realistic app: 404 on unknown paths, 401 on the real signature route.
-	real := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	realApp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/identity/api/auth/login" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
 		w.WriteHeader(http.StatusNotFound)
 	}))
-	defer real.Close()
-	if !prof.matches(context.Background(), real.URL, real.Client()) {
+	defer realApp.Close()
+	if !prof.matches(context.Background(), realApp.URL, realApp.Client()) {
 		t.Error("app that 404s on garbage but answers the signature route should match")
 	}
 
