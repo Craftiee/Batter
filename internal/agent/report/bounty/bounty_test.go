@@ -25,7 +25,7 @@ func TestEstimate_PrefersProgramStats(t *testing.T) {
 	}
 	got := Estimate(pipeline.ClassifiedFinding{Severity: pipeline.SeverityHigh}, stats)
 	if got.LowUSD != 1500 || got.HighUSD != 5000 {
-		t.Errorf("program stats not honoured: %+v", got)
+		t.Errorf("program stats not honored: %+v", got)
 	}
 	if got.Source != "program:shopify" {
 		t.Errorf("source not tagged with program: %q", got.Source)

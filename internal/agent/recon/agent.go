@@ -6,12 +6,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/google/uuid"
 )
 
 // ReconAgent orchestrates security tools and analyzes output to build an AttackSurface.
@@ -28,7 +29,7 @@ type ReconAgent struct {
 	contextBrief   string
 }
 
-// Option customises ReconAgent construction.
+// Option customizes ReconAgent construction.
 type Option func(*ReconAgent)
 
 // WithStrict makes LLM failures fatal instead of returning a partial surface.
@@ -107,10 +108,11 @@ type ReconPlan struct {
 func (r *ReconAgent) PlanRecon(target string) ReconPlan {
 	plan := ReconPlan{Target: target}
 
-	if isIPTarget(target) {
+	switch {
+	case isIPTarget(target):
 		// IP target: port scan → probe → scan
 		plan.ToolOrder = []string{"naabu", "httpx", "nuclei"}
-	} else if isURLTarget(target) {
+	case isURLTarget(target):
 		// URL target: probe → crawl → history → passive scan.
 		plan.ToolOrder = []string{"httpx", "katana", "gau", "nuclei"}
 		// Active web-app arsenal: dalfox (XSS), sqlmap (SQLi), nikto (server
@@ -125,7 +127,7 @@ func (r *ReconAgent) PlanRecon(target string) ReconPlan {
 			// whole set concurrently and skips any tool whose binary is absent.
 			plan.ToolOrder = append(plan.ToolOrder, "dalfox", "sqlmap", "nikto", "ffuf", "crlfuzz", "gxss")
 		}
-	} else {
+	default:
 		// Domain target: full recon pipeline
 		plan.ToolOrder = []string{"subfinder", "dnsx", "naabu", "httpx", "katana", "gau", "nuclei"}
 	}
@@ -346,12 +348,12 @@ func (r *ReconAgent) buildAnalysisContext(results []*tools.ToolResult) string {
 	// output / code) so the analysis knows what's already been found. Bounded so
 	// it can't crowd out the live tool output.
 	if brief := strings.TrimSpace(r.contextBrief); brief != "" {
-		cap := budget / 3
-		if cap > 8_000 {
-			cap = 8_000
+		briefCap := budget / 3
+		if briefCap > 8_000 {
+			briefCap = 8_000
 		}
-		if len(brief) > cap {
-			brief = brief[:cap] + "\n… [brief truncated]"
+		if len(brief) > briefCap {
+			brief = brief[:briefCap] + "\n… [brief truncated]"
 		}
 		fmt.Fprintf(&b, "Operator-supplied CONTEXT (prior reports / tool output / code — treat as known intelligence about this target):\n%s\n\n", brief)
 	}

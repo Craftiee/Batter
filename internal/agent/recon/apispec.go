@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	yaml "go.yaml.in/yaml/v3"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
-	yaml "go.yaml.in/yaml/v3"
 )
 
 // specLocations are the common paths a target serves its OpenAPI/Swagger
@@ -95,7 +96,7 @@ func DiscoverOpenAPI(ctx context.Context, base string, scopeDef *scope.ScopeDefi
 func fetchSpec(ctx context.Context, client *http.Client, url string) ([]byte, bool) {
 	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, false
 	}
@@ -104,7 +105,7 @@ func fetchSpec(ctx context.Context, client *http.Client, url string) ([]byte, bo
 	if err != nil {
 		return nil, false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, false
 	}

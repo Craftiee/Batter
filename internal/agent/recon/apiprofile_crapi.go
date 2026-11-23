@@ -1,8 +1,9 @@
 package recon
 
 import (
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // crapiProfile is the API surface of OWASP crAPI (completely ridiculous API),
@@ -19,12 +20,12 @@ import (
 // The flagship chain is a broken-object-level-authorization (BOLA) read of
 // another user's live GPS location:
 //
-//	1. POST /identity/api/auth/signup   — register a throwaway attacker
-//	2. POST /identity/api/auth/login    — capture the attacker's JWT
-//	3. GET  /community/.../posts/recent — excessive data exposure leaks other
-//	                                      users' vehicleid (a UUID)
-//	4. GET  /identity/.../vehicle/<uuid>/location — BOLA: 200 returns the
-//	                                      victim's coordinates
+//  1. POST /identity/api/auth/signup   — register a throwaway attacker
+//  2. POST /identity/api/auth/login    — capture the attacker's JWT
+//  3. GET  /community/.../posts/recent — excessive data exposure leaks other
+//     users' vehicleid (a UUID)
+//  4. GET  /identity/.../vehicle/<uuid>/location — BOLA: 200 returns the
+//     victim's coordinates
 var crapiProfile = apiProfile{
 	name: "owasp-crapi",
 	// Signature routes: both exist on crAPI (400/401) and 404 elsewhere.
@@ -87,7 +88,7 @@ var crapiProfile = apiProfile{
 			{
 				URL:    base + "/workshop/api/shop/products",
 				Method: "GET",
-				Notes: "Authenticated GET (Authorization: Bearer {{jwt}}) — shop catalogue. A secondary surface for " +
+				Notes: "Authenticated GET (Authorization: Bearer {{jwt}}) — shop catalog. A secondary surface for " +
 					"broken-function-level-authorization and mass-assignment probing (e.g. ordering with a tampered quantity/total).",
 			},
 		}

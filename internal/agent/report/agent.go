@@ -7,12 +7,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/taxonomy"
-	"github.com/google/uuid"
 )
 
 // reportSectionMaxTokens is the output-token budget for each generated report
@@ -104,7 +105,7 @@ func (r *ReportAgent) Generate(ctx context.Context, campaign pipeline.Campaign, 
 	}
 
 	// COV-2: the chains the swarm composed/considered and whether each reached a
-	// *proven* finding — with MITRE mapping — so coverage is honest (considered
+	// *proven* finding — with ATT&CK mapping — so coverage is honest (considered
 	// vs. demonstrated), not an implied "all chains succeeded".
 	report.ChainCoverage = summarizeChainCoverage(plan, findings)
 
@@ -217,9 +218,9 @@ func summarizeAttackPath(findings []pipeline.ClassifiedFinding, objective string
 }
 
 // summarizeFixPlan ranks the findings by how many proven entry→objective paths
-// each one's remediation would neutralise, then lists a greedy minimal set that
+// each one's remediation would neutralize, then lists a greedy minimal set that
 // closes the whole surface — the "fix these N → close X% of proven paths" view.
-// Empty when the objective isn't reachable (no paths to prioritise over).
+// Empty when the objective isn't reachable (no paths to prioritize over).
 func summarizeFixPlan(findings []pipeline.ClassifiedFinding, objective string) []string {
 	g := attackgraph.BuildFromFindings(findings, objective)
 	plan := g.FixPlanToObjective(attackgraph.ObjectiveID(), 0)
@@ -237,7 +238,7 @@ func summarizeFixPlan(findings []pipeline.ClassifiedFinding, objective string) [
 		out = append(out, fmt.Sprintf("- Fix %q (%s): closes %d/%d paths (%.0f%%); best surviving path %.0f%%.",
 			fi.Label, fi.Class, fi.PathsCut, fi.PathsTotal, fi.FractionCut*100, fi.ProbAfter*100))
 	}
-	// The minimal set that neutralises the whole surface.
+	// The minimal set that neutralizes the whole surface.
 	if len(plan.MinimalSet) > 0 {
 		labels := make([]string, 0, len(plan.MinimalSet))
 		for _, fi := range plan.MinimalSet {
@@ -255,7 +256,7 @@ func summarizeFixPlan(findings []pipeline.ClassifiedFinding, objective string) [
 
 // rankFixPlan returns the structured fix-plan ranking (per finding: proven
 // paths its fix closes + whether it's in the minimal surface-closing set), for
-// SARIF/API consumers that want to prioritise by paths-closed rather than CVSS.
+// SARIF/API consumers that want to prioritize by paths-closed rather than CVSS.
 // Empty when the objective isn't reachable from the findings.
 func rankFixPlan(findings []pipeline.ClassifiedFinding, objective string) []pipeline.FixRank {
 	g := attackgraph.BuildFromFindings(findings, objective)
@@ -283,7 +284,7 @@ func rankFixPlan(findings []pipeline.ClassifiedFinding, objective string) []pipe
 
 // summarizeChainCoverage reports the chains the swarm composed/considered and,
 // for each, whether it reached a *proven* (oracle-verified) finding — the
-// honest "chains considered → proven" view (COV-2), mapped to MITRE ATT&CK.
+// honest "chains considered → proven" view (COV-2), mapped to ATT&CK.
 // A chain is "proven" when any of its target findings was verified; otherwise it
 // was considered/attempted but not demonstrated. Empty when no plan exists.
 func summarizeChainCoverage(plan *pipeline.AttackPlan, findings []pipeline.ClassifiedFinding) []string {
@@ -324,7 +325,7 @@ func summarizeChainCoverage(plan *pipeline.AttackPlan, findings []pipeline.Class
 	return append([]string{header}, rows...)
 }
 
-// lastTechnique returns the MITRE technique id of a chain's final step, if any.
+// lastTechnique returns the ATT&CK technique id of a chain's final step, if any.
 func lastTechnique(p pipeline.AttackPath) string {
 	for i := len(p.Steps) - 1; i >= 0; i-- {
 		if p.Steps[i].TechniqueID != "" {
@@ -353,7 +354,7 @@ func summarizeKillChains(findings []pipeline.ClassifiedFinding) []string {
 	return out
 }
 
-// collectTechniques gathers the distinct MITRE ATT&CK technique IDs used across
+// collectTechniques gathers the distinct ATT&CK technique IDs used across
 // an attack plan's steps, in first-seen order, so the report can show which
 // ATT&CK techniques the swarm actually exercised.
 func collectTechniques(plan *pipeline.AttackPlan) []string {
@@ -451,11 +452,11 @@ func (r *ReportAgent) generateRemediation(ctx context.Context, finding pipeline.
 }
 
 func (r *ReportAgent) generateNarrative(ctx context.Context, campaign pipeline.Campaign, plan *pipeline.AttackPlan, results []pipeline.ExecutionResult) (string, error) {
-	// Transmet le detail reel de chaque etape (commande, succes/echec,
-	// extrait de sortie) plutot que de simples compteurs. Sans ca, le
-	// modele n'a aucune donnee sur ce qui s'est vraiment passe et invente
-	// une histoire generique (nmap/dirb/Burp Suite, SQLi/XSS testes...)
-	// sans rapport avec les etapes reellement executees ou bloquees.
+	// Pass the real detail of each step (command, success/failure, output
+	// excerpt) rather than simple counters. Without this, the model has no
+	// data on what actually happened and invents a generic story
+	// (nmap/dirb/Burp Suite, SQLi/XSS tested...) unrelated to the steps that
+	// were really executed or blocked.
 	var resultsBuilder strings.Builder
 	if len(results) == 0 {
 		resultsBuilder.WriteString("No steps executed (all planned steps were blocked before execution).")
@@ -469,10 +470,8 @@ func (r *ReportAgent) generateNarrative(ctx context.Context, campaign pipeline.C
 		if len(output) > 500 {
 			output = output[:500] + "... (truncated)"
 		}
-		resultsBuilder.WriteString(fmt.Sprintf(
-			"Step %d [%s]: command=%q output=%q\n",
-			i+1, status, res.CommandExecuted, output,
-		))
+		fmt.Fprintf(&resultsBuilder, "Step %d [%s]: command=%q output=%q\n",
+			i+1, status, res.CommandExecuted, output)
 	}
 
 	resp, err := r.provider.Complete(ctx, llm.CompletionRequest{

@@ -1,15 +1,21 @@
 package report
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/toolpath"
 )
+
+// pdfConvertTimeout bounds how long a headless converter may run before it is
+// killed, so a wedged chromium/wkhtmltopdf cannot block report generation.
+const pdfConvertTimeout = 60 * time.Second
 
 // PDFResult describes the outcome of ToPDF.
 type PDFResult struct {
@@ -106,9 +112,9 @@ func convertToPDF(bin string, kind converterKind, html []byte, pdfPath string) e
 		return err
 	}
 	tmpName := tmp.Name()
-	defer os.Remove(tmpName)
+	defer func() { _ = os.Remove(tmpName) }()
 	if _, err := tmp.Write(html); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Close(); err != nil {
@@ -124,7 +130,9 @@ func convertToPDF(bin string, kind converterKind, html []byte, pdfPath string) e
 		args = []string{tmpName, pdfPath}
 	}
 
-	if err := exec.Command(bin, args...).Run(); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), pdfConvertTimeout)
+	defer cancel()
+	if err := exec.CommandContext(ctx, bin, args...).Run(); err != nil {
 		return fmt.Errorf("%s: %w", filepath.Base(bin), err)
 	}
 	// Some converters exit 0 without producing a file on odd inputs — verify.

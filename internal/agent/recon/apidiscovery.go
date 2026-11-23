@@ -109,7 +109,7 @@ func DiscoverPlaybooks(ctx context.Context, target string, scopeDef *scope.Scope
 func probeStatus(ctx context.Context, client *http.Client, method, url string) int {
 	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	var body *strings.Reader = strings.NewReader("{}")
+	var body = strings.NewReader("{}")
 	req, err := http.NewRequestWithContext(reqCtx, method, url, body)
 	if err != nil {
 		return 0
@@ -119,7 +119,7 @@ func probeStatus(ctx context.Context, client *http.Client, method, url string) i
 	if err != nil {
 		return 0
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	return resp.StatusCode
 }
 
