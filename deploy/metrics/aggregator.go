@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -60,40 +62,49 @@ func (a *Aggregator) Collect() *Metrics {
 	return m
 }
 
+// get issues a context-aware GET with the aggregator's client.
+func (a *Aggregator) get(url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	return a.client.Do(req)
+}
+
 func (a *Aggregator) fetchNPM() int {
-	resp, err := a.client.Get("https://api.npmjs.org/downloads/point/last-week/@armurai/pentestswarm")
+	resp, err := a.get("https://api.npmjs.org/downloads/point/last-week/@armurai/pentestswarm")
 	if err != nil {
 		return 0
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		Downloads int `json:"downloads"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	_ = json.NewDecoder(resp.Body).Decode(&result)
 	return result.Downloads
 }
 
 func (a *Aggregator) fetchDockerHub() int {
-	resp, err := a.client.Get("https://hub.docker.com/v2/repositories/armurai/pentestswarm/")
+	resp, err := a.get("https://hub.docker.com/v2/repositories/armurai/pentestswarm/")
 	if err != nil {
 		return 0
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		PullCount int `json:"pull_count"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	_ = json.NewDecoder(resp.Body).Decode(&result)
 	return result.PullCount
 }
 
 func (a *Aggregator) fetchGitHubReleases() int {
-	resp, err := a.client.Get("https://api.github.com/repos/Armur-Ai/pentestswarm/releases")
+	resp, err := a.get("https://api.github.com/repos/Armur-Ai/pentestswarm/releases")
 	if err != nil {
 		return 0
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, _ := io.ReadAll(resp.Body)
 	var releases []struct {
@@ -101,7 +112,7 @@ func (a *Aggregator) fetchGitHubReleases() int {
 			DownloadCount int `json:"download_count"`
 		} `json:"assets"`
 	}
-	json.Unmarshal(body, &releases)
+	_ = json.Unmarshal(body, &releases)
 
 	total := 0
 	for _, r := range releases {
@@ -113,18 +124,18 @@ func (a *Aggregator) fetchGitHubReleases() int {
 }
 
 func (a *Aggregator) fetchPyPI() int {
-	resp, err := a.client.Get("https://pypistats.org/api/packages/pentestswarm-sdk/recent")
+	resp, err := a.get("https://pypistats.org/api/packages/pentestswarm-sdk/recent")
 	if err != nil {
 		return 0
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		Data struct {
 			LastWeek int `json:"last_week"`
 		} `json:"data"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	_ = json.NewDecoder(resp.Body).Decode(&result)
 	return result.Data.LastWeek
 }
 
@@ -139,7 +150,7 @@ func ServeMetricsAPI(port int) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		json.NewEncoder(w).Encode(cached)
+		_ = json.NewEncoder(w).Encode(cached)
 	})
 
 	// Shields.io compatible badge endpoint
@@ -148,7 +159,7 @@ func ServeMetricsAPI(port int) {
 			cached = agg.Collect()
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"schemaVersion": 1,
 			"label":         "downloads",
 			"message":       formatCount(cached.TotalDownloads),
@@ -161,7 +172,7 @@ func ServeMetricsAPI(port int) {
 			cached = agg.Collect()
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{
+		_ = json.NewEncoder(w).Encode(map[string]any{
 			"schemaVersion": 1,
 			"label":         "downloads/week",
 			"message":       formatCount(cached.WeeklyTotal),
@@ -170,7 +181,9 @@ func ServeMetricsAPI(port int) {
 	})
 
 	fmt.Printf("Metrics API serving on :%d\n", port)
-	http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
+	if err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil); err != nil {
+		fmt.Fprintln(os.Stderr, "metrics API:", err)
+	}
 }
 
 func formatCount(n int) string {

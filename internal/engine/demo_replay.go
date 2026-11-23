@@ -326,7 +326,7 @@ const exploitFloorMs = 54000
 // probeBase derives a plausible id-bearing endpoint prefix/suffix for the
 // scenario's sustain + default sweeps (e.g. "/identity/api/v2/vehicle/" +
 // "{id}" + "/location"), so the fan-out probes look like the target's surface.
-func (sc demoScenario) probeBase() (string, string) {
+func (sc demoScenario) probeBase() (prefix, suffix string) {
 	for _, e := range sc.endpoints {
 		if i := strings.Index(e, "{"); i >= 0 {
 			suf := ""

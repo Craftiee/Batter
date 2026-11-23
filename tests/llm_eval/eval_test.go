@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/classifier"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	"github.com/google/uuid"
 )
 
 func TestClassifierFixtures(t *testing.T) {

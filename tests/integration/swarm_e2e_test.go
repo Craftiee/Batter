@@ -8,9 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
-	"github.com/google/uuid"
 )
 
 // TestSwarmEndToEnd_StubbedAgents runs the full scheduler loop with

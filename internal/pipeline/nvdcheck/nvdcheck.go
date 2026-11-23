@@ -122,7 +122,7 @@ func (c *Client) Lookup(ctx context.Context, cveID string) (*Entry, error) {
 // Callers that get ok=false + a non-zero delta should treat the finding
 // as Unverified. ok=false + delta=0 just means "we couldn't check" —
 // leave the finding alone.
-func (c *Client) SanityCheck(ctx context.Context, f pipeline.ClassifiedFinding) (float64, float64, bool) {
+func (c *Client) SanityCheck(ctx context.Context, f pipeline.ClassifiedFinding) (nvdScore, delta float64, ok bool) {
 	if len(f.CVEIDs) == 0 {
 		return 0, 0, true // nothing to check against — not a failure
 	}
@@ -130,7 +130,7 @@ func (c *Client) SanityCheck(ctx context.Context, f pipeline.ClassifiedFinding) 
 	if err != nil || e == nil {
 		return 0, 0, true // couldn't check; leave the finding alone
 	}
-	delta := math.Abs(f.CVSSScore - e.BaseScore)
+	delta = math.Abs(f.CVSSScore - e.BaseScore)
 	return e.BaseScore, delta, delta <= 2.0
 }
 
