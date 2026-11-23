@@ -66,7 +66,7 @@ func TestExportShare_RoundtripIsValidJSONL(t *testing.T) {
 		t.Errorf("expected 2 records, got %d", n)
 	}
 	f, _ := os.Open(out)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	scanner := bufio.NewScanner(f)
 	count := 0
 	for scanner.Scan() {

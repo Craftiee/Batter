@@ -22,7 +22,7 @@ func MergeFindings(a, b ReportFinding) ReportFinding {
 		out.Severity = secondary.Severity
 	}
 	// Primary already carries the >= CVSS (betterFinding orders by score), but
-	// be explicit so the behaviour holds even if that ever changes.
+	// be explicit so the behavior holds even if that ever changes.
 	if secondary.CVSSScore > out.CVSSScore {
 		out.CVSSScore = secondary.CVSSScore
 		out.CVSSVector = secondary.CVSSVector

@@ -61,7 +61,7 @@ func Open(path string) (*Store, error) {
 		}
 		return nil, fmt.Errorf("open fp cache: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only; close error cannot lose data
 
 	scanner := bufio.NewScanner(f)
 	// Allow large lines (up to 1 MB) to survive long reason strings.
@@ -77,7 +77,7 @@ func Open(path string) (*Store, error) {
 }
 
 // Mark appends a new pattern built from a classified finding.
-func (s *Store) Mark(f pipeline.ClassifiedFinding, reason string) error {
+func (s *Store) Mark(f pipeline.ClassifiedFinding, reason string) (err error) {
 	p := Pattern{
 		Target:         f.Target,
 		AttackCategory: f.AttackCategory,
@@ -97,10 +97,18 @@ func (s *Store) Mark(f pipeline.ClassifiedFinding, reason string) error {
 	if err != nil {
 		return fmt.Errorf("open fp cache for append: %w", err)
 	}
-	defer file.Close()
+	// Surface a close failure (a flush/write error that would silently lose the
+	// appended pattern) unless an earlier write already failed.
+	defer func() {
+		if cerr := file.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close fp cache: %w", cerr)
+		}
+	}()
 	line, _ := json.Marshal(p)
-	_, err = file.Write(append(line, '\n'))
-	return err
+	if _, err = file.Write(append(line, '\n')); err != nil {
+		return fmt.Errorf("write fp cache: %w", err)
+	}
+	return nil
 }
 
 // MatchAny returns true when the finding matches a stored FP pattern.

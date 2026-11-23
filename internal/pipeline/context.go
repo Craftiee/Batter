@@ -104,11 +104,11 @@ const (
 	// Streamed to the live dashboard + TUI so the exploit agent's fan-out into
 	// many decentralized probe workers is visible. Detail holds the probed
 	// target; Data carries {"target":...,"ok":...}.
-	EventProbe EventType = "probe"
-	EventStateChange       EventType = "state_change"
-	EventStepExecuted      EventType = "step_executed"
-	EventError             EventType = "error"
-	EventMilestone         EventType = "milestone"
+	EventProbe        EventType = "probe"
+	EventStateChange  EventType = "state_change"
+	EventStepExecuted EventType = "step_executed"
+	EventError        EventType = "error"
+	EventMilestone    EventType = "milestone"
 )
 
 // Severity levels for findings.

@@ -48,7 +48,7 @@ func Anonymize(p Pattern) SharedPattern {
 // written. The file is the upload payload — researchers who opt in
 // run `pentestswarm fp share` and post the file to the corpus
 // endpoint manually (until automated upload ships in 4.7.1).
-func (s *Store) ExportShare(outPath string) (int, error) {
+func (s *Store) ExportShare(outPath string) (written int, err error) {
 	s.mu.RLock()
 	patterns := make([]Pattern, len(s.patterns))
 	copy(patterns, s.patterns)
@@ -61,9 +61,14 @@ func (s *Store) ExportShare(outPath string) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("create share file: %w", err)
 	}
-	defer f.Close()
+	// Surface a close failure (unflushed records lost) unless an encode already
+	// failed and is being returned.
+	defer func() {
+		if cerr := f.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close share file: %w", cerr)
+		}
+	}()
 
-	written := 0
 	enc := json.NewEncoder(f)
 	for _, p := range patterns {
 		// Skip anonymous-only fields with zero info value.

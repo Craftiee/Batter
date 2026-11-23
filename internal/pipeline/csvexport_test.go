@@ -71,7 +71,9 @@ func TestFindingsCSVEmpty(t *testing.T) {
 
 func TestFindingsCSVDeterministic(t *testing.T) {
 	findings := []ReportFinding{{Title: "a", Severity: SeverityLow}, {Title: "b", Severity: SeverityHigh}}
-	if FindingsCSV(findings) != FindingsCSV(findings) {
+	first := FindingsCSV(findings)
+	second := FindingsCSV(findings)
+	if first != second {
 		t.Error("FindingsCSV must be deterministic")
 	}
 }
