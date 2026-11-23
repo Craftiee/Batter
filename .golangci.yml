@@ -13,6 +13,15 @@ linters:
         - diagnostic
         - style
         - performance
+      disabled-checks:
+        # Performance *opinions* that fight this codebase's idioms more than they
+        # help: hugeParam/rangeValCopy would have us pass large structs by pointer
+        # even where value semantics are required — e.g. Bubble Tea's Elm-style
+        # Model, which the framework passes and returns BY VALUE. "Fixing" those
+        # by switching to pointers would break the TUI and invite aliasing bugs,
+        # so we keep the rest of gocritic (real diagnostics/style) and drop these.
+        - hugeParam
+        - rangeValCopy
     misspell:
       locale: US
   exclusions:
