@@ -107,6 +107,7 @@ func (s *Server) Start() (string, error) {
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/events", s.handleEvents)
 	mux.HandleFunc("/api/report", s.handleReport)
+	mux.HandleFunc("/api/summary", s.handleSummary)
 	mux.HandleFunc("/api/stop", s.handleStop)
 	s.httpSrv = &http.Server{Handler: mux}
 	s.url = "http://" + ln.Addr().String()
@@ -278,6 +279,49 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+// Summary is a live rollup of the campaign, computed from the buffered event
+// stream and served at GET /api/summary so a browser can show headline counts
+// without replaying every event. It reflects what the dashboard has seen so far.
+type Summary struct {
+	Events     int            `json:"events"`     // total events buffered
+	Findings   int            `json:"findings"`   // graded findings surfaced
+	Verified   int            `json:"verified"`   // findings an oracle proved
+	Chains     int            `json:"chains"`     // distinct attack chains seen
+	BySeverity map[string]int `json:"bySeverity"` // finding counts by severity
+}
+
+// handleSummary serves the live rollup. It is read-only and cheap (a single
+// pass over the bounded buffer under the lock).
+func (s *Server) handleSummary(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	sum := Summary{BySeverity: map[string]int{}}
+	seenChains := map[string]struct{}{}
+	for _, e := range s.buffer {
+		sum.Events++
+		switch e.Kind {
+		case "finding":
+			sum.Findings++
+			if e.Severity != "" {
+				sum.BySeverity[strings.ToLower(e.Severity)]++
+			}
+			if e.Verified {
+				sum.Verified++
+			}
+		case "chain":
+			if e.ChainID != "" {
+				if _, dup := seenChains[e.ChainID]; dup {
+					continue
+				}
+				seenChains[e.ChainID] = struct{}{}
+			}
+			sum.Chains++
+		}
+	}
+	s.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(sum)
 }
 
 // handleReport serves the newest JSON report from the campaign's output dir.

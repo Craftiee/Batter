@@ -3,6 +3,7 @@ package dashboard
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -187,6 +188,38 @@ func TestNewestReportPicksMostRecent(t *testing.T) {
 	}
 	if got := s.newestReport(); !strings.HasSuffix(got, ".json") {
 		t.Errorf("newestReport should only pick .json, got %q", got)
+	}
+}
+
+func TestHandleSummaryAggregates(t *testing.T) {
+	s := New("")
+	s.PublishFinding(Event{Title: "SQLi", Severity: "Critical", Verified: true})
+	s.PublishFinding(Event{Title: "XSS", Severity: "high"})
+	s.PublishFinding(Event{Title: "IDOR", Severity: "HIGH", Verified: true})
+	s.Publish(Event{Kind: "chain", ChainID: "c1"})
+	s.Publish(Event{Kind: "chain", ChainID: "c1"}) // same chain, counted once
+	s.Publish(Event{Kind: "chain", ChainID: "c2"})
+
+	rec := httptest.NewRecorder()
+	s.handleSummary(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/summary", http.NoBody))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var sum Summary
+	if err := json.Unmarshal(rec.Body.Bytes(), &sum); err != nil {
+		t.Fatalf("summary not valid JSON: %v", err)
+	}
+	if sum.Findings != 3 {
+		t.Errorf("findings = %d, want 3", sum.Findings)
+	}
+	if sum.Verified != 2 {
+		t.Errorf("verified = %d, want 2", sum.Verified)
+	}
+	if sum.BySeverity["high"] != 2 || sum.BySeverity["critical"] != 1 {
+		t.Errorf("bySeverity wrong: %v", sum.BySeverity)
+	}
+	if sum.Chains != 2 {
+		t.Errorf("distinct chains = %d, want 2", sum.Chains)
 	}
 }
 
