@@ -117,8 +117,8 @@ func TestGitHubSearchClient_MultipleQueriesAllRun(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(githubSearchResponse{
 			TotalCount: 1,
 			Items: []githubItem{{
-				Name:    fmt.Sprintf("hit-%d.txt", n),
-				HTMLURL: fmt.Sprintf("https://github.com/x/y/blob/main/hit-%d.txt", n),
+				Name:       fmt.Sprintf("hit-%d.txt", n),
+				HTMLURL:    fmt.Sprintf("https://github.com/x/y/blob/main/hit-%d.txt", n),
 				Repository: githubRepository{FullName: "x/y"},
 			}},
 		})

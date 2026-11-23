@@ -85,7 +85,7 @@ type gitlabBlobHit struct {
 // gitlabProject is /projects/<id> — used to resolve project_id into
 // a human web_url so the asset's Value is clickable.
 type gitlabProject struct {
-	WebURL          string `json:"web_url"`
+	WebURL            string `json:"web_url"`
 	PathWithNamespace string `json:"path_with_namespace"`
 }
 

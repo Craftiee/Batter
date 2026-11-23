@@ -1,8 +1,9 @@
 package scope
 
 import (
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 	"go.uber.org/zap"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 )
 
 // ValidateAndLog wraps Validate with mandatory structured logging on

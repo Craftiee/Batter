@@ -15,9 +15,9 @@ import (
 // recon agent skips it cleanly.
 func TestCensysClient_RequiresBothCredentials(t *testing.T) {
 	cases := []struct {
-		name           string
-		cfg            CensysConfig
-		wantAvailable  bool
+		name          string
+		cfg           CensysConfig
+		wantAvailable bool
 	}{
 		{"both missing", CensysConfig{}, false},
 		{"id only", CensysConfig{APIID: "x"}, false},

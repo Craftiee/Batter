@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver (no cgo)
 )

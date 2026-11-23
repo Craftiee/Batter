@@ -5,8 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 func TestCountCampaigns(t *testing.T) {

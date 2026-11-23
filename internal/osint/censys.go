@@ -98,8 +98,8 @@ type censysSvc struct {
 }
 
 type censysDNS struct {
-	Names        []string `json:"names,omitempty"`
-	ReverseDNS   []string `json:"reverse_dns,omitempty"`
+	Names      []string `json:"names,omitempty"`
+	ReverseDNS []string `json:"reverse_dns,omitempty"`
 }
 
 // Lookup runs a `dns.names:<target>` search and returns normalized

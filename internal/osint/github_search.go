@@ -105,9 +105,9 @@ type githubSearchResponse struct {
 }
 
 type githubItem struct {
-	Name       string           `json:"name"`        // file name
-	Path       string           `json:"path"`        // path within repo
-	HTMLURL    string           `json:"html_url"`    // clickable link for triage
+	Name       string           `json:"name"`     // file name
+	Path       string           `json:"path"`     // path within repo
+	HTMLURL    string           `json:"html_url"` // clickable link for triage
 	Repository githubRepository `json:"repository"`
 }
 
