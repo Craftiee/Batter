@@ -58,13 +58,14 @@ func runQuickstart() error {
 
 	// 2. Offer to fix the most common gap — missing recon tools.
 	if len(missing) > 0 {
-		if goErr != nil {
+		switch {
+		case goErr != nil:
 			fmt.Println("  " + colorYellow("Install Go first (https://go.dev/dl), then re-run quickstart to fetch the tools."))
-		} else if Confirm(fmt.Sprintf("Install the %d missing recon tool(s) now?", len(missing))) {
+		case Confirm(fmt.Sprintf("Install the %d missing recon tool(s) now?", len(missing))):
 			fmt.Println()
 			installGoTools(missing)
 			fmt.Println()
-		} else {
+		default:
 			fmt.Println("  " + colorDim("Skipped — you can run ") + colorCyan("pentestswarm install-tools") + colorDim(" any time.\n"))
 		}
 	}

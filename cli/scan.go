@@ -253,7 +253,7 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 		herr := jev.New(jevKey).HealthCheck(hctx)
 		hcancel()
 		if herr != nil {
-			return fmt.Errorf("Jev check failed: %w\n  %s", herr,
+			return fmt.Errorf("jev check failed: %w\n  %s", herr,
 				colorCyan("Fix the TypeSafe key (TYPESAFE_API_KEY / --jev-key) or drop "+which+"."))
 		}
 	}
@@ -262,16 +262,17 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 	// vulnerable app (OWASP Juice Shop) on localhost and points the swarm
 	// at it — a legal, zero-setup way to watch the swarm actually find
 	// something. Otherwise the target is the CLI argument.
-	if forcedTarget != "" {
+	switch {
+	case forcedTarget != "":
 		// Batch mode: this target comes from --targets; scope defaults to it.
 		target = forcedTarget
 		scopeStr, _ = cmd.Flags().GetString("scope")
 		if scopeStr == "" {
 			scopeStr = target
 		}
-	} else if demo {
+	case demo:
 		// target/scope already set above; nothing to resolve.
-	} else if lab {
+	case lab:
 		labTargetName, _ := cmd.Flags().GetString("lab-target")
 		profile, profErr := resolveLabProfile(labTargetName)
 		if profErr != nil {
@@ -283,7 +284,7 @@ func runScanOne(cmd *cobra.Command, args []string, forcedTarget string, batch bo
 		}
 		defer teardown()
 		target, scopeStr = t, s
-	} else {
+	default:
 		if len(args) != 1 {
 			return fmt.Errorf("scan needs a target.\n  Try:   %s\n  Or watch it work a bundled, legal practice target:   %s",
 				colorCyan("pentestswarm scan example.com --scope example.com"),

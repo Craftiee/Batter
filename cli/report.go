@@ -258,7 +258,7 @@ func writeRenderedReport(rep *pipeline.PentestReport, format, dir, base string) 
 }
 
 // writeBytes runs a renderer function and writes its output to path.
-func writeBytes(render func(*pipeline.PentestReport) ([]byte, error), rep *pipeline.PentestReport, path string) (string, string, error) {
+func writeBytes(render func(*pipeline.PentestReport) ([]byte, error), rep *pipeline.PentestReport, path string) (outPath, warning string, err error) {
 	b, err := render(rep)
 	if err != nil {
 		return "", "", err
