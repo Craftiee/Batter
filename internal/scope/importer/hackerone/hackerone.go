@@ -64,7 +64,7 @@ func (c *Client) Platform() string { return "h1" }
 // as a scope.ScopeDefinition.
 func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinition, error) {
 	url := fmt.Sprintf("%s/hackers/programs/%s/structured_scopes", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func (c *Client) Reports(ctx context.Context, limit int) ([]Report, error) {
 		limit = 25
 	}
 	url := fmt.Sprintf("%s/hackers/me/reports?page[size]=%d", c.baseURL, limit)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +186,7 @@ func (c *Client) PublicReports(ctx context.Context, programSlug string, limit in
 	// Hacktivity API: filter by team_handle to scope to one program.
 	url := fmt.Sprintf("%s/hackers/hacktivity?queryString=team_handle:%s&page[size]=%d",
 		c.baseURL, programSlug, limit)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +238,7 @@ func (c *Client) PublicReports(ctx context.Context, programSlug string, limit in
 // Public programs work without auth; private ones need credentials.
 func (c *Client) Policy(ctx context.Context, slug string) (string, error) {
 	url := fmt.Sprintf("%s/hackers/programs/%s", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return "", err
 	}

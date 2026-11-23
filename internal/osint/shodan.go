@@ -102,7 +102,7 @@ func (s *ShodanClient) Lookup(ctx context.Context, target string) ([]Asset, erro
 		url.QueryEscape(s.apiKey),
 		url.QueryEscape(q))
 
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("creating shodan request: %w", err)
 	}

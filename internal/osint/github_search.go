@@ -165,7 +165,7 @@ func (g *GitHubSearchClient) runOne(ctx context.Context, query string) ([]Asset,
 	u := fmt.Sprintf("%s/search/code?q=%s&per_page=30",
 		g.endpoint, url.QueryEscape(query))
 
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("creating github request: %w", err)
 	}

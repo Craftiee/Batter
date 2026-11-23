@@ -128,7 +128,7 @@ func (g *GitLabSearchClient) runOne(ctx context.Context, query string, cache map
 	u := fmt.Sprintf("%s/search?scope=blobs&search=%s&per_page=30",
 		g.endpoint, url.QueryEscape(query))
 
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("creating gitlab request: %w", err)
 	}
@@ -188,7 +188,7 @@ func (g *GitLabSearchClient) resolveProject(ctx context.Context, projectID int, 
 		return cached, nil
 	}
 	u := fmt.Sprintf("%s/projects/%d", g.endpoint, projectID)
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return gitlabProject{}, err
 	}

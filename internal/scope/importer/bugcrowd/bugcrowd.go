@@ -61,7 +61,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 		return nil, fmt.Errorf("bugcrowd: API token required — store via 'pentestswarm init' or export BUGCROWD_API_TOKEN")
 	}
 	url := fmt.Sprintf("%s/engagements/%s/targets", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}

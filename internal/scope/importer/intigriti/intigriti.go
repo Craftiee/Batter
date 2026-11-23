@@ -54,7 +54,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 		return nil, fmt.Errorf("intigriti: API token required — store via 'pentestswarm init' or export INTIGRITI_API_TOKEN")
 	}
 	url := fmt.Sprintf("%s/programs/%s", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
