@@ -1,6 +1,7 @@
 package fpcache
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -74,6 +75,26 @@ func TestFilterDropsCached(t *testing.T) {
 	out := s.Filter(in)
 	if len(out) != 1 || out[0].Title != "Real finding" {
 		t.Fatalf("want only real finding, got %+v", out)
+	}
+}
+
+// Mark must return (not swallow) a failure to append the pattern to disk. A
+// regular file where a directory is required makes MkdirAll/OpenFile fail
+// deterministically (ENOTDIR); the in-memory pattern is still recorded.
+func TestMark_ErrorWhenPathUnwritable(t *testing.T) {
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, "blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := &Store{path: filepath.Join(blocker, "sub", "fp.jsonl")}
+
+	err := s.Mark(pipeline.ClassifiedFinding{Target: "a.com", AttackCategory: "xss", Title: "T"}, "r")
+	if err == nil {
+		t.Fatal("expected an error appending under a non-directory path")
+	}
+	if s.Len() != 1 {
+		t.Errorf("pattern should still be held in memory, got Len=%d", s.Len())
 	}
 }
 

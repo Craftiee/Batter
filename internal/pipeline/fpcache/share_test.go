@@ -83,3 +83,26 @@ func TestExportShare_RoundtripIsValidJSONL(t *testing.T) {
 		t.Errorf("re-read got %d records, want 2", count)
 	}
 }
+
+// ExportShare must report, not swallow, a filesystem failure. A regular file
+// standing in for a parent directory makes MkdirAll/Create fail deterministically
+// (ENOTDIR), with no network or timing involved.
+func TestExportShare_ErrorWhenPathUnwritable(t *testing.T) {
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, "blocker") // a file where a directory is needed
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := &Store{patterns: []Pattern{
+		{Target: "a.com", AttackCategory: "XSS", TitleContains: "XSS in /q"},
+	}}
+
+	out := filepath.Join(blocker, "sub", "share.jsonl")
+	n, err := s.ExportShare(out)
+	if err == nil {
+		t.Fatal("expected an error writing under a non-directory path")
+	}
+	if n != 0 {
+		t.Errorf("want 0 records written on failure, got %d", n)
+	}
+}
