@@ -308,13 +308,13 @@ func (c *Corroborator) DecideWithProof(ctx context.Context, cand Candidate, ev E
 	if c.verifier == nil || !c.spend() {
 		return Pass, cand.Pheromone, Proof{}
 	}
-	real, conf, err := c.verifier.Verify(ctx, cand)
+	isReal, conf, err := c.verifier.Verify(ctx, cand)
 	if err != nil {
 		// Verification failed (timeout, provider error) — don't punish the
 		// candidate for our failure; let the passive gate decide.
 		return Pass, cand.Pheromone, Proof{}
 	}
-	if !real {
+	if !isReal {
 		return Reject, 0, Proof{}
 	}
 	return Promote, promote(cand.Pheromone, conf), Proof{}

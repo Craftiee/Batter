@@ -22,12 +22,12 @@ type fakeSession struct {
 	observeToken string
 }
 
-func (s *fakeSession) Payload(ctx context.Context) (string, string, error) {
+func (s *fakeSession) Payload(ctx context.Context) (url, token string, err error) {
 	s.calls = append(s.calls, "payload")
 	return s.url, s.token, s.payloadErr
 }
 
-func (s *fakeSession) Observed(ctx context.Context, token string, window time.Duration) (bool, string, error) {
+func (s *fakeSession) Observed(ctx context.Context, token string, window time.Duration) (observed bool, detail string, err error) {
 	s.calls = append(s.calls, "observed")
 	s.observeToken = token
 	return s.hit, s.proof, s.observeErr

@@ -86,7 +86,7 @@ func parseRaw(ctx context.Context, target, raw string) (*http.Request, error) {
 	url := scheme + "://" + host + parsed.URL.RequestURI()
 
 	var body io.Reader
-	if len(bodyStr) > 0 {
+	if bodyStr != "" {
 		if len(bodyStr) > maxProbeBody {
 			bodyStr = bodyStr[:maxProbeBody]
 		}

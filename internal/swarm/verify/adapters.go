@@ -79,11 +79,11 @@ func (v llmVerifier) Verify(ctx context.Context, c Candidate) (bool, float64, er
 	if err != nil {
 		return false, 0, err
 	}
-	real, conf, ok := parseVerdict(resp.Content)
+	isReal, conf, ok := parseVerdict(resp.Content)
 	if !ok {
 		return false, 0, fmt.Errorf("verify: could not parse verdict from %q", clip(resp.Content, 120))
 	}
-	return real, conf, nil
+	return isReal, conf, nil
 }
 
 // verdict is the strict JSON shape the verifier model must return.
@@ -94,7 +94,7 @@ type verdict struct {
 
 // parseVerdict extracts the {"real":..,"confidence":..} object even if the model
 // wrapped it in prose or a code fence. Returns ok=false if no object parses.
-func parseVerdict(s string) (real bool, conf float64, ok bool) {
+func parseVerdict(s string) (isReal bool, conf float64, ok bool) {
 	start := strings.Index(s, "{")
 	end := strings.LastIndex(s, "}")
 	if start < 0 || end <= start {

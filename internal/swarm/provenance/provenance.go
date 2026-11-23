@@ -75,7 +75,7 @@ func (s *Signer) Sign(campaignID, agentName, findingType, target string, data []
 
 // Verify checks a signature against the public key + canonical bytes.
 // Returns nil if the signature is valid; an error otherwise.
-func Verify(pub []byte, sig []byte, campaignID, agentName, findingType, target string, data []byte, createdUnix int64) error {
+func Verify(pub, sig []byte, campaignID, agentName, findingType, target string, data []byte, createdUnix int64) error {
 	if len(pub) != ed25519.PublicKeySize {
 		return errors.New("provenance: bad public key length")
 	}

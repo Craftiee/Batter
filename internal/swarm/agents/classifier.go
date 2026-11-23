@@ -146,7 +146,7 @@ func (a *ClassifierAgent) Handle(ctx context.Context, f blackboard.Finding, boar
 // pheromoneForSeverity returns an initial pheromone and half-life appropriate
 // to the finding's severity — critical findings stay attractive to the exploit
 // agent for hours; low findings decay inside an hour.
-func pheromoneForSeverity(s pipeline.Severity) (float64, int) {
+func pheromoneForSeverity(s pipeline.Severity) (base float64, halfLifeSec int) {
 	switch s {
 	case pipeline.SeverityCritical:
 		return 1.0, int((6 * time.Hour).Seconds())

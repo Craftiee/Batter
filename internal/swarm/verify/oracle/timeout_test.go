@@ -53,6 +53,6 @@ type fakeOracleT struct{}
 
 func (fakeOracleT) Name() string                  { return "named" }
 func (fakeOracleT) Applies(verify.Candidate) bool { return true }
-func (fakeOracleT) Probe(context.Context, verify.Candidate) (verify.OracleVerdict, float64, string, error) {
+func (fakeOracleT) Probe(context.Context, verify.Candidate) (verdict verify.OracleVerdict, confidence float64, proof string, err error) {
 	return verify.Proven, 1, "x", nil
 }

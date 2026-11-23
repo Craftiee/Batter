@@ -123,7 +123,7 @@ func (a *ConfirmationAgent) Handle(ctx context.Context, f blackboard.Finding, bo
 // Returns (passed, output, fatalErr) — fatalErr is only for transport-level
 // problems (canceled ctx, unreachable host). A non-matching indicator is
 // (false, output, nil) — a "did not repro" signal, not an error.
-func (a *ConfirmationAgent) reproduce(ctx context.Context, r *pipeline.Reproduction) (bool, string, error) {
+func (a *ConfirmationAgent) reproduce(ctx context.Context, r *pipeline.Reproduction) (ok bool, output string, err error) {
 	if r.Command != "" {
 		return a.reproduceCommand(ctx, r)
 	}
@@ -134,7 +134,7 @@ func (a *ConfirmationAgent) reproduce(ctx context.Context, r *pipeline.Reproduct
 	return true, "", nil
 }
 
-func (a *ConfirmationAgent) reproduceCommand(ctx context.Context, r *pipeline.Reproduction) (bool, string, error) {
+func (a *ConfirmationAgent) reproduceCommand(ctx context.Context, r *pipeline.Reproduction) (ok bool, output string, err error) {
 	parts, err := exploit.ParseCommand(r.Command)
 	if err != nil {
 		return false, "", fmt.Errorf("unsafe reproduce command: %w", err)
@@ -146,7 +146,7 @@ func (a *ConfirmationAgent) reproduceCommand(ctx context.Context, r *pipeline.Re
 	return indicatorMatches(r.ExpectedIndicator, string(out)), string(out), nil
 }
 
-func (a *ConfirmationAgent) reproduceHTTP(ctx context.Context, r *pipeline.Reproduction) (bool, string, error) {
+func (a *ConfirmationAgent) reproduceHTTP(ctx context.Context, r *pipeline.Reproduction) (ok bool, output string, err error) {
 	// Minimal raw-request parser: first line is request-line, then headers,
 	// then blank line, then body. Enough for the common Burp-Repeater form.
 	method, url, headers, body, err := parseRawHTTP(r.HTTPRequest)
@@ -197,7 +197,7 @@ func truncate(s string, n int) string {
 // parseRawHTTP is a best-effort parser for Burp-Repeater style requests.
 // Returns (method, url, headers, body, err). URL is assembled from
 // method line + Host header.
-func parseRawHTTP(raw string) (string, string, map[string]string, string, error) {
+func parseRawHTTP(raw string) (method, url string, headers map[string]string, body string, err error) {
 	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
 	if len(lines) == 0 || lines[0] == "" {
 		return "", "", nil, "", fmt.Errorf("empty request")
@@ -209,8 +209,7 @@ func parseRawHTTP(raw string) (string, string, map[string]string, string, error)
 	}
 	method, path := parts[0], parts[1]
 
-	headers := map[string]string{}
-	var body string
+	headers = map[string]string{}
 	inBody := false
 	for _, l := range lines[1:] {
 		if inBody {
