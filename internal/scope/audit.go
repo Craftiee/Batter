@@ -1,8 +1,9 @@
 package scope
 
 import (
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 	"go.uber.org/zap"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 )
 
 // ValidateAndLog wraps Validate with mandatory structured logging on
@@ -10,7 +11,7 @@ import (
 // so that a future bug where a caller silently eats the error still shows
 // up in the log stream.
 //
-// Behaviour contract: on violation, emits a WARN log line with
+// Behavior contract: on violation, emits a WARN log line with
 // subsystem="scope" and the target + allowed scope, then returns the error
 // unchanged. On success, emits a DEBUG log line (so audit trails can prove
 // every tool call was scope-checked).

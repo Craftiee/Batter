@@ -56,7 +56,7 @@ func NewHackerOneClient(apiKey, username string) *HackerOneClient {
 
 // GetProgram fetches program details.
 func (h *HackerOneClient) GetProgram(ctx context.Context, handle string) (*BugBountyProgram, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("%s/hackers/programs/%s", h.baseURL, handle), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("%s/hackers/programs/%s", h.baseURL, handle), http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (h *HackerOneClient) GetProgram(ctx context.Context, handle string) (*BugBo
 	if err != nil {
 		return nil, fmt.Errorf("fetching H1 program %s: %w", handle, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)

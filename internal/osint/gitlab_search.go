@@ -85,7 +85,7 @@ type gitlabBlobHit struct {
 // gitlabProject is /projects/<id> — used to resolve project_id into
 // a human web_url so the asset's Value is clickable.
 type gitlabProject struct {
-	WebURL          string `json:"web_url"`
+	WebURL            string `json:"web_url"`
 	PathWithNamespace string `json:"path_with_namespace"`
 }
 
@@ -128,7 +128,7 @@ func (g *GitLabSearchClient) runOne(ctx context.Context, query string, cache map
 	u := fmt.Sprintf("%s/search?scope=blobs&search=%s&per_page=30",
 		g.endpoint, url.QueryEscape(query))
 
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("creating gitlab request: %w", err)
 	}
@@ -138,7 +138,7 @@ func (g *GitLabSearchClient) runOne(ctx context.Context, query string, cache map
 	if err != nil {
 		return nil, fmt.Errorf("gitlab request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("gitlab returned %d — check the token at https://gitlab.com/-/user_settings/personal_access_tokens (needs read_api scope)", resp.StatusCode)
@@ -188,7 +188,7 @@ func (g *GitLabSearchClient) resolveProject(ctx context.Context, projectID int, 
 		return cached, nil
 	}
 	u := fmt.Sprintf("%s/projects/%d", g.endpoint, projectID)
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return gitlabProject{}, err
 	}
@@ -197,7 +197,7 @@ func (g *GitLabSearchClient) resolveProject(ctx context.Context, projectID int, 
 	if err != nil {
 		return gitlabProject{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return gitlabProject{}, fmt.Errorf("project lookup status %d", resp.StatusCode)
 	}

@@ -98,8 +98,8 @@ type censysSvc struct {
 }
 
 type censysDNS struct {
-	Names        []string `json:"names,omitempty"`
-	ReverseDNS   []string `json:"reverse_dns,omitempty"`
+	Names      []string `json:"names,omitempty"`
+	ReverseDNS []string `json:"reverse_dns,omitempty"`
 }
 
 // Lookup runs a `dns.names:<target>` search and returns normalized
@@ -133,7 +133,7 @@ func (c *CensysClient) Lookup(ctx context.Context, target string) ([]Asset, erro
 	if err != nil {
 		return nil, fmt.Errorf("censys request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("censys returned %d — check the API ID and secret (https://search.censys.io/account/api)", resp.StatusCode)

@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // openTestStore opens an in-memory store and registers cleanup.
@@ -17,7 +18,7 @@ func openTestStore(t *testing.T) CampaignStore {
 	if err != nil {
 		t.Fatalf("Open(:memory:): %v", err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 

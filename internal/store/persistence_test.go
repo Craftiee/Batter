@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // TestReopenPersistsData writes to a file-backed store, closes it, reopens the
@@ -48,7 +49,7 @@ func TestReopenPersistsData(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}
-	t.Cleanup(func() { s2.Close() })
+	t.Cleanup(func() { _ = s2.Close() })
 
 	gotCampaign, err := s2.GetCampaign(ctx, cid)
 	if err != nil {
@@ -98,13 +99,15 @@ func TestOpenExistingThenUpsertAccumulates(t *testing.T) {
 	if _, err := s1.UpsertFindings(ctx, cid, []pipeline.ReportFinding{wk}); err != nil {
 		t.Fatal(err)
 	}
-	s1.Close()
+	if err := s1.Close(); err != nil {
+		t.Fatalf("close s1: %v", err)
+	}
 
 	s2, err := Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s2.Close() })
+	t.Cleanup(func() { _ = s2.Close() })
 	if _, err := s2.UpsertFindings(ctx, cid, []pipeline.ReportFinding{wk}); err != nil {
 		t.Fatal(err)
 	}

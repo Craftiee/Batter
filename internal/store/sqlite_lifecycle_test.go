@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // weaknessFinding builds a finding with a stable fingerprint.

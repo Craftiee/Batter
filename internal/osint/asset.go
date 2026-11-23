@@ -16,8 +16,8 @@ package osint
 // and dedup can group across providers), Metadata holds provider-
 // specific extras the agent can pull when needed.
 type Asset struct {
-	Type     string         `json:"type"`     // "subdomain", "host", "endpoint", "secret", "service"
-	Value    string         `json:"value"`    // the concrete identifier
-	Source   string         `json:"source"`   // "shodan", "censys", "github_search", ...
+	Type     string         `json:"type"`   // "subdomain", "host", "endpoint", "secret", "service"
+	Value    string         `json:"value"`  // the concrete identifier
+	Source   string         `json:"source"` // "shodan", "censys", "github_search", ...
 	Metadata map[string]any `json:"metadata,omitempty"`
 }

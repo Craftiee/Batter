@@ -37,7 +37,7 @@ type Client struct {
 	apiToken string
 }
 
-// Config customises a Client.
+// Config customizes a Client.
 type Config struct {
 	APIUser  string        // your HackerOne username
 	APIToken string        // API token from hackerone.com/users/api_tokens
@@ -64,7 +64,7 @@ func (c *Client) Platform() string { return "h1" }
 // as a scope.ScopeDefinition.
 func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinition, error) {
 	url := fmt.Sprintf("%s/hackers/programs/%s/structured_scopes", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 	if err != nil {
 		return nil, fmt.Errorf("hackerone transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("hackerone %d: %s", resp.StatusCode, string(body))
@@ -114,7 +114,7 @@ func (c *Client) Reports(ctx context.Context, limit int) ([]Report, error) {
 		limit = 25
 	}
 	url := fmt.Sprintf("%s/hackers/me/reports?page[size]=%d", c.baseURL, limit)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (c *Client) Reports(ctx context.Context, limit int) ([]Report, error) {
 	if err != nil {
 		return nil, fmt.Errorf("hackerone transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("hackerone %d: %s", resp.StatusCode, string(body))
@@ -186,7 +186,7 @@ func (c *Client) PublicReports(ctx context.Context, programSlug string, limit in
 	// Hacktivity API: filter by team_handle to scope to one program.
 	url := fmt.Sprintf("%s/hackers/hacktivity?queryString=team_handle:%s&page[size]=%d",
 		c.baseURL, programSlug, limit)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +199,7 @@ func (c *Client) PublicReports(ctx context.Context, programSlug string, limit in
 	if err != nil {
 		return nil, fmt.Errorf("hackerone transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("hackerone %d: %s", resp.StatusCode, string(body))
@@ -238,7 +238,7 @@ func (c *Client) PublicReports(ctx context.Context, programSlug string, limit in
 // Public programs work without auth; private ones need credentials.
 func (c *Client) Policy(ctx context.Context, slug string) (string, error) {
 	url := fmt.Sprintf("%s/hackers/programs/%s", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return "", err
 	}
@@ -251,7 +251,7 @@ func (c *Client) Policy(ctx context.Context, slug string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("hackerone transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("hackerone %d: %s", resp.StatusCode, string(body))

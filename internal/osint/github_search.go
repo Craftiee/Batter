@@ -105,9 +105,9 @@ type githubSearchResponse struct {
 }
 
 type githubItem struct {
-	Name       string           `json:"name"`        // file name
-	Path       string           `json:"path"`        // path within repo
-	HTMLURL    string           `json:"html_url"`    // clickable link for triage
+	Name       string           `json:"name"`     // file name
+	Path       string           `json:"path"`     // path within repo
+	HTMLURL    string           `json:"html_url"` // clickable link for triage
 	Repository githubRepository `json:"repository"`
 }
 
@@ -165,7 +165,7 @@ func (g *GitHubSearchClient) runOne(ctx context.Context, query string) ([]Asset,
 	u := fmt.Sprintf("%s/search/code?q=%s&per_page=30",
 		g.endpoint, url.QueryEscape(query))
 
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("creating github request: %w", err)
 	}
@@ -177,7 +177,7 @@ func (g *GitHubSearchClient) runOne(ctx context.Context, query string) ([]Asset,
 	if err != nil {
 		return nil, fmt.Errorf("github request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		body, _ := io.ReadAll(resp.Body)

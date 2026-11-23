@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decisionlog"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decisionlog"
 )
 
 // SaveDecisions appends a campaign's decision-log entries in one transaction.
@@ -59,7 +60,7 @@ LIMIT ?`, campaignID.String(), lim)
 	if err != nil {
 		return nil, fmt.Errorf("store: list decisions: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []decisionlog.Decision
 	for rows.Next() {

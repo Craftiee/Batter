@@ -34,7 +34,7 @@ type Client struct {
 	token   string
 }
 
-// Config customises a Client.
+// Config customizes a Client.
 type Config struct {
 	Token   string        // Bugcrowd researcher API token (Authorization: Token <token>)
 	Timeout time.Duration // default 30s
@@ -61,7 +61,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 		return nil, fmt.Errorf("bugcrowd: API token required — store via 'pentestswarm init' or export BUGCROWD_API_TOKEN")
 	}
 	url := fmt.Sprintf("%s/engagements/%s/targets", c.baseURL, slug)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (c *Client) Import(ctx context.Context, slug string) (*scope.ScopeDefinitio
 	if err != nil {
 		return nil, fmt.Errorf("bugcrowd transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("bugcrowd %d: %s", resp.StatusCode, string(body))
