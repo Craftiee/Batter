@@ -49,7 +49,9 @@ func TestFindingOneLineEdgeCases(t *testing.T) {
 	}
 	// Deterministic: same input -> same output.
 	f := ReportFinding{Title: "T", Severity: SeverityHigh, CWE: "CWE-22", CVSSScore: 7.5}
-	if FindingOneLine(f) != FindingOneLine(f) {
+	first := FindingOneLine(f)
+	second := FindingOneLine(f)
+	if first != second {
 		t.Error("FindingOneLine must be deterministic")
 	}
 	// No newlines in output.

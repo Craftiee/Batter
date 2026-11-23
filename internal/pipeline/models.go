@@ -246,7 +246,7 @@ type ExploitChainWire struct {
 type AttackStep struct {
 	ID                    uuid.UUID  `json:"id"`
 	Name                  string     `json:"name"`
-	TechniqueID           string     `json:"technique_id,omitempty"` // MITRE ATT&CK
+	TechniqueID           string     `json:"technique_id,omitempty"` // ATT&CK technique id
 	Command               string     `json:"command"`
 	ExpectedOutputPattern string     `json:"expected_output_pattern,omitempty"`
 	OnSuccessStepID       *uuid.UUID `json:"on_success_step_id,omitempty"`
@@ -279,9 +279,9 @@ type PentestReport struct {
 	Methodology      string            `json:"methodology"`
 	Findings         []ReportFinding   `json:"findings"`
 	AttackNarrative  string            `json:"attack_narrative"`
-	Techniques       []string          `json:"techniques,omitempty"`      // MITRE ATT&CK technique IDs the swarm exercised
+	Techniques       []string          `json:"techniques,omitempty"`      // ATT&CK technique IDs the swarm exercised
 	KillChains       []string          `json:"kill_chains,omitempty"`     // cross-finding kill-chains composed across the engagement
-	ChainCoverage    []string          `json:"chain_coverage,omitempty"`  // chains considered → proven, with MITRE mapping (COV-2)
+	ChainCoverage    []string          `json:"chain_coverage,omitempty"`  // chains considered → proven, with ATT&CK mapping (COV-2)
 	AttackPath       []string          `json:"attack_path,omitempty"`     // most-likely planned path to the objective (attack-graph)
 	FixPlan          []string          `json:"fix_plan,omitempty"`        // highest-leverage remediations ranked by proven-paths closed (attack-graph cut-set)
 	FixPlanRanked    []FixRank         `json:"fix_plan_ranked,omitempty"` // structured form of FixPlan, keyed by finding title (for SARIF/API consumers)
@@ -331,7 +331,7 @@ type ReportFinding struct {
 	// finding's category couldn't be confidently mapped.
 	OWASP string `json:"owasp,omitempty"`
 	CWE   string `json:"cwe,omitempty"`
-	// ATTACK is a MITRE ATT&CK technique ("Tid Name"). Empty when there's no
+	// ATTACK is an ATT&CK technique ("Tid Name"). Empty when there's no
 	// defensible mapping for the finding's class.
 	ATTACK string `json:"attack,omitempty"`
 	// Verified / VerifiedBy carry through the external-oracle proof from the

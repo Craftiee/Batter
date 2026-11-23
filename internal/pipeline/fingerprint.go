@@ -84,10 +84,9 @@ func normalizeToken(s string) string {
 // strongest instance of each (highest CVSS, then a verified one over an
 // unverified one), and returns the deduped slice alongside per-fingerprint
 // occurrence counts. Input order is otherwise preserved by first appearance.
-func DedupFindings(findings []ReportFinding) ([]ReportFinding, map[string]int) {
-	counts := map[string]int{}
+func DedupFindings(findings []ReportFinding) (out []ReportFinding, counts map[string]int) {
+	counts = map[string]int{}
 	bestIdx := map[string]int{} // fingerprint -> index into out
-	var out []ReportFinding
 	for _, f := range findings {
 		fp := f.Fingerprint()
 		counts[fp]++

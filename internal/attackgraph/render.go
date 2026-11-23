@@ -60,7 +60,7 @@ type nodeJSON struct {
 	// Fix-plan annotations (0/false unless this node is a remediable finding
 	// that sits on at least one proven path to the objective):
 	FixRank      int  `json:"fix_rank,omitempty"`       // 1-based rank by proven paths closed
-	PathsCut     int  `json:"paths_cut,omitempty"`      // proven paths this fix neutralises
+	PathsCut     int  `json:"paths_cut,omitempty"`      // proven paths this fix neutralizes
 	InMinimalSet bool `json:"in_minimal_set,omitempty"` // part of the minimal surface-closing set
 }
 type fixPlanJSON struct {
@@ -81,11 +81,7 @@ type fixImpactJSON struct {
 }
 
 func toFixImpactJSON(f FixImpact) fixImpactJSON {
-	return fixImpactJSON{
-		NodeID: f.NodeID, Label: f.Label, Class: f.Class,
-		PathsCut: f.PathsCut, PathsTotal: f.PathsTotal, FractionCut: f.FractionCut,
-		ProbBefore: f.ProbBefore, ProbAfter: f.ProbAfter,
-	}
+	return fixImpactJSON(f)
 }
 
 type edgeJSON struct {
@@ -95,7 +91,7 @@ type edgeJSON struct {
 	OnPath                 bool `json:"on_path"`
 }
 
-// ToJSON serialises the graph + the most-likely path to the objective, for the
+// ToJSON serializes the graph + the most-likely path to the objective, for the
 // dashboard / programmatic consumers.
 func (g *Graph) ToJSON() []byte {
 	_, path, prob := g.BestPathToObjective(objectiveID)
@@ -148,7 +144,7 @@ func (g *Graph) ToJSON() []byte {
 
 func edgeKey(e Edge) string { return e.From + "|" + e.To + "|" + string(e.Type) }
 
-func pathSets(path []Edge) (edges map[string]bool, nodes map[string]bool) {
+func pathSets(path []Edge) (edges, nodes map[string]bool) {
 	edges, nodes = map[string]bool{}, map[string]bool{}
 	for _, e := range path {
 		edges[edgeKey(e)] = true

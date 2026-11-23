@@ -66,10 +66,10 @@ func (s FindingsSummary) Markdown() string {
 	b.WriteString("| Severity | Count |\n")
 	b.WriteString("| --- | ---: |\n")
 	for _, sev := range severityOrder {
-		b.WriteString(fmt.Sprintf("| %s | %d |\n", titleCase(string(sev)), s.BySeverity[sev]))
+		fmt.Fprintf(&b, "| %s | %d |\n", titleCase(string(sev)), s.BySeverity[sev])
 	}
-	b.WriteString(fmt.Sprintf("| **Total** | **%d** |\n", s.Total))
-	b.WriteString(fmt.Sprintf("\nVerified: %d of %d\n", s.Verified, s.Total))
+	fmt.Fprintf(&b, "| **Total** | **%d** |\n", s.Total)
+	fmt.Fprintf(&b, "\nVerified: %d of %d\n", s.Verified, s.Total)
 	return b.String()
 }
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// MITRE ATT&CK technique helpers. A ReportFinding.ATTACK label is stored as
+// ATT&CK technique helpers. A ReportFinding.ATTACK label is stored as
 // "Tid Name" (e.g. "T1190 Exploit Public-Facing Application" or a sub-technique
 // "T1059.001 PowerShell"). These validate and parse that shape so a report or a
 // SARIF/API consumer can trust the field before leaning on it.
@@ -50,7 +50,7 @@ func ValidateATTACK(s string) []string {
 		issues = append(issues, fmt.Sprintf("attack %q is missing a technique name", s))
 	}
 	// A sub-technique id must carry its parent (handled by the regex already),
-	// but guard the degenerate ".000" sub id which MITRE does not assign.
+	// but guard the degenerate ".000" sub id which the ATT&CK catalog does not assign.
 	if strings.HasSuffix(id, ".000") {
 		issues = append(issues, fmt.Sprintf("attack %q has an invalid .000 sub-technique", s))
 	}

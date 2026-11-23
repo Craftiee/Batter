@@ -87,7 +87,7 @@ func (c *Client) Lookup(ctx context.Context, cveID string) (*Entry, error) {
 	}
 
 	// Fetch.
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"?cveId="+cveID, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"?cveId="+cveID, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (c *Client) Lookup(ctx context.Context, cveID string) (*Entry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("nvd transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("nvd %d: %s", resp.StatusCode, string(body))

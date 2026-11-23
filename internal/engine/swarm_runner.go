@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
+
 	classifierpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/classifier"
 	exploitpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/prompts"
@@ -35,7 +37,6 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify/oracle"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/google/uuid"
 )
 
 // togetherModelFor picks a sensible Together AI model for an agent role so a
@@ -380,7 +381,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 		}()
 
 		// Attack-chain stream: the chain skeleton (EXPLOIT_CHAIN → name + steps
-		// + MITRE technique per step) and each step's result (EXPLOIT_RESULT),
+		// + ATT&CK technique per step) and each step's result (EXPLOIT_RESULT),
 		// so the dashboard can render a multi-step exploit executing move by
 		// move. The chain finding's own ID correlates the two on the wire.
 		chainCtx, chainCancel := context.WithCancel(ctx)
@@ -878,7 +879,7 @@ func (r *Runner) RunSwarm(ctx context.Context, cc CampaignConfig, onEvent EventC
 // by attack category. The second return is a compact, deterministically-ordered
 // "class=count" summary (e.g. "ssrf=2, ssti=1"). Best-effort: a query error
 // yields zero, never a failed run.
-func countVerifiedFindings(ctx context.Context, board blackboard.Board) (int, string) {
+func countVerifiedFindings(ctx context.Context, board blackboard.Board) (count int, summary string) {
 	if board == nil {
 		return 0, ""
 	}

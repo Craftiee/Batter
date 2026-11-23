@@ -11,20 +11,21 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/classifier"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/exploit"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/prompts"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/recon"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/memory"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/attackgraph"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/google/uuid"
 )
 
 // CampaignConfig holds everything needed to run a campaign.
@@ -166,7 +167,7 @@ type Runner struct {
 	assist      exploit.ConfirmFunc // optional; nil = no human-in-the-loop
 }
 
-// Option customises Runner construction.
+// Option customizes Runner construction.
 type Option func(*Runner)
 
 // WithCleanupRegistry attaches a cleanup registry (Postgres or memory).
@@ -307,7 +308,7 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 
 	// Always run registered cleanup on exit — normal completion, failure,
 	// or context cancellation (SIGINT). Uses a detached context so cleanup
-	// still runs after the campaign context is cancelled.
+	// still runs after the campaign context is canceled.
 	defer func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cleanupCancel()
@@ -362,7 +363,7 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 	}, campaignID)
 	if err != nil {
 		emit(pipeline.EventError, "recon", fmt.Sprintf("Recon failed: %s", err))
-		sm.Fail("recon failed")
+		_ = sm.Fail("recon failed") // real error is returned below; transition error is not actionable
 		return fmt.Errorf("recon failed: %w", err)
 	}
 
@@ -398,7 +399,7 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		findingSet, err = classifierAgent.Classify(ctx, campaignID, rawFindings)
 		if err != nil {
 			emit(pipeline.EventError, "classifier", fmt.Sprintf("Classification failed: %s", err))
-			sm.Fail("classification failed")
+			_ = sm.Fail("classification failed") // real error is returned below; transition error is not actionable
 			return fmt.Errorf("classification failed: %w", err)
 		}
 
@@ -505,7 +506,7 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 	pentestReport, err := reportAgent.Generate(ctx, campaign, findingSet.Findings, attackPlan, execResults)
 	if err != nil {
 		emit(pipeline.EventError, "report", fmt.Sprintf("Report generation failed: %s", err))
-		sm.Fail("report generation failed")
+		_ = sm.Fail("report generation failed") // real error is returned below; transition error is not actionable
 		return fmt.Errorf("report generation failed: %w", err)
 	}
 
@@ -515,30 +516,39 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 	if outputDir == "" {
 		outputDir = "./reports"
 	}
-	os.MkdirAll(outputDir, 0755)
+	if err := os.MkdirAll(outputDir, 0o755); err != nil {
+		emit(pipeline.EventError, "report", fmt.Sprintf("Failed to create output dir %s: %s", outputDir, err))
+	}
 
 	safeName := strings.NewReplacer("://", "_", ":", "_", "/", "_", " ", "_").Replace(campaign.Name)
 	reportPath := filepath.Join(outputDir, fmt.Sprintf("%s-%s", safeName, campaignID.String()[:8]))
 
+	// writeReport persists one rendered artifact, surfacing a write failure as an
+	// error event (instead of silently claiming success) so lost report output is
+	// visible to the operator / dashboard.
+	writeReport := func(path, label string, data []byte) {
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			emit(pipeline.EventError, "report", fmt.Sprintf("Failed to write %s report %s: %s", label, path, err))
+			return
+		}
+		emit(pipeline.EventToolResult, "report", fmt.Sprintf("%s report: %s", label, path))
+	}
+
 	if cc.Format == "all" || cc.Format == "md" || cc.Format == "" {
 		md, _ := renderer.ToMarkdown(pentestReport)
-		os.WriteFile(reportPath+".md", md, 0644)
-		emit(pipeline.EventToolResult, "report", fmt.Sprintf("Markdown report: %s.md", reportPath))
+		writeReport(reportPath+".md", "Markdown", md)
 	}
 	if cc.Format == "all" || cc.Format == "json" {
 		js, _ := renderer.ToJSON(pentestReport)
-		os.WriteFile(reportPath+".json", js, 0644)
-		emit(pipeline.EventToolResult, "report", fmt.Sprintf("JSON report: %s.json", reportPath))
+		writeReport(reportPath+".json", "JSON", js)
 	}
 	if cc.Format == "all" || cc.Format == "html" {
 		html, _ := renderer.ToHTML(pentestReport)
-		os.WriteFile(reportPath+".html", html, 0644)
-		emit(pipeline.EventToolResult, "report", fmt.Sprintf("HTML report: %s.html", reportPath))
+		writeReport(reportPath+".html", "HTML", html)
 	}
 	if cc.Format == "all" || cc.Format == "sarif" {
 		if sarif, err := renderer.ToSARIF(pentestReport); err == nil {
-			os.WriteFile(reportPath+".sarif", sarif, 0644)
-			emit(pipeline.EventToolResult, "report", fmt.Sprintf("SARIF report: %s.sarif", reportPath))
+			writeReport(reportPath+".sarif", "SARIF", sarif)
 		}
 	}
 	if cc.Format == "all" || cc.Format == "snapshot" {
@@ -548,14 +558,15 @@ func (r *Runner) Run(ctx context.Context, cc CampaignConfig, onEvent EventCallba
 		g := attackgraph.BuildFromFindings(findingSet.Findings, cc.Objective)
 		if env, err := suite.SnapshotEnvelope(g, cc.Objective, "", ""); err == nil {
 			if b, err := json.MarshalIndent(env, "", "  "); err == nil {
-				os.WriteFile(reportPath+"-snapshot.json", b, 0644)
-				emit(pipeline.EventToolResult, "report", fmt.Sprintf("AssessmentSnapshot: %s-snapshot.json", reportPath))
+				writeReport(reportPath+"-snapshot.json", "AssessmentSnapshot", b)
 			}
 		}
 	}
 
 	// Complete
-	sm.Complete()
+	if err := sm.Complete(); err != nil {
+		emit(pipeline.EventError, "orchestrator", fmt.Sprintf("Failed to mark campaign complete: %s", err))
+	}
 
 	// Final cost summary, mirroring the swarm path's footer (swarm_runner.go)
 	// so both paths close with the same spend visibility.
@@ -700,13 +711,6 @@ func pathProb(plan *pipeline.AttackPlan) float64 {
 		return plan.Paths[0].EstimatedSuccessProbability
 	}
 	return 0
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 // Ensure json import is used (for future DB persistence)

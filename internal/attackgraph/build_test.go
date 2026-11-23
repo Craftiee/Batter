@@ -1,12 +1,12 @@
 package attackgraph
 
 import (
+	"strings"
 	"testing"
 
-	"strings"
+	"github.com/google/uuid"
 
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	"github.com/google/uuid"
 )
 
 func f(title, cat string, sev pipeline.Severity, cvss float64) pipeline.ClassifiedFinding {

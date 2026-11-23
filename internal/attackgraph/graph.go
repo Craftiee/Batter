@@ -12,22 +12,22 @@ import (
 	"sort"
 )
 
-// NodeType categorises a graph node.
+// NodeType categorizes a graph node.
 type NodeType string
 
 const (
-	NodeEntry     NodeType = "entry"      // the attacker's starting point (unauthenticated)
-	NodeAsset     NodeType = "asset"      // a host / service / app
-	NodeEndpoint  NodeType = "endpoint"   // a specific URL / API endpoint
-	NodeIdentity  NodeType = "identity"   // a user / role / principal
-	NodeToken     NodeType = "token"      // a session / JWT / API key
-	NodeSecret    NodeType = "secret"     // a credential / key / secret value
-	NodeObjectRef NodeType = "object_ref" // an object id (BOLA/IDOR pivot)
+	NodeEntry      NodeType = "entry"      // the attacker's starting point (unauthenticated)
+	NodeAsset      NodeType = "asset"      // a host / service / app
+	NodeEndpoint   NodeType = "endpoint"   // a specific URL / API endpoint
+	NodeIdentity   NodeType = "identity"   // a user / role / principal
+	NodeToken      NodeType = "token"      // a session / JWT / API key
+	NodeSecret     NodeType = "secret"     // a credential / key / secret value
+	NodeObjectRef  NodeType = "object_ref" // an object id (BOLA/IDOR pivot)
 	NodeCapability NodeType = "capability" // an ability gained (e.g. RCE, admin)
-	NodeObjective NodeType = "objective"  // the crown jewel we plan toward
+	NodeObjective  NodeType = "objective"  // the crown jewel we plan toward
 )
 
-// EdgeType categorises a transition.
+// EdgeType categorizes a transition.
 type EdgeType string
 
 const (
@@ -69,7 +69,7 @@ type Graph struct {
 func New() *Graph { return &Graph{nodes: map[string]*Node{}, adj: map[string][]Edge{}} }
 
 // AddNode inserts a node. If the id already exists as a bare placeholder
-// (auto-created by AddEdge as an asset labelled with its id), the real typed
+// (auto-created by AddEdge as an asset labeled with its id), the real typed
 // node upgrades it — so node/edge insertion order doesn't matter.
 func (g *Graph) AddNode(n Node) {
 	if n.ID == "" {
@@ -199,11 +199,11 @@ func (g *Graph) LayerFromEntry() map[string]int {
 }
 
 // ShortestPath returns the MOST-LIKELY attack path from `from` to `to`: the
-// path maximising the product of edge exploitabilities. It runs Dijkstra over
-// cost = -log(exploitability) (non-negative), so minimising total cost
-// maximises the product. Returns the ordered edges and the overall success
+// path maximizing the product of edge exploitabilities. It runs Dijkstra over
+// cost = -log(exploitability) (non-negative), so minimizing total cost
+// maximizes the product. Returns the ordered edges and the overall success
 // probability (that product), or (nil, 0) if `to` is unreachable.
-func (g *Graph) ShortestPath(from, to string) ([]Edge, float64) {
+func (g *Graph) ShortestPath(from, to string) (path []Edge, prob float64) {
 	if _, ok := g.nodes[from]; !ok {
 		return nil, 0
 	}
@@ -240,7 +240,6 @@ func (g *Graph) ShortestPath(from, to string) ([]Edge, float64) {
 	if math.IsInf(dist[to], 1) {
 		return nil, 0
 	}
-	var path []Edge
 	for cur := to; cur != from; {
 		e, ok := prev[cur]
 		if !ok {

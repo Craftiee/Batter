@@ -15,20 +15,20 @@ import (
 // MemoryCleanupRegistry is a pool-less cleanup registry for installations
 // without a database. Actions are held in memory and are replayed in reverse
 // registration order on RunCleanup. Not durable across restarts, so a crash
-// mid-campaign will leak artefacts — use the Postgres registry in production.
+// mid-campaign will leak artifacts — use the Postgres registry in production.
 type MemoryCleanupRegistry struct {
 	mu      sync.Mutex
 	actions map[uuid.UUID][]CleanupAction
 	exec    func(ctx context.Context, cmd string) error
 }
 
-// NewMemoryCleanupRegistry creates an in-memory cleanup registry. If exec is
+// NewMemoryCleanupRegistry creates an in-memory cleanup registry. If execFn is
 // nil, RunCleanup will mark actions executed without actually running them
 // (useful for tests and dry-runs).
-func NewMemoryCleanupRegistry(exec func(ctx context.Context, cmd string) error) *MemoryCleanupRegistry {
+func NewMemoryCleanupRegistry(execFn func(ctx context.Context, cmd string) error) *MemoryCleanupRegistry {
 	return &MemoryCleanupRegistry{
 		actions: map[uuid.UUID][]CleanupAction{},
-		exec:    exec,
+		exec:    execFn,
 	}
 }
 

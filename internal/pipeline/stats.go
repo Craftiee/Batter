@@ -17,7 +17,7 @@ import (
 // omitted when no finding carries an OWASP label.
 func (s FindingsSummary) StatsLine() string {
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("%d findings", s.Total))
+	fmt.Fprintf(&b, "%d findings", s.Total)
 
 	var bands []string
 	for _, sev := range severityOrder {
@@ -29,7 +29,7 @@ func (s FindingsSummary) StatsLine() string {
 		b.WriteString(": " + strings.Join(bands, ", "))
 	}
 
-	b.WriteString(fmt.Sprintf(" · %d verified", s.Verified))
+	fmt.Fprintf(&b, " · %d verified", s.Verified)
 
 	if top := topOWASP(s.ByOWASP); top != "" {
 		b.WriteString(" · top OWASP: " + top)

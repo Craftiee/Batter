@@ -156,14 +156,14 @@ type FixImpact struct {
 	NodeID      string  // the finding node id
 	Label       string  // human label (the finding title)
 	Class       string  // attack class (bola/rce/ssrf/…)
-	PathsCut    int     // entry→objective paths this fix neutralises
+	PathsCut    int     // entry→objective paths this fix neutralizes
 	PathsTotal  int     // paths that existed before any fix
 	FractionCut float64 // PathsCut / PathsTotal, in [0,1]
 	ProbBefore  float64 // best-path success probability before the fix
 	ProbAfter   float64 // best surviving-path probability after the fix (0 = closed)
 }
 
-// FixPlan ranks single-finding fixes by paths neutralised and computes a greedy
+// FixPlan ranks single-finding fixes by paths neutralized and computes a greedy
 // minimal set of fixes that closes every entry→objective path — the
 // "fix these N findings → close X% of proven paths" view. Ranking is by paths
 // cut, NOT by CVSS count: a low-CVSS choke point that every path crosses
@@ -178,7 +178,7 @@ type FixPlan struct {
 }
 
 // FixPlanToObjective enumerates the entry→objective paths and ranks the
-// findings by how many of those paths each one's remediation would neutralise,
+// findings by how many of those paths each one's remediation would neutralize,
 // then greedily selects a minimal set of fixes that closes the whole surface.
 // A "finding" is any node carrying a class (Meta["class"]); synthetic entry,
 // objective, and derived capability nodes are not themselves remediable.

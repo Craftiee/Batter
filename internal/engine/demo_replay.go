@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // RunDemoReplay replays a real campaign entirely offline — no network, no LLM,
@@ -52,7 +53,7 @@ type demoReplayer struct {
 	speed      float64
 }
 
-// wait sleeps for d (scaled by speed), returning false if the run was cancelled
+// wait sleeps for d (scaled by speed), returning false if the run was canceled
 // (TUI quit / context done) or the killswitch fired — so the demo stops
 // promptly like a real run.
 func (r *demoReplayer) wait(ms int) bool {
@@ -120,7 +121,7 @@ func probeData(target string, ok bool) map[string]any {
 
 // ── scenario model ──────────────────────────────────────────────────────────
 
-// demoStep is one step of a demo attack chain: a human name, its MITRE
+// demoStep is one step of a demo attack chain: a human name, its ATT&CK
 // technique, and an optional proof snippet shown under the step.
 type demoStep struct {
 	name, technique, proof string
