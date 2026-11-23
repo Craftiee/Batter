@@ -2,6 +2,7 @@ package integrations
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -73,7 +74,10 @@ func (w *WebhookSender) deliver(cfg WebhookConfig, event WebhookEvent) {
 			time.Sleep(delay)
 		}
 
-		req, err := http.NewRequest("POST", cfg.URL, bytes.NewReader(body))
+		// Delivery is detached background work with its own per-request
+		// timeout from w.client, so it is tied to a fresh context rather
+		// than the (already returned) caller's request context.
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, cfg.URL, bytes.NewReader(body))
 		if err != nil {
 			continue
 		}
@@ -95,7 +99,7 @@ func (w *WebhookSender) deliver(cfg WebhookConfig, event WebhookEvent) {
 			}
 			return
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 			return // success

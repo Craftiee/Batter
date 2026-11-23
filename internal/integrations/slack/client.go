@@ -66,7 +66,7 @@ func (c *Client) PostFinding(ctx context.Context, campaignID string, f pipeline.
 
 // PostEvent is a generic campaign event post (scheduler event, recon start,
 // etc.). Short + compact.
-func (c *Client) PostEvent(ctx context.Context, campaignID string, title, detail string) error {
+func (c *Client) PostEvent(ctx context.Context, campaignID, title, detail string) error {
 	msg := fmt.Sprintf("*%s*\n%s", title, detail)
 	return c.post(ctx, campaignID, msg)
 }
@@ -91,7 +91,7 @@ func (c *Client) postViaWebhook(ctx context.Context, text string) error {
 	if err != nil {
 		return fmt.Errorf("slack transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	buf, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("slack webhook %d: %s", resp.StatusCode, string(buf))
@@ -121,7 +121,7 @@ func (c *Client) postViaBot(ctx context.Context, campaignID, text string) error 
 	if err != nil {
 		return fmt.Errorf("slack transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var out struct {
 		OK    bool   `json:"ok"`
 		TS    string `json:"ts"`

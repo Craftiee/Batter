@@ -28,7 +28,7 @@ type Dispatcher struct {
 	wg       sync.WaitGroup
 }
 
-// Config customises a Dispatcher.
+// Config customizes a Dispatcher.
 type Config struct {
 	Endpoint string
 	Secret   string        // HMAC-SHA256 signing key
@@ -57,7 +57,7 @@ func New(cfg Config) *Dispatcher {
 	}
 }
 
-// Send serialises payload as JSON and delivers it (with retries) in a
+// Send serializes payload as JSON and delivers it (with retries) in a
 // background goroutine. Returns immediately; use Wait() before exit
 // to drain in-flight sends.
 func (d *Dispatcher) Send(ctx context.Context, payload any) {
@@ -68,7 +68,10 @@ func (d *Dispatcher) Send(ctx context.Context, payload any) {
 	d.wg.Add(1)
 	go func() {
 		defer d.wg.Done()
-		d.deliver(ctx, body)
+		// Fire-and-forget: a failed delivery has already been retried and,
+		// when permanent, routed to the DLQ inside deliver, so there is no
+		// caller left to return the error to.
+		_ = d.deliver(ctx, body)
 	}()
 }
 
@@ -146,7 +149,7 @@ func (d *Dispatcher) attempt(ctx context.Context, body []byte) error {
 	if err != nil {
 		return fmt.Errorf("webhook transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, resp.Body)
 	if resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests {
 		return fmt.Errorf("retryable status %d", resp.StatusCode)
@@ -166,7 +169,7 @@ func sign(secret, body []byte) string {
 }
 
 // Verify is a helper for endpoints receiving webhooks.
-func Verify(secret []byte, body []byte, signatureHeader string) bool {
+func Verify(secret, body []byte, signatureHeader string) bool {
 	const prefix = "sha256="
 	if len(signatureHeader) <= len(prefix) || signatureHeader[:len(prefix)] != prefix {
 		return false

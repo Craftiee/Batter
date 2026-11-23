@@ -25,7 +25,7 @@ type Client struct {
 	http   *http.Client
 }
 
-// Config customises a Client.
+// Config customizes a Client.
 type Config struct {
 	Endpoint string // default http://127.0.0.1:8090
 	APIKey   string
@@ -67,7 +67,9 @@ func (c *Client) SpiderStatus(ctx context.Context, scanID string) (int, error) {
 		return 0, err
 	}
 	pct := 0
-	fmt.Sscanf(resp.Status, "%d", &pct)
+	if _, err := fmt.Sscanf(resp.Status, "%d", &pct); err != nil {
+		pct = 0 // non-numeric status means progress is unknown
+	}
 	return pct, nil
 }
 
@@ -91,7 +93,9 @@ func (c *Client) ActiveScanStatus(ctx context.Context, scanID string) (int, erro
 		return 0, err
 	}
 	pct := 0
-	fmt.Sscanf(resp.Status, "%d", &pct)
+	if _, err := fmt.Sscanf(resp.Status, "%d", &pct); err != nil {
+		pct = 0 // non-numeric status means progress is unknown
+	}
 	return pct, nil
 }
 
@@ -137,7 +141,7 @@ func (c *Client) get(ctx context.Context, path string, params url.Values, into a
 		params.Set("apikey", c.apiKey)
 	}
 	u := c.base + path + "?" + params.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, http.NoBody)
 	if err != nil {
 		return err
 	}
@@ -145,7 +149,7 @@ func (c *Client) get(ctx context.Context, path string, params url.Values, into a
 	if err != nil {
 		return fmt.Errorf("zap transport: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("zap status %d: %s", resp.StatusCode, string(body))
