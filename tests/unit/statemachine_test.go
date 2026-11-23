@@ -3,9 +3,10 @@ package unit
 import (
 	"testing"
 
+	"github.com/google/uuid"
+
 	apperrors "github.com/Armur-Ai/Pentest-Swarm-AI/internal/errors"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	"github.com/google/uuid"
 )
 
 func TestStateMachine_ValidTransitions(t *testing.T) {
@@ -75,19 +76,28 @@ func TestStateMachine_CompleteTimestamp(t *testing.T) {
 	campaign := &pipeline.Campaign{ID: uuid.New(), Status: pipeline.StatusPlanned}
 	sm := pipeline.NewStateMachine(campaign, nil)
 
-	sm.Transition(pipeline.StatusInitializing)
-	sm.Transition(pipeline.StatusRecon)
+	mustTransition(t, sm, pipeline.StatusInitializing)
+	mustTransition(t, sm, pipeline.StatusRecon)
 
 	if campaign.StartedAt == nil {
 		t.Error("StartedAt should be set after entering Recon")
 	}
 
-	sm.Transition(pipeline.StatusClassifying)
-	sm.Transition(pipeline.StatusPlanning)
-	sm.Transition(pipeline.StatusReporting)
-	sm.Transition(pipeline.StatusComplete)
+	mustTransition(t, sm, pipeline.StatusClassifying)
+	mustTransition(t, sm, pipeline.StatusPlanning)
+	mustTransition(t, sm, pipeline.StatusReporting)
+	mustTransition(t, sm, pipeline.StatusComplete)
 
 	if campaign.CompletedAt == nil {
 		t.Error("CompletedAt should be set after Complete")
+	}
+}
+
+// mustTransition advances the state machine and fails the test if the
+// transition is rejected, so later assertions run against a known state.
+func mustTransition(t *testing.T, sm *pipeline.StateMachine, status pipeline.CampaignStatus) {
+	t.Helper()
+	if err := sm.Transition(status); err != nil {
+		t.Fatalf("Transition(%v): %v", status, err)
 	}
 }

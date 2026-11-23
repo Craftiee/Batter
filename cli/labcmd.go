@@ -22,25 +22,25 @@ var labListCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		targets := LabTargets()
 		out := cmd.OutOrStdout()
-		fmt.Fprintf(out, "Bundled practice targets (%d). Run one with:\n", len(targets))
-		fmt.Fprintln(out, "  pentestswarm scan --lab --lab-target <name> --verify --follow")
-		fmt.Fprintln(out)
+		_, _ = fmt.Fprintf(out, "Bundled practice targets (%d). Run one with:\n", len(targets))
+		_, _ = fmt.Fprintln(out, "  pentestswarm scan --lab --lab-target <name> --verify --follow")
+		_, _ = fmt.Fprintln(out)
 		w := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(w, "NAME\tTARGET\tNOTES")
+		_, _ = fmt.Fprintln(w, "NAME\tTARGET\tNOTES")
 		for _, t := range targets {
 			p := labProfiles[t.Name]
 			note := t.Note
 			if note == "" {
 				note = "—"
 			}
-			fmt.Fprintf(w, "%s\t%s\t%s\n", t.Name, p.target, note)
+			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\n", t.Name, p.target, note)
 		}
 		_ = w.Flush()
-		fmt.Fprintln(out)
-		fmt.Fprintln(out, "More targets (run from upstream, then scan — see deploy/lab/<name>/):")
-		fmt.Fprintln(out, "  vapi, hackazon  (recon auto-fingerprints their API surface)")
-		fmt.Fprintln(out, "  dvws, brokencrystals  (OpenAPI auto-discovery + crawl)")
-		fmt.Fprintln(out, "  pixi  (experimental — the prebuilt image's global CSRF blocks API exploitation)")
+		_, _ = fmt.Fprintln(out)
+		_, _ = fmt.Fprintln(out, "More targets (run from upstream, then scan — see deploy/lab/<name>/):")
+		_, _ = fmt.Fprintln(out, "  vapi, hackazon  (recon auto-fingerprints their API surface)")
+		_, _ = fmt.Fprintln(out, "  dvws, brokencrystals  (OpenAPI auto-discovery + crawl)")
+		_, _ = fmt.Fprintln(out, "  pixi  (experimental — the prebuilt image's global CSRF blocks API exploitation)")
 		return nil
 	},
 }

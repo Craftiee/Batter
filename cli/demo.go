@@ -78,7 +78,6 @@ var (
 	cCrest  = rgb{255, 213, 128}
 	cAmber  = rgb{245, 166, 35}
 	cEmber  = rgb{214, 140, 36}
-	cDeep   = rgb{153, 96, 29}
 	cPurple = rgb{175, 169, 236}
 	cPurpDk = rgb{127, 119, 221}
 	cGreen  = rgb{61, 220, 151}
@@ -160,7 +159,7 @@ func bootHeader(target string, tempo demoTempo) {
 		"scope guard armed  " + fg(cAmber, target),
 	} {
 		fmt.Printf("  %s %s ", fg(cPurpDk, "◇"), padTo(fg(cMuted, step), 60))
-		os.Stdout.Sync()
+		_ = os.Stdout.Sync()
 		tempo.sleep(240)
 		fmt.Printf("%s\n", fg(cGreen, "ok"))
 		tempo.sleep(60)
@@ -204,7 +203,7 @@ func swarmTopology(tempo demoTempo) {
 	fmt.Print("     ")
 	for _, p := range pulses {
 		fmt.Print("  " + p)
-		os.Stdout.Sync()
+		_ = os.Stdout.Sync()
 		tempo.sleep(280)
 	}
 	fmt.Println()
@@ -321,7 +320,7 @@ func animatePheromone(f finding, tempo demoTempo) {
 	for i := 0; i <= steps; i++ {
 		frac := f.weight * float64(i) / float64(steps)
 		fmt.Printf("\r  %s %s %s", label, hbar(frac, width, col), fg(cMuted, fmt.Sprintf("%.2f", frac)))
-		os.Stdout.Sync()
+		_ = os.Stdout.Sync()
 		tempo.sleep(28)
 	}
 	fmt.Printf("\r  %s %s %s  %s\n", label, hbar(f.weight, width, col), fg(col, fmt.Sprintf("%.2f", f.weight)), f.note)
@@ -382,7 +381,7 @@ func exploitPhase(tempo demoTempo) {
 		fmt.Printf("     %s %s %s %s ",
 			fg(cFaint, s.br), fg(cFaint, fmt.Sprintf("[%d/4]", i+1)),
 			padTo(fg(cText, s.cmd), 34), fg(cFaint, s.t))
-		os.Stdout.Sync()
+		_ = os.Stdout.Sync()
 		tempo.sleep(360)
 		fmt.Printf("%s\n", s.mark)
 		tempo.sleep(120)
@@ -449,18 +448,18 @@ func dashboard(target string, tempo demoTempo) {
 // sparkline maps values onto 1/8-height block glyphs.
 func sparkline(vals []float64) string {
 	glyphs := []rune("▁▂▃▄▅▆▇█")
-	max := 0.0
+	peak := 0.0
 	for _, v := range vals {
-		if v > max {
-			max = v
+		if v > peak {
+			peak = v
 		}
 	}
-	if max == 0 {
-		max = 1
+	if peak == 0 {
+		peak = 1
 	}
 	var b strings.Builder
 	for _, v := range vals {
-		idx := int(math.Round(v / max * float64(len(glyphs)-1)))
+		idx := int(math.Round(v / peak * float64(len(glyphs)-1)))
 		if idx < 0 {
 			idx = 0
 		}
@@ -524,7 +523,7 @@ func spinProgress(tool demoTool, tempo demoTempo) {
 			padTo(fg(cMuted, tool.detail), 24),
 			fg(cFaint, fmt.Sprintf("%3d%%", pct)),
 		)
-		os.Stdout.Sync()
+		_ = os.Stdout.Sync()
 		tempo.sleep(42 + rand.Intn(22))
 	}
 	fmt.Printf("\r  %s %s  %-10s %s  %s            \n",

@@ -52,7 +52,7 @@ type upgradeResult struct {
 func runUpgrade(cmd *cobra.Command, args []string) error {
 	current, _, _ := buildVersionInfo()
 
-	req, err := http.NewRequest(http.MethodGet, latestReleaseURL, http.NoBody)
+	req, err := http.NewRequestWithContext(cmd.Context(), http.MethodGet, latestReleaseURL, http.NoBody)
 	if err != nil {
 		return fmt.Errorf("building request: %w", err)
 	}
@@ -68,7 +68,7 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 			Message:        fmt.Sprintf("could not reach GitHub: %v", err),
 		})
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	switch resp.StatusCode {
 	case http.StatusOK:

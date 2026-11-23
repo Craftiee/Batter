@@ -38,7 +38,7 @@ func readAdvisory(args []string, fromFile, url string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 200<<10)) // 200KB cap
 		return string(b), nil
 	}

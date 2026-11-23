@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"regexp"
@@ -44,7 +45,7 @@ func Page(content string) {
 		if err != nil {
 			continue
 		}
-		cmd := exec.Command(path, fields[1:]...)
+		cmd := exec.CommandContext(context.Background(), path, fields[1:]...)
 		cmd.Stdin = strings.NewReader(content)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -58,5 +59,5 @@ func Page(content string) {
 // writeContent is the "just show it" fallback shared by every early-out
 // above.
 func writeContent(content string) {
-	os.Stdout.WriteString(content)
+	_, _ = os.Stdout.WriteString(content)
 }

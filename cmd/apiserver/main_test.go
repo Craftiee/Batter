@@ -23,7 +23,7 @@ func TestNewAPIServerWiring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 
 	ctx := context.Background()
 	cid := uuid.New()
@@ -42,11 +42,15 @@ func TestNewAPIServerWiring(t *testing.T) {
 	ts := httptest.NewServer(apiSrv.Handler)
 	t.Cleanup(ts.Close)
 
-	resp, err := http.Get(ts.URL + "/api/v1/campaigns")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL+"/api/v1/campaigns", http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d want 200", resp.StatusCode)
 	}

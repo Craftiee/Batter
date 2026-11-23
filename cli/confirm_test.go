@@ -36,8 +36,8 @@ func TestConfirm_NonTTYDefaultsToFalse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("os.Pipe: %v", err)
 	}
-	defer r.Close()
-	defer w.Close()
+	defer func() { _ = r.Close() }()
+	defer func() { _ = w.Close() }()
 
 	// A pipe is never a TTY, so Confirm must return false immediately
 	// (safe default) instead of blocking on a read that will never

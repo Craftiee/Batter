@@ -124,7 +124,7 @@ logging:
 `, providerName, model, apiKey, endpoint, format)
 
 		configPath := "config.yaml"
-		if err := os.WriteFile(configPath, []byte(cfg), 0644); err != nil {
+		if err := os.WriteFile(configPath, []byte(cfg), 0o644); err != nil {
 			return fmt.Errorf("writing config: %w", err)
 		}
 
