@@ -142,6 +142,10 @@ type Model struct {
 	// restart is set when the operator presses 'r' after a run ends; the caller
 	// (runCampaignTUI) re-runs the campaign with the same config.
 	restart bool
+
+	// showHelp toggles the '?' keybinding + legend overlay. While it's open the
+	// event log is replaced by the help panel (the run keeps streaming behind it).
+	showHelp bool
 }
 
 // DoneMsg tells the TUI the campaign finished (the swarm run returned). The
@@ -297,6 +301,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.quitting = true
 				return m, tea.Quit
 			}
+		case "?":
+			m.showHelp = !m.showHelp
+			return m, nil
+		case "esc":
+			if m.showHelp {
+				m.showHelp = false
+			}
+			return m, nil
 		default:
 			// Any other navigation key scrolls the event-log viewport
 			// (↑/↓/j/k line, PgUp/PgDn page, Home/End jump, ←/→ pan wide lines).
@@ -790,8 +802,67 @@ func (m Model) View() string {
 	// fixed footer. Everything is width- and height-responsive (see headView).
 	head := m.headView()
 	foot := m.footerView()
-	log := lipgloss.JoinHorizontal(lipgloss.Top, m.viewport.View(), m.scrollbarCol())
-	return head + "\n" + log + "\n" + foot
+	var body string
+	if m.showHelp {
+		body = m.helpView()
+	} else {
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewport.View(), m.scrollbarCol())
+	}
+	return head + "\n" + body + "\n" + foot
+}
+
+// helpView renders the '?' overlay: keybindings plus a legend for the
+// severity dots and chain-step glyphs, centered in the event-log region so the
+// live run keeps streaming underneath (the counters/panels in the header stay
+// visible). esc or '?' closes it.
+func (m Model) helpView() string {
+	key := lipgloss.NewStyle().Foreground(hAmber).Bold(true)
+	head := lipgloss.NewStyle().Foreground(hCyan).Bold(true)
+	dim := lipgloss.NewStyle().Foreground(hFaint)
+
+	kb := func(k, desc string) string { return "  " + key.Render(fmtPad(k, 12)) + dim.Render(desc) }
+	var b strings.Builder
+	b.WriteString(head.Render("KEYS") + "\n")
+	b.WriteString(kb("?", "toggle this help") + "\n")
+	b.WriteString(kb("s / q", "stop the run and quit") + "\n")
+	b.WriteString(kb("r", "restart with the same config (after a run ends)") + "\n")
+	b.WriteString(kb("↑ ↓ / j k", "scroll the event log") + "\n")
+	b.WriteString(kb("PgUp PgDn", "page the event log") + "\n")
+	b.WriteString(kb("← →", "pan wide lines") + "\n")
+	b.WriteString(kb("esc", "close this help") + "\n\n")
+
+	b.WriteString(head.Render("LEGEND") + "\n")
+	b.WriteString("  " + sevStyle(pipeline.SeverityCritical).Render("●") + dim.Render(" critical   ") +
+		sevStyle(pipeline.SeverityHigh).Render("●") + dim.Render(" high   ") +
+		sevStyle(pipeline.SeverityMedium).Render("●") + dim.Render(" medium   ") +
+		sevStyle(pipeline.SeverityLow).Render("●") + dim.Render(" low") + "\n")
+	b.WriteString("  " + stGreen.Render("✓") + dim.Render(" verified / step proven   ") +
+		stRed.Render("✗") + dim.Render(" step failed   ") +
+		stAmber.Render("▸") + dim.Render(" in progress") + "\n\n")
+	b.WriteString(dim.Render("  Findings are zero-false-positive when ") + stGreen.Render("✓") +
+		dim.Render(" — an oracle proved them against the live target."))
+
+	panel := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).BorderForeground(hCyan).
+		Padding(1, 3).Render(b.String())
+
+	w := m.viewport.Width + 2
+	if w < 10 {
+		w = m.width
+	}
+	h := m.viewport.Height
+	if h < 6 {
+		h = 10
+	}
+	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, panel)
+}
+
+// fmtPad left-justifies s to width w (for aligned key columns).
+func fmtPad(s string, w int) string {
+	if n := lipgloss.Width(s); n < w {
+		return s + strings.Repeat(" ", w-n)
+	}
+	return s
 }
 
 // headView renders everything above the event log: the brand, campaign meta,
@@ -1002,7 +1073,9 @@ func (m Model) panelRows() int {
 // the key hints (which include the live scroll keys now that the log scrolls).
 func (m Model) footerView() string {
 	full := m.contentWidth()
-	narrow := full < 56
+	// The wide footer carries the full hint set (incl. ?:help); it needs ~66
+	// columns, below which we fall back to the clamped narrow hint.
+	narrow := full < 66
 	var b strings.Builder
 	if m.DashboardURL != "" {
 		url := truncateStr(m.DashboardURL, full-18)
@@ -1027,12 +1100,14 @@ func (m Model) footerView() string {
 		b.WriteString(head + footerStyle.Render("  ") +
 			stGreen.Render("r") + footerStyle.Render(":restart  ") +
 			stMuted.Render("q") + footerStyle.Render(":quit  ") +
-			stMuted.Render(scroll) + footerStyle.Render(":scroll"))
+			stMuted.Render(scroll) + footerStyle.Render(":scroll  ") +
+			stMuted.Render("?") + footerStyle.Render(":help"))
 	} else {
 		b.WriteString(footerStyle.Render(" ") +
 			stMuted.Render("s") + footerStyle.Render(":stop run  ") +
 			stMuted.Render("q") + footerStyle.Render(":quit  ") +
-			stMuted.Render(scroll) + footerStyle.Render(":scroll"))
+			stMuted.Render(scroll) + footerStyle.Render(":scroll  ") +
+			stMuted.Render("?") + footerStyle.Render(":help"))
 	}
 	return b.String()
 }
