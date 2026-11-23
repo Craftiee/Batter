@@ -94,16 +94,16 @@ func (s *Solver) Solve(ctx context.Context, target, machineName string) (*CTFRes
 func GenerateWriteup(machineName, platform string, result *CTFResult) string {
 	var b strings.Builder
 
-	b.WriteString(fmt.Sprintf("# %s — %s Writeup\n\n", machineName, strings.ToUpper(platform)))
-	b.WriteString(fmt.Sprintf("**Time:** %s\n", result.TimeElapsed.Round(time.Second)))
-	b.WriteString(fmt.Sprintf("**Result:** %s\n\n", map[bool]string{true: "Solved", false: "Incomplete"}[result.Success]))
+	fmt.Fprintf(&b, "# %s — %s Writeup\n\n", machineName, strings.ToUpper(platform))
+	fmt.Fprintf(&b, "**Time:** %s\n", result.TimeElapsed.Round(time.Second))
+	fmt.Fprintf(&b, "**Result:** %s\n\n", map[bool]string{true: "Solved", false: "Incomplete"}[result.Success])
 	b.WriteString("---\n\n")
 
 	// Build narrative from events
 	b.WriteString("## Enumeration\n\n")
 	for _, e := range result.Events {
 		if strings.Contains(e, "recon") || strings.Contains(e, "subfinder") || strings.Contains(e, "naabu") || strings.Contains(e, "httpx") {
-			b.WriteString(fmt.Sprintf("- %s\n", e))
+			fmt.Fprintf(&b, "- %s\n", e)
 		}
 	}
 	b.WriteString("\n")
@@ -111,7 +111,7 @@ func GenerateWriteup(machineName, platform string, result *CTFResult) string {
 	b.WriteString("## Exploitation\n\n")
 	for _, e := range result.Events {
 		if strings.Contains(e, "exploit") || strings.Contains(e, "attack") || strings.Contains(e, "chain") {
-			b.WriteString(fmt.Sprintf("- %s\n", e))
+			fmt.Fprintf(&b, "- %s\n", e)
 		}
 	}
 	b.WriteString("\n")
@@ -121,7 +121,7 @@ func GenerateWriteup(machineName, platform string, result *CTFResult) string {
 		b.WriteString("No flags captured.\n")
 	} else {
 		for _, f := range result.Flags {
-			b.WriteString(fmt.Sprintf("- **%s flag**: `%s`\n  - Path: %s\n  - Method: %s\n\n", f.Type, f.Value, f.Path, f.Method))
+			fmt.Fprintf(&b, "- **%s flag**: `%s`\n  - Path: %s\n  - Method: %s\n\n", f.Type, f.Value, f.Path, f.Method)
 		}
 	}
 

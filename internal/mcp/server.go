@@ -196,14 +196,16 @@ func (s *Server) handleRequest(req jsonRPCRequest) {
 	}
 }
 
-func (s *Server) sendResult(id any, result any) {
+func (s *Server) sendResult(id, result any) {
 	resp := jsonRPCResponse{JSONRPC: "2.0", ID: id, Result: result}
 	data, _ := json.Marshal(resp)
-	fmt.Fprintf(s.writer, "%s\n", data)
+	// Best-effort write to the stdio transport; nothing to do if the peer hung up.
+	_, _ = fmt.Fprintf(s.writer, "%s\n", data)
 }
 
 func (s *Server) sendError(id any, code int, message string) {
 	resp := jsonRPCResponse{JSONRPC: "2.0", ID: id, Error: &jsonRPCError{Code: code, Message: message}}
 	data, _ := json.Marshal(resp)
-	fmt.Fprintf(s.writer, "%s\n", data)
+	// Best-effort write to the stdio transport; nothing to do if the peer hung up.
+	_, _ = fmt.Fprintf(s.writer, "%s\n", data)
 }

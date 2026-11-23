@@ -67,7 +67,9 @@ func RegisterDefaultTools(s *Server, cfg *config.Config) {
 			var params struct {
 				Target string `json:"target"`
 			}
-			json.Unmarshal(args, &params)
+			if err := json.Unmarshal(args, &params); err != nil {
+				return "", fmt.Errorf("invalid arguments: %w", err)
+			}
 
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
@@ -83,11 +85,13 @@ func RegisterDefaultTools(s *Server, cfg *config.Config) {
 				OutputDir: "./reports",
 			}
 
-			runner.Run(ctx, cc, func(event pipeline.CampaignEvent) {
+			if err := runner.Run(ctx, cc, func(event pipeline.CampaignEvent) {
 				if event.EventType == pipeline.EventToolResult || event.EventType == pipeline.EventFindingDiscovered {
 					events = append(events, event.Detail)
 				}
-			})
+			}); err != nil {
+				return "", fmt.Errorf("recon run failed: %w", err)
+			}
 
 			if len(events) == 0 {
 				return "No results found for " + params.Target, nil
@@ -105,7 +109,9 @@ func RegisterDefaultTools(s *Server, cfg *config.Config) {
 				Description string `json:"description"`
 				Audience    string `json:"audience"`
 			}
-			json.Unmarshal(args, &params)
+			if err := json.Unmarshal(args, &params); err != nil {
+				return "", fmt.Errorf("invalid arguments: %w", err)
+			}
 			if params.Audience == "" {
 				params.Audience = "developer"
 			}
@@ -122,7 +128,9 @@ func RegisterDefaultTools(s *Server, cfg *config.Config) {
 			var params struct {
 				CampaignID string `json:"campaign_id"`
 			}
-			json.Unmarshal(args, &params)
+			if err := json.Unmarshal(args, &params); err != nil {
+				return "", fmt.Errorf("invalid arguments: %w", err)
+			}
 			return fmt.Sprintf("Campaign %s: check status via API at http://localhost:8080/api/v1/campaigns/%s", params.CampaignID, params.CampaignID), nil
 		},
 	})

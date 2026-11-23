@@ -36,7 +36,7 @@ func NewHTBClient(apiToken string) *HTBClient {
 
 // ListMachines returns available HTB machines.
 func (h *HTBClient) ListMachines(ctx context.Context) ([]Machine, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", h.baseURL+"/machine/list", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", h.baseURL+"/machine/list", http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (h *HTBClient) ListMachines(ctx context.Context) ([]Machine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("HTB API error: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		Info []struct {
@@ -78,7 +78,7 @@ func (h *HTBClient) ListMachines(ctx context.Context) ([]Machine, error) {
 // SpawnMachine starts a HTB machine and returns the target IP.
 func (h *HTBClient) SpawnMachine(ctx context.Context, machineID string) (string, error) {
 	// POST /api/v4/machine/play/{id}
-	req, err := http.NewRequestWithContext(ctx, "POST", h.baseURL+"/machine/play/"+machineID, nil)
+	req, err := http.NewRequestWithContext(ctx, "POST", h.baseURL+"/machine/play/"+machineID, http.NoBody)
 	if err != nil {
 		return "", err
 	}
@@ -88,14 +88,16 @@ func (h *HTBClient) SpawnMachine(ctx context.Context, machineID string) (string,
 	if err != nil {
 		return "", fmt.Errorf("spawning machine: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var result struct {
 		Info struct {
 			IP string `json:"ip"`
 		} `json:"info"`
 	}
-	json.NewDecoder(resp.Body).Decode(&result)
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("decoding spawn response: %w", err)
+	}
 
 	return result.Info.IP, nil
 }
