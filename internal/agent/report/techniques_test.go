@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 func TestCollectTechniques_DistinctFirstSeen(t *testing.T) {
@@ -29,9 +30,9 @@ func TestRenderer_MITRESection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(md), "MITRE ATT&CK Techniques") ||
+	if !strings.Contains(string(md), "MITRE ATT&CK Techniques") || //nolint:misspell // "MITRE ATT&CK" is the framework's proper name.
 		!strings.Contains(string(md), "T1190 — Exploit Public-Facing Application") {
-		t.Errorf("MITRE section missing/unlabeled in report:\n%s", md)
+		t.Errorf("MITRE section missing/unlabeled in report:\n%s", md) //nolint:misspell // "MITRE" is the framework's proper name.
 	}
 }
 

@@ -33,8 +33,8 @@ func (r *Renderer) ToSARIF(report *pipeline.PentestReport) ([]byte, error) {
 	seen := map[string]struct{}{}
 
 	// Index the attack-graph fix plan by finding title so each result can carry
-	// its remediation leverage — how many proven paths closing it neutralises —
-	// letting a code-scanning reviewer prioritise by paths-closed, not CVSS.
+	// its remediation leverage — how many proven paths closing it neutralizes —
+	// letting a code-scanning reviewer prioritize by paths-closed, not CVSS.
 	fixByFinding := make(map[string]pipeline.FixRank, len(report.FixPlanRanked))
 	for _, fr := range report.FixPlanRanked {
 		fixByFinding[fr.Finding] = fr

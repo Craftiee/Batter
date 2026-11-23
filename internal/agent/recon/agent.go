@@ -6,12 +6,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/tools"
-	"github.com/google/uuid"
 )
 
 // ReconAgent orchestrates security tools and analyzes output to build an AttackSurface.
@@ -28,7 +29,7 @@ type ReconAgent struct {
 	contextBrief   string
 }
 
-// Option customises ReconAgent construction.
+// Option customizes ReconAgent construction.
 type Option func(*ReconAgent)
 
 // WithStrict makes LLM failures fatal instead of returning a partial surface.

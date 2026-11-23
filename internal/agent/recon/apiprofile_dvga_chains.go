@@ -1,8 +1,9 @@
 package recon
 
 import (
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // dvgaChains are DVGA's deterministic, ready-to-run attack playbooks. Each was

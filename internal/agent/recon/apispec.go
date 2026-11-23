@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	yaml "go.yaml.in/yaml/v3"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/scope"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/session"
-	yaml "go.yaml.in/yaml/v3"
 )
 
 // specLocations are the common paths a target serves its OpenAPI/Swagger

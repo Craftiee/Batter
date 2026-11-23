@@ -184,9 +184,9 @@ func (r *Renderer) ToMarkdown(report *pipeline.PentestReport) ([]byte, error) {
 		b.WriteString("\n")
 	}
 
-	// MITRE ATT&CK techniques exercised across the attack paths.
+	// ATT&CK techniques exercised across the attack paths.
 	if len(report.Techniques) > 0 {
-		b.WriteString("## MITRE ATT&CK Techniques\n\n")
+		b.WriteString("## MITRE ATT&CK Techniques\n\n") //nolint:misspell // "MITRE ATT&CK" is the framework's proper name.
 		for _, t := range report.Techniques {
 			b.WriteString("- " + mitreLabel(t) + "\n")
 		}

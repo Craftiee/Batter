@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
-	"github.com/google/uuid"
 )
 
 // ClassifierAgent enriches raw findings with CVE mappings, CVSS scores, and severity.
@@ -21,7 +22,7 @@ type ClassifierAgent struct {
 	onErr    func(error)
 }
 
-// Option customises ClassifierAgent construction.
+// Option customizes ClassifierAgent construction.
 type Option func(*ClassifierAgent)
 
 // WithStrict makes any LLM error fatal (Classify returns the error instead
