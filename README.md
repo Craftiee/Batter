@@ -19,6 +19,8 @@
   <img src="https://img.shields.io/badge/status-alpha-orange?style=for-the-badge" alt="Status">
 </p>
 
+<h2 align="center">XBOW Open Source Alternative</h2>
+
 <h1 align="center">It doesn't just scan. It exploits — and proves it.</h1>
 
 <p align="center">
