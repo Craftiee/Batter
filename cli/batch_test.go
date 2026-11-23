@@ -31,7 +31,9 @@ func TestResolveTargetsList(t *testing.T) {
 	}
 	// File form (one per line, # comments ignored).
 	f := filepath.Join(t.TempDir(), "targets.txt")
-	os.WriteFile(f, []byte("# scope\nhttps://x.example\n\n  y.example  \n"), 0o600)
+	if err := os.WriteFile(f, []byte("# scope\nhttps://x.example\n\n  y.example  \n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	cmd2 := &cobra.Command{}
 	cmd2.Flags().String("targets", f, "")
 	got := resolveTargetsList(cmd2)

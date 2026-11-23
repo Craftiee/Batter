@@ -47,7 +47,7 @@ func (s ShellRunner) scan(target string, swarm bool) (time.Duration, int, error)
 	if err != nil {
 		return 0, 0, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 
 	args := []string{"scan", target, "--scope", s.Scope, "--format", "json", "--output", dir, "--quiet"}
 	if swarm {
