@@ -63,7 +63,7 @@ func (n *NiktoTool) Run(ctx context.Context, target string, opts Options) (*Tool
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	args := []string{
 		"-h", target,

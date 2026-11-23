@@ -67,7 +67,7 @@ func (k *KubeHunterTool) Run(ctx context.Context, target string, opts Options) (
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	mode := opts.GetString("mode", "remote")
 	args := []string{

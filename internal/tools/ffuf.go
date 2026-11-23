@@ -44,8 +44,10 @@ func (f *FfufTool) Run(ctx context.Context, target string, opts Options) (*ToolR
 	if err != nil {
 		return nil, fmt.Errorf("ffuf tmpfile: %w", err)
 	}
-	outFile.Close()
-	defer os.Remove(outFile.Name())
+	if cerr := outFile.Close(); cerr != nil {
+		return nil, fmt.Errorf("ffuf tmpfile close: %w", cerr)
+	}
+	defer func() { _ = os.Remove(outFile.Name()) }()
 
 	// ffuf expects FUZZ in the URL. If the caller didn't include it,
 	// append /FUZZ so the adapter works with a bare hostname too.

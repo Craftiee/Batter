@@ -62,7 +62,7 @@ func (c *CloudsplainingTool) Run(ctx context.Context, target string, opts Option
 	if err != nil {
 		return &ToolResult{ToolName: "cloudsplaining", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	inputFile := target
 	if target == "download" {

@@ -66,7 +66,7 @@ func (w *WPScanTool) Run(ctx context.Context, target string, opts Options) (*Too
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	args := []string{
 		"--url", target,

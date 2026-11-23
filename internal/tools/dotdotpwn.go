@@ -74,7 +74,7 @@ func (d *DotDotPwnTool) Run(ctx context.Context, target string, opts Options) (*
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	// -q: quiet — suppresses the banner AND the interactive "press Enter"
 	//     prompt that would otherwise hang the process forever in a

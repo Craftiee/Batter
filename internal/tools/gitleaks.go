@@ -34,8 +34,10 @@ func (g *GitleaksTool) Run(ctx context.Context, target string, opts Options) (*T
 	if err != nil {
 		return nil, fmt.Errorf("gitleaks tmpfile: %w", err)
 	}
-	outFile.Close()
-	defer os.Remove(outFile.Name())
+	if cerr := outFile.Close(); cerr != nil {
+		return nil, fmt.Errorf("gitleaks tmpfile close: %w", cerr)
+	}
+	defer func() { _ = os.Remove(outFile.Name()) }()
 
 	mode := opts.GetString("mode", "detect") // detect | protect
 	args := []string{mode, "-s", target, "--report-format", "json", "--report-path", outFile.Name(), "--no-banner", "--redact"}

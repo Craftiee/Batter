@@ -73,7 +73,7 @@ func (b *BloodHoundTool) Run(ctx context.Context, target string, opts Options) (
 	if err != nil {
 		return &ToolResult{ToolName: "bloodhound", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(outDir)
+	defer func() { _ = os.RemoveAll(outDir) }()
 	prefix := filepath.Join(outDir, "bh")
 
 	args := []string{

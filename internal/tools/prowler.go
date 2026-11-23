@@ -70,7 +70,7 @@ func (p *ProwlerTool) Run(ctx context.Context, target string, opts Options) (*To
 	if err != nil {
 		return &ToolResult{ToolName: "prowler", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	provider := opts.GetString("provider", "aws")
 	args := []string{

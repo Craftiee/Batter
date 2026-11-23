@@ -61,7 +61,7 @@ func (f *FeroxbusterTool) Run(ctx context.Context, target string, opts Options) 
 	}
 	outPath := outFile.Name()
 	_ = outFile.Close()
-	defer os.Remove(outPath)
+	defer func() { _ = os.Remove(outPath) }()
 
 	args := []string{
 		"--url", target,
