@@ -147,12 +147,12 @@ func TestTiming_LadderScalesIsProven(t *testing.T) {
 	probe := func(baseline, atk1, atk2 []time.Duration) TimeProbe {
 		bi, a1, a2 := 0, 0, 0
 		return func(_ context.Context, _ verify.Candidate, delay time.Duration) (time.Duration, error) {
-			switch {
-			case delay == 0:
+			switch delay {
+			case 0:
 				d := baseline[bi%len(baseline)]
 				bi++
 				return d, nil
-			case delay == 200*time.Millisecond:
+			case 200 * time.Millisecond:
 				d := atk1[a1%len(atk1)]
 				a1++
 				return d, nil
