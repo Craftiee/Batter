@@ -48,7 +48,7 @@ Add to Claude Desktop config:
 		server := mcpserver.NewServer()
 		mcpserver.RegisterDefaultTools(server, cfg)
 
-		fmt.Fprintln(cmd.ErrOrStderr(), "pentestswarm MCP server started (stdio)")
+		_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "pentestswarm MCP server started (stdio)")
 		return server.Serve()
 	},
 }
