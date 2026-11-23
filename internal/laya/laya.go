@@ -40,14 +40,14 @@
 // chat product), it can't ride the existing provider path — hence this
 // small dedicated client. Everything runs locally: no API key, no cloud.
 
-
-package laya 
+package laya
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decision"
 	"io"
 	"net/http"
 	"os"
@@ -56,12 +56,10 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/decision"
 )
 
-
 const (
-	// Default endpoint is the local system one evaluation endpoint ollama 
+	// Default endpoint is the local system one evaluation endpoint ollama
 	// exposes for pulled decision models (e.g.,'laya')
 	DefaultEndpoint = "http://localhost:11434/v1/systemone"
 
@@ -1636,7 +1634,3 @@ func llamacppFirstJSONObject(s string) string {
 	}
 	return ""
 }
-
-
-
-
