@@ -5,8 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 func TestParseVerdict(t *testing.T) {
@@ -22,14 +23,14 @@ func TestParseVerdict(t *testing.T) {
 		{``, false, false},
 	}
 	for _, c := range cases {
-		real, conf, ok := parseVerdict(c.in)
+		isReal, conf, ok := parseVerdict(c.in)
 		if ok != c.wantOK {
 			t.Errorf("parseVerdict(%q) ok = %v, want %v", c.in, ok, c.wantOK)
 			continue
 		}
 		if ok {
-			if real != c.wantReal {
-				t.Errorf("parseVerdict(%q) real = %v, want %v", c.in, real, c.wantReal)
+			if isReal != c.wantReal {
+				t.Errorf("parseVerdict(%q) real = %v, want %v", c.in, isReal, c.wantReal)
 			}
 			if conf < 0 || conf > 1 {
 				t.Errorf("parseVerdict(%q) confidence %.2f out of [0,1]", c.in, conf)

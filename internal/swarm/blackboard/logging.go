@@ -3,9 +3,10 @@ package blackboard
 import (
 	"context"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 )
 
 // LoggingBoard wraps a Board and emits a structured JSON log line for

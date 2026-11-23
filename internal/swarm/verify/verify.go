@@ -128,9 +128,9 @@ func DefaultHighStakes(c Candidate) bool {
 // if shared across goroutines. Evidence is passed per call (the campaign's live
 // blackboard) while the budget counter lives here.
 type Corroborator struct {
-	policy   Policy
-	verifier Verifier // may be nil (no paid escalation)
-	oracles  []Oracle // external ground-truth probes, tried before the verifier
+	policy    Policy
+	verifier  Verifier // may be nil (no paid escalation)
+	oracles   []Oracle // external ground-truth probes, tried before the verifier
 	mu        sync.Mutex
 	used      int // paid model verifications spent
 	probed    int // active oracle probes spent
@@ -308,13 +308,13 @@ func (c *Corroborator) DecideWithProof(ctx context.Context, cand Candidate, ev E
 	if c.verifier == nil || !c.spend() {
 		return Pass, cand.Pheromone, Proof{}
 	}
-	real, conf, err := c.verifier.Verify(ctx, cand)
+	isReal, conf, err := c.verifier.Verify(ctx, cand)
 	if err != nil {
 		// Verification failed (timeout, provider error) — don't punish the
 		// candidate for our failure; let the passive gate decide.
 		return Pass, cand.Pheromone, Proof{}
 	}
-	if !real {
+	if !isReal {
 		return Reject, 0, Proof{}
 	}
 	return Promote, promote(cand.Pheromone, conf), Proof{}

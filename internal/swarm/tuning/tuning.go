@@ -12,8 +12,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 //go:embed pheromones_default.yaml
@@ -84,7 +85,7 @@ func Load(path string) (*Settings, error) {
 		}
 		return nil, fmt.Errorf("open pheromones: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return parse(f)
 }
 

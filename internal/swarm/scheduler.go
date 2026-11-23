@@ -8,11 +8,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/logger"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/ratelimit"
-	"github.com/google/uuid"
-	"go.uber.org/zap"
 )
 
 // Scheduler is the thin coordinator for the swarm. It does NOT plan — each
@@ -65,7 +66,7 @@ type Event struct {
 	Detail     string    `json:"detail,omitempty"`
 }
 
-// SchedulerOption customises Scheduler construction.
+// SchedulerOption customizes Scheduler construction.
 type SchedulerOption func(*Scheduler)
 
 // WithBudgetCheckInterval overrides the default budget poll interval (5s).
@@ -138,7 +139,7 @@ func (s *Scheduler) touchActivity() {
 }
 
 // Run drives the swarm until one of:
-//   - ctx is cancelled (graceful shutdown; returns ctx.Err())
+//   - ctx is canceled (graceful shutdown; returns ctx.Err())
 //   - a CAMPAIGN_COMPLETE finding is written to the blackboard (returns nil)
 //
 // Run never returns while agents are still handling findings — it waits for
@@ -181,7 +182,7 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	}()
 
 	// Budget enforcer. Pause-on-budget (4.5.3): instead of immediately
-	// cancelling the runCtx (which would orphan partial findings without
+	// canceling the runCtx (which would orphan partial findings without
 	// a report), we write a CAMPAIGN_COMPLETE finding to the blackboard.
 	// That fires the report agent, which renders whatever the swarm
 	// surfaced before the cap. The campaign-completion watcher above

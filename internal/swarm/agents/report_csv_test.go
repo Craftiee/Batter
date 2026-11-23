@@ -32,7 +32,7 @@ func TestRenderFindingsCSVEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(strings.TrimSpace(string(b))) == 0 {
+	if strings.TrimSpace(string(b)) == "" {
 		t.Error("even an empty report should emit a CSV header")
 	}
 }

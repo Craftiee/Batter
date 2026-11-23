@@ -37,7 +37,7 @@ func sendRaw(ctx context.Context, doer HTTPDoer, target, raw string) (status int
 	if err != nil {
 		return 0, "", latency, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, maxProbeBody))
 	return resp.StatusCode, string(b), latency, nil
 }
@@ -55,7 +55,7 @@ func sendRawHeaders(ctx context.Context, doer HTTPDoer, target, raw string) (sta
 	if err != nil {
 		return 0, nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxProbeBody))
 	return resp.StatusCode, resp.Header, nil
 }
@@ -86,7 +86,7 @@ func parseRaw(ctx context.Context, target, raw string) (*http.Request, error) {
 	url := scheme + "://" + host + parsed.URL.RequestURI()
 
 	var body io.Reader
-	if len(bodyStr) > 0 {
+	if bodyStr != "" {
 		if len(bodyStr) > maxProbeBody {
 			bodyStr = bodyStr[:maxProbeBody]
 		}

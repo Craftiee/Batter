@@ -25,7 +25,7 @@ func WithTimeout(o verify.Oracle, d time.Duration) verify.Oracle {
 	return timeoutOracle{inner: o, timeout: d}
 }
 
-func (t timeoutOracle) Name() string                   { return t.inner.Name() }
+func (t timeoutOracle) Name() string                    { return t.inner.Name() }
 func (t timeoutOracle) Applies(c verify.Candidate) bool { return t.inner.Applies(c) }
 
 func (t timeoutOracle) Probe(ctx context.Context, c verify.Candidate) (verify.OracleVerdict, float64, string, error) {

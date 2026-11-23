@@ -73,7 +73,7 @@ func (b *PostgresBoard) Write(ctx context.Context, f Finding, opts ...WriteOptio
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("begin tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var id uuid.UUID
 	err = tx.QueryRow(ctx,
@@ -137,7 +137,6 @@ func (b *PostgresBoard) Query(ctx context.Context, p Predicate) ([]Finding, erro
 			"swarm_pheromone(pheromone_base, half_life_sec, EXTRACT(EPOCH FROM (NOW() - created_at))) >= $%d",
 			i))
 		args = append(args, p.MinPheromone)
-		i++
 	}
 
 	limit := "100"

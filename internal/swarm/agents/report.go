@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	reportpkg "github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report/bounty"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/agent/report/roi"
@@ -21,7 +23,6 @@ import (
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/poc"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/suite"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
-	"github.com/google/uuid"
 )
 
 // ReportAgent wakes on CAMPAIGN_COMPLETE, queries the blackboard for

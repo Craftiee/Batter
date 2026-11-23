@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/verify"
-	"github.com/google/uuid"
 )
 
 func TestLFISweep_ProbesFileParamsOnly(t *testing.T) {
@@ -17,7 +18,7 @@ func TestLFISweep_ProbesFileParamsOnly(t *testing.T) {
 	ctx := context.Background()
 	board := blackboard.NewMemoryBoard(time.Now)
 	writeEndpoint(ctx, board, c, "http://t/view?page=home") // page is a file-ish param
-	writeEndpoint(ctx, board, c, "http://t/list?id=1")       // not file-ish
+	writeEndpoint(ctx, board, c, "http://t/list?id=1")      // not file-ish
 
 	a := &ExploitAgent{campaignID: c, seenLFI: make(map[string]struct{})}
 	var probed []string

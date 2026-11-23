@@ -23,8 +23,8 @@ func TestGuarded_RefusesOutOfScope(t *testing.T) {
 	doer := Guarded(srv.Client(), guard)
 
 	spec := &verify.ProbeSpec{
-		Class: verify.ProbeDifferential,
-		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		Class:         verify.ProbeDifferential,
+		BaseRequest:   "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
 		AttackPayload: "2", ControlPayload: "9",
 	}
 	_, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))
@@ -47,8 +47,8 @@ func TestGuarded_AllowsInScope(t *testing.T) {
 	doer := Guarded(srv.Client(), guard)
 
 	spec := &verify.ProbeSpec{
-		Class: verify.ProbeDifferential,
-		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		Class:         verify.ProbeDifferential,
+		BaseRequest:   "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
 		AttackPayload: "2", ControlPayload: "9",
 	}
 	attack, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))
@@ -77,8 +77,8 @@ func TestBuildLive_GuardApplied(t *testing.T) {
 
 	oracles := BuildLive(nil, srv.Client(), Options{Guard: func(string) error { return errors.New("blocked") }})
 	spec := &verify.ProbeSpec{
-		Class: verify.ProbeDifferential,
-		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		Class:         verify.ProbeDifferential,
+		BaseRequest:   "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
 		AttackPayload: "2", ControlPayload: "9",
 	}
 	cand := specCand(srv.URL, spec)
@@ -107,8 +107,8 @@ func TestRateLimited_TakesTokenBeforeEachRequest(t *testing.T) {
 	gate := func(ctx context.Context) error { takes++; return nil }
 	doer := RateLimited(srv.Client(), gate)
 	spec := &verify.ProbeSpec{
-		Class: verify.ProbeDifferential,
-		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		Class:         verify.ProbeDifferential,
+		BaseRequest:   "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
 		AttackPayload: "2", ControlPayload: "9",
 	}
 	_, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))
@@ -128,8 +128,8 @@ func TestRateLimited_GateErrorBlocksRequest(t *testing.T) {
 	gate := func(ctx context.Context) error { return context.Canceled }
 	doer := RateLimited(srv.Client(), gate)
 	spec := &verify.ProbeSpec{
-		Class: verify.ProbeDifferential,
-		BaseRequest: "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
+		Class:         verify.ProbeDifferential,
+		BaseRequest:   "GET /?id=" + verify.DefaultMarker + " HTTP/1.1\r\nHost: x\r\n\r\n",
 		AttackPayload: "2", ControlPayload: "9",
 	}
 	_, _, err := LiveDiffProbe(doer)(context.Background(), specCand(srv.URL, spec))

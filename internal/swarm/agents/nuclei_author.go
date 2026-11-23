@@ -10,11 +10,12 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/llm"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/tuning"
-	"github.com/google/uuid"
 )
 
 // NucleiAuthorAgent drafts a nuclei template from novel classifier findings.

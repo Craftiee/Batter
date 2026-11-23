@@ -49,7 +49,7 @@ func (s *Signer) PublicKey() []byte { return s.pub }
 
 // canonicalBytes is the message Ed25519 signs. Order + types are fixed
 // — any change to the schema breaks signature verification, which is
-// the desired behaviour (refuse to verify findings written under a
+// the desired behavior (refuse to verify findings written under a
 // different schema).
 func canonicalBytes(campaignID, agentName, findingType, target string, data []byte, createdUnix int64) []byte {
 	// JSON over a struct keeps the encoding stable + portable. Avoid
@@ -75,7 +75,7 @@ func (s *Signer) Sign(campaignID, agentName, findingType, target string, data []
 
 // Verify checks a signature against the public key + canonical bytes.
 // Returns nil if the signature is valid; an error otherwise.
-func Verify(pub []byte, sig []byte, campaignID, agentName, findingType, target string, data []byte, createdUnix int64) error {
+func Verify(pub, sig []byte, campaignID, agentName, findingType, target string, data []byte, createdUnix int64) error {
 	if len(pub) != ed25519.PublicKeySize {
 		return errors.New("provenance: bad public key length")
 	}

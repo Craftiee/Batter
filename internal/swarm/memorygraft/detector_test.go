@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/swarm/blackboard"
 )
 
 func TestScan_FlagsBurstWrites(t *testing.T) {
