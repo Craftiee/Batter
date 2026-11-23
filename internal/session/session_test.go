@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -46,9 +47,12 @@ func TestSession_WrapInjectsHeaders(t *testing.T) {
 
 	s := New(ParseHeaders(nil, "sid=1", "abc"))
 	client := s.Wrap(srv.Client())
-	if _, err := client.Get(srv.URL); err != nil {
+	req, _ := http.NewRequestWithContext(context.Background(), "GET", srv.URL, http.NoBody)
+	resp, err := client.Do(req)
+	if err != nil {
 		t.Fatal(err)
 	}
+	_ = resp.Body.Close()
 	if gotAuth != "Bearer abc" {
 		t.Errorf("Authorization not injected: %q", gotAuth)
 	}
@@ -71,7 +75,7 @@ func TestSession_WrapNilPassthrough(t *testing.T) {
 // Apply must not clobber a header the caller set explicitly.
 func TestSession_ApplyDoesNotClobber(t *testing.T) {
 	s := New(map[string]string{"Authorization": "Bearer session"})
-	r, _ := http.NewRequest("GET", "http://x", nil)
+	r, _ := http.NewRequestWithContext(context.Background(), "GET", "http://x", http.NoBody)
 	r.Header.Set("Authorization", "Bearer explicit")
 	s.Apply(r)
 	if r.Header.Get("Authorization") != "Bearer explicit" {

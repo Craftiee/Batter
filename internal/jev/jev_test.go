@@ -13,7 +13,7 @@ func TestTruePositiveProbabilities(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			// echo a deterministic score: "real" ids high, "fp" ids low
@@ -23,7 +23,7 @@ func TestTruePositiveProbabilities(t *testing.T) {
 			}
 			ans[id] = answer{Type: "noul", Noul: p}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
 	}))
 	defer srv.Close()
 
@@ -44,7 +44,7 @@ func TestTruePositiveProbabilities(t *testing.T) {
 func TestScoreStrategies(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req sysOneRequest
-		json.NewDecoder(r.Body).Decode(&req)
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		ans := map[string]answer{}
 		for id := range req.Questions {
 			// "strong" strategy scores high, "weak" low.
@@ -54,7 +54,7 @@ func TestScoreStrategies(t *testing.T) {
 			}
 			ans[id] = answer{Type: "noul", Noul: p}
 		}
-		json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
+		_ = json.NewEncoder(w).Encode(sysOneResponse{Model: req.Model, Answers: ans})
 	}))
 	defer srv.Close()
 

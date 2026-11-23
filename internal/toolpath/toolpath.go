@@ -14,6 +14,7 @@
 package toolpath
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -184,7 +185,7 @@ func goEnv(vars ...string) map[string]string {
 	result := make(map[string]string, len(vars))
 
 	args := append([]string{"env"}, vars...)
-	output, err := exec.Command("go", args...).Output()
+	output, err := exec.CommandContext(context.Background(), "go", args...).Output()
 	if err != nil {
 		return result
 	}

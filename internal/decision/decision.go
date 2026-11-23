@@ -226,8 +226,8 @@ func (r *Recorder) Record(u Usage) {
 	if n := len(r.ring); n > maxMemoryRecords {
 		r.ring = r.ring[n-maxMemoryRecords:]
 	}
-	copy := u
-	r.lastReq = &copy
+	cp := u
+	r.lastReq = &cp
 	r.mu.Unlock()
 
 	for _, c := range subs {
@@ -261,12 +261,12 @@ func appendJSONL(path string, v any) {
 	if err != nil {
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	_, _ = f.Write(append(b, '\n'))
 }
 
 // Subscribe registers a live channel for every new record plus a cancel func.
-func (r *Recorder) Subscribe() (<-chan Usage, func()) {
+func (r *Recorder) Subscribe() (events <-chan Usage, unsubscribe func()) {
 	ch := make(chan Usage, 64)
 	r.mu.Lock()
 	r.subs[ch] = struct{}{}
@@ -452,7 +452,7 @@ func (r *Recorder) loadAudits() []SysOneAudit {
 	if err != nil {
 		return nil // no history yet (or unreadable) — the ring is the trail
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024) // payload-carrying lines: tens of KB each is normal
 	var out []SysOneAudit
@@ -473,13 +473,13 @@ func (r *Recorder) loadAudits() []SysOneAudit {
 // none) so a restarted process continues the trail's numbering instead of
 // colliding with the old history.
 func (r *Recorder) maxAuditSeqOnDisk() int64 {
-	var max int64
+	var maxSeq int64
 	for _, a := range r.loadAudits() {
-		if a.Seq > max {
-			max = a.Seq
+		if a.Seq > maxSeq {
+			maxSeq = a.Seq
 		}
 	}
-	return max
+	return maxSeq
 }
 
 // all merges the in-memory ring with the on-disk history, deduped by
@@ -513,7 +513,7 @@ func (r *Recorder) all() []Usage {
 	if r.file != "" {
 		f, err := os.Open(r.file)
 		if err == nil {
-			defer f.Close()
+			defer func() { _ = f.Close() }()
 			sc := bufio.NewScanner(f)
 			sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 			for sc.Scan() {

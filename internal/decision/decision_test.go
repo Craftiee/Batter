@@ -152,13 +152,13 @@ func TestBucketSlices(t *testing.T) {
 			t.Fatalf("week floor = %s, want Monday", b.Ts.Weekday())
 		}
 	}
-	// Unknown bucket falls back to hour.
-	if sum := r.Query("nonsense"); sum.Bucket != "nonsense" && len(sum.Buckets) != 2 {
-		// accepted: unknown → hour behaviour (2 distinct hours here)
+	// Unknown bucket falls back to hour behavior (2 distinct hours here).
+	if sum := r.Query("nonsense"); len(sum.Buckets) != 2 {
+		t.Errorf("unknown bucket should fall back to hour (2 buckets), got %d", len(sum.Buckets))
 	}
 }
 
-// Subscribers get every record; cancelling stops the flow.
+// Subscribers get every record; canceling stops the flow.
 func TestSubscribeFanOut(t *testing.T) {
 	r := rec(t)
 	ch, cancel := r.Subscribe()

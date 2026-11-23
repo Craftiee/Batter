@@ -20,7 +20,7 @@ import (
 
 // Parse splits a command string into argv, respecting single and double
 // quotes. It rejects any unquoted shell metacharacters (|, >, <, &, ;,
-// backtick, $(), newlines). This is defence-in-depth — scope and
+// backtick, $(), newlines). This is defense-in-depth — scope and
 // allowlist checks still run separately.
 func Parse(cmd string) ([]string, error) {
 	if err := rejectUnsafe(cmd); err != nil {

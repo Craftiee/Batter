@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // CampaignStore persists campaigns to PostgreSQL.
@@ -52,7 +53,9 @@ func (s *CampaignStore) Get(ctx context.Context, id uuid.UUID) (*pipeline.Campai
 		return nil, fmt.Errorf("getting campaign %s: %w", id, err)
 	}
 
-	json.Unmarshal(scopeJSON, &c.Scope)
+	if err := json.Unmarshal(scopeJSON, &c.Scope); err != nil {
+		return nil, fmt.Errorf("decoding scope for campaign %s: %w", id, err)
+	}
 	return &c, nil
 }
 
@@ -87,7 +90,9 @@ func (s *CampaignStore) List(ctx context.Context, limit, offset int) ([]pipeline
 	}
 
 	var total int
-	s.pool.QueryRow(ctx, "SELECT COUNT(*) FROM campaigns").Scan(&total)
+	if err := s.pool.QueryRow(ctx, "SELECT COUNT(*) FROM campaigns").Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("counting campaigns: %w", err)
+	}
 
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, name, target, objective, status, mode, provider, created_at, started_at, completed_at

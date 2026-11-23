@@ -9,7 +9,7 @@ package taxonomy
 
 import "strings"
 
-// Tag is the standardized labelling for a finding.
+// Tag is the standardized labeling for a finding.
 type Tag struct {
 	OWASP string // e.g. "A03:2021-Injection"
 	CWE   string // e.g. "CWE-89"

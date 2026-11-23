@@ -39,7 +39,7 @@ func TestStaleTermsVersionNotAccepted(t *testing.T) {
 	}
 	// Corrupt the stored version to simulate older terms.
 	p := filepath.Join(home, ".pentestswarm", "authorization.json")
-	os.WriteFile(p, []byte(`{"accepted_at":"2020-01-01T00:00:00Z","terms_version":"OLD","method":"flag"}`), 0o600)
+	_ = os.WriteFile(p, []byte(`{"accepted_at":"2020-01-01T00:00:00Z","terms_version":"OLD","method":"flag"}`), 0o600)
 	if ok, _ := Accepted(); ok {
 		t.Fatal("stale terms_version must not count as accepted")
 	}

@@ -35,7 +35,7 @@ type ServerConfig struct {
 	APIKey string `mapstructure:"api_key"`
 
 	// CORSOrigins is a comma-separated list of allowed origins for the
-	// CORS middleware. Default ("*") preserves prior behaviour but is a
+	// CORS middleware. Default ("*") preserves prior behavior but is a
 	// known anti-pattern for an exposed API; production deployments
 	// should override with the dashboard's actual origin. A future
 	// release will flip the default to a localhost-only value with a

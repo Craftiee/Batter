@@ -205,7 +205,7 @@ func (c *Client) evaluate(ctx context.Context, req sysOneRequest) (*sysOneRespon
 	if err != nil {
 		return nil, fmt.Errorf("jev request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusUnauthorized {
 		return nil, fmt.Errorf("jev returned 401 — check your TypeSafe API key")
 	}

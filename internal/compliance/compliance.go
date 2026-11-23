@@ -206,7 +206,7 @@ var mandate = map[Framework][]Control{
 }
 
 // owaspClass extracts the "A0N" category code from an OWASP Top 10 2021 label
-// such as "A03:2021-Injection". Returns "" when the label isn't recognisable.
+// such as "A03:2021-Injection". Returns "" when the label isn't recognizable.
 func owaspClass(owasp string) string {
 	owasp = strings.TrimSpace(owasp)
 	if len(owasp) < 3 || (owasp[0] != 'A' && owasp[0] != 'a') {
