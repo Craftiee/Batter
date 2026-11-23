@@ -141,22 +141,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       chromium \
     && rm -rf /var/lib/apt/lists/*
 
-# Semgrep + arjun via pip in a venv (Debian's PEP 668 forbids
-# system-wide pip). Arjun (2.1.13, internal/tools/arjun.go) needs a
-# Python runtime; bundling it in the same venv keeps the layer small.
-# Drop the venv's `httpx` script — semgrep pulls in the python-httpx
-# library which installs a CLI of the same name, shadowing the
-# ProjectDiscovery `httpx` we want on PATH (the recon tool, not the
-# HTTP client). Reported in #13.
-RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir \
-       semgrep arjun checkov \
-       prowler pacu scoutsuite cloudsplaining \
-       kube-hunter droopescan \
-       wafw00f \
-       bloodhound \
-    && rm -f /opt/venv/bin/httpx
-ENV PATH="/opt/venv/bin:${PATH}"
+# Python security tools — one isolated venv per tool via pipx.
+#
+# These tools pin conflicting versions of shared dependencies (boto3, pydantic,
+# azure-mgmt-*, …). Installing them into ONE venv sent pip's resolver into
+# hours of backtracking through old checkov/prowler releases, and every
+# release build hit the 6-hour Actions limit without publishing an image.
+# Separate venvs resolve each tool on its own in seconds.
+#
+# pipx only exposes each package's own entry points, so semgrep's python-httpx
+# dependency no longer shadows ProjectDiscovery's `httpx` on PATH (see #13).
+ENV PIPX_HOME=/opt/pipx \
+    PIPX_BIN_DIR=/usr/local/bin \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+# A compiler is present only for this step: some dependencies (e.g.
+# kube-hunter's netifaces) ship no prebuilt arm64 wheel and must build from
+# source. It is purged again so it doesn't bloat the runtime image.
+RUN apt-get update && apt-get install -y --no-install-recommends pipx build-essential python3-dev \
+    && for pkg in semgrep arjun checkov prowler pacu scoutsuite cloudsplaining \
+                  kube-hunter droopescan wafw00f bloodhound; do \
+         pipx install "$pkg" || exit 1; \
+       done \
+    && apt-get purge -y --auto-remove build-essential python3-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # crackmapexec (2.1.18) is EOL upstream; its maintained successor NetExec
 # (nxc) is NOT published to PyPI (`pip install netexec` 404s), so install it
@@ -165,10 +173,21 @@ ENV PATH="/opt/venv/bin:${PATH}"
 # adapter (internal/tools/crackmapexec.go) resolves to `nxc` at run time.
 # bloodhound-python (2.1.19) — the Linux AD collector — comes from the
 # `bloodhound` pip package above; internal/tools/bloodhound.go drives it.
-RUN python3 -m venv /opt/nxc \
+#
+# On arm64 some NetExec deps (e.g. aardwolf) have no prebuilt wheel and need a
+# C and Rust toolchain to build. Both exist only inside this step: rustup's
+# minimal profile is installed, used, and deleted along with the compilers.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential python3-dev pkg-config libssl-dev libffi-dev \
+    && curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
+    && export PATH="/root/.cargo/bin:$PATH" \
+    && python3 -m venv /opt/nxc \
     && /opt/nxc/bin/pip install --no-cache-dir \
        git+https://github.com/Pennyw0rth/NetExec.git \
-    && ln -s /opt/nxc/bin/nxc /usr/local/bin/nxc
+    && ln -s /opt/nxc/bin/nxc /usr/local/bin/nxc \
+    && rm -rf /root/.cargo /root/.rustup \
+    && apt-get purge -y --auto-remove build-essential python3-dev pkg-config libssl-dev libffi-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # dotdotpwn (2.1.28) — path-traversal fuzzer, a Perl tool not packaged in
 # Debian main. Clone the release and its CPAN deps, then symlink onto PATH.
@@ -198,23 +217,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chmod +x /usr/local/bin/nikto \
     && rm -rf /var/lib/apt/lists/*
 
-# Trufflehog: pinned release binary (not the curl|sh installer — auditability).
+# Pinned release binaries, picked per architecture (TARGETARCH is set by
+# buildx: amd64 or arm64). Not curl|sh installers — auditability.
+ARG TARGETARCH
 ARG TRUFFLEHOG_VERSION=3.83.7
-RUN curl -sSfL "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz" \
-    | tar -xz -C /usr/local/bin trufflehog
-
-# Gitleaks: pinned release binary.
 ARG GITLEAKS_VERSION=8.21.2
-RUN curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-    | tar -xz -C /usr/local/bin gitleaks
-
-# Feroxbuster: pinned release binary. Fast recursive content discovery
-# (Rust). Adapter at internal/tools/feroxbuster.go; registered in
-# NewCoordinator.
 ARG FEROXBUSTER_VERSION=2.13.1
-RUN curl -sSfL "https://github.com/epi052/feroxbuster/releases/download/v${FEROXBUSTER_VERSION}/x86_64-linux-feroxbuster.tar.gz" \
-    | tar -xz -C /usr/local/bin feroxbuster \
-    && chmod +x /usr/local/bin/feroxbuster
+RUN set -eu; \
+    ARCH="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "$ARCH" in \
+      amd64) TH=amd64; GL=x64;   FX=x86_64-linux ;; \
+      arm64) TH=arm64; GL=arm64; FX=aarch64-linux ;; \
+      *) echo "unsupported arch $ARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -sSfL "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_${TH}.tar.gz" \
+      | tar -xz -C /usr/local/bin trufflehog; \
+    curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GL}.tar.gz" \
+      | tar -xz -C /usr/local/bin gitleaks; \
+    # feroxbuster ships aarch64 Linux builds only as .zip; use the zip for both.
+    curl -sSfL -o /tmp/ferox.zip "https://github.com/epi052/feroxbuster/releases/download/v${FEROXBUSTER_VERSION}/${FX}-feroxbuster.zip"; \
+    python3 -m zipfile -e /tmp/ferox.zip /usr/local/bin/; \
+    rm /tmp/ferox.zip; \
+    chmod +x /usr/local/bin/feroxbuster
 
 # Pull in the Go-based tools from stage 2 + the swarm binary from stage 1.
 COPY --from=tools-build /out/bin/. /usr/local/bin/
