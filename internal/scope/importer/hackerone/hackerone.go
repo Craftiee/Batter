@@ -37,7 +37,7 @@ type Client struct {
 	apiToken string
 }
 
-// Config customises a Client.
+// Config customizes a Client.
 type Config struct {
 	APIUser  string        // your HackerOne username
 	APIToken string        // API token from hackerone.com/users/api_tokens
