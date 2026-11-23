@@ -74,10 +74,9 @@ func (h *Handler) getDecisionsCSV(w http.ResponseWriter, r *http.Request) {
 // filterByAgent keeps only decisions from the named agent (case-insensitive),
 // preserving order.
 func filterByAgent(decisions []decisionlog.Decision, agent string) []decisionlog.Decision {
-	want := strings.ToLower(agent)
 	out := make([]decisionlog.Decision, 0, len(decisions))
 	for _, d := range decisions {
-		if strings.ToLower(d.Agent) == want {
+		if strings.EqualFold(d.Agent, agent) {
 			out = append(out, d)
 		}
 	}

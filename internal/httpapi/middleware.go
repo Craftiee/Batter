@@ -21,7 +21,7 @@ func Mount(s store.CampaignStore, logger *slog.Logger, opts ...Option) http.Hand
 		opt(&o)
 	}
 
-	var h http.Handler = NewHandler(s)
+	h := NewHandler(s)
 	if len(o.corsOrigins) > 0 {
 		h = CORSMiddleware(o.corsOrigins, h)
 	}

@@ -9,17 +9,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/api/ws"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/models"
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/google/uuid"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/api/ws"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/config"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/engine"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/models"
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // Server wraps the Fiber HTTP server with campaign state.
@@ -63,7 +64,7 @@ func NewServer(port int, cfg *config.Config) *Server {
 
 	corsOrigins := cfg.Server.CORSOrigins
 	if corsOrigins == "" {
-		// Preserve prior behaviour for callers that built a config
+		// Preserve prior behavior for callers that built a config
 		// programmatically without going through config.Load (which
 		// would have set the default). Empty config + wildcard is a
 		// known anti-pattern flagged in #44.5; future major flips this.
@@ -228,12 +229,8 @@ func (s *Server) startCampaign(c *fiber.Ctx) error {
 
 	// Parse scope from campaign
 	var scopeStrs []string
-	for _, d := range state.Campaign.Scope.AllowedDomains {
-		scopeStrs = append(scopeStrs, d)
-	}
-	for _, cidr := range state.Campaign.Scope.AllowedCIDRs {
-		scopeStrs = append(scopeStrs, cidr)
-	}
+	scopeStrs = append(scopeStrs, state.Campaign.Scope.AllowedDomains...)
+	scopeStrs = append(scopeStrs, state.Campaign.Scope.AllowedCIDRs...)
 	if len(scopeStrs) == 0 {
 		scopeStrs = []string{state.Campaign.Target}
 	}
@@ -250,7 +247,7 @@ func (s *Server) startCampaign(c *fiber.Ctx) error {
 	// Run campaign in background
 	campaignIDStr := id
 	go func() {
-		s.runner.Run(ctx, cc, func(event pipeline.CampaignEvent) {
+		if err := s.runner.Run(ctx, cc, func(event pipeline.CampaignEvent) {
 			state.Events = append(state.Events, event)
 
 			// Track findings. The runner now includes the full
@@ -277,7 +274,17 @@ func (s *Server) startCampaign(c *fiber.Ctx) error {
 
 			// Publish to WebSocket subscribers
 			s.hub.Publish(campaignIDStr, event)
-		})
+		}); err != nil {
+			// The campaign runs in the background, so a failure cannot be
+			// returned to the HTTP caller. Record it on the campaign state
+			// and notify any WebSocket subscribers so the dashboard reflects
+			// the failure instead of appearing stuck.
+			state.Campaign.Status = pipeline.StatusFailed
+			s.hub.Publish(campaignIDStr, pipeline.CampaignEvent{
+				EventType: pipeline.EventError,
+				Detail:    err.Error(),
+			})
+		}
 	}()
 
 	now := time.Now()

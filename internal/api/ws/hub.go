@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"sync"
 
-	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/fasthttp/websocket"
+
+	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 )
 
 // EventHub manages WebSocket connections per campaign for real-time event streaming.
@@ -63,8 +64,9 @@ func (h *EventHub) Publish(campaignID string, event pipeline.CampaignEvent) {
 
 	for _, conn := range conns {
 		if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			// Connection dead — will be cleaned up on next Unsubscribe
-			conn.Close()
+			// Connection dead — will be cleaned up on next Unsubscribe.
+			// The close error is irrelevant for an already-broken conn.
+			_ = conn.Close()
 		}
 	}
 }
