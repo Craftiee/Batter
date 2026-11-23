@@ -48,12 +48,12 @@ func (s *SqlmapTool) IsAvailable() bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.endpoint+"/scan/list", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.endpoint+"/scan/list", http.NoBody)
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		return false
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return resp.StatusCode == http.StatusOK
 }
 
@@ -174,12 +174,12 @@ func buildSqlmapOptions(target string, opts Options) map[string]any {
 // --- HTTP helpers ---
 
 func apiGet(ctx context.Context, c *http.Client, url string, into any) error {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	resp, err := c.Do(req)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
@@ -190,7 +190,7 @@ func apiGet(ctx context.Context, c *http.Client, url string, into any) error {
 	return json.NewDecoder(resp.Body).Decode(into)
 }
 
-func apiPost(ctx context.Context, c *http.Client, url string, body any, into any) error {
+func apiPost(ctx context.Context, c *http.Client, url string, body, into any) error {
 	buf, _ := json.Marshal(body)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(buf))
 	req.Header.Set("Content-Type", "application/json")
@@ -198,7 +198,7 @@ func apiPost(ctx context.Context, c *http.Client, url string, body any, into any
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}

@@ -35,7 +35,7 @@ func (n *NucleiTool) Run(ctx context.Context, target string, opts Options) (*Too
 
 // buildNucleiArgs assembles the nuclei command line from playbook options. It's
 // a pure function so a playbook can select specific templates/tags/severity and
-// we can unit-test the mapping without the nuclei binary. Recognised options:
+// we can unit-test the mapping without the nuclei binary. Recognized options:
 //   - severity   []string  → -severity a,b   (default critical,high,medium)
 //   - templates  []string  → -t t1 -t t2     (template dirs/files/ids)
 //   - tags       []string  → -tags a,b       (template tags, e.g. a CVE id)

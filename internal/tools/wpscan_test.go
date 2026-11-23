@@ -12,7 +12,7 @@ func TestWPScanTool_IsAvailable(t *testing.T) { _ = NewWPScanTool().IsAvailable(
 
 // TestParseWPScanJSON_CoreThemePluginVulns — wpscan emits CVEs across
 // core/theme/plugin slots; each must produce one HIGH finding tagged
-// with the right component so the classifier can prioritise.
+// with the right component so the classifier can prioritize.
 func TestParseWPScanJSON_CoreThemePluginVulns(t *testing.T) {
 	input := []byte(`{
 		"version": {
@@ -94,7 +94,7 @@ func TestParseWPScanJSON_MalformedReturnsNil(t *testing.T) {
 		// Empty array is valid JSON but doesn't match our object shape —
 		// expect nil (or possibly empty slice, but we've coded for nil).
 		got := parseWPScanJSON(c)
-		if got != nil && len(got) != 0 {
+		if len(got) != 0 {
 			t.Errorf("input %q should produce nil/empty, got %v", c, got)
 		}
 	}

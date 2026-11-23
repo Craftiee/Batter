@@ -123,9 +123,9 @@ func (c *Coordinator) SetHooks(h *ToolHooks) {
 
 // RunAll executes all tools concurrently against the target.
 // Results are streamed to the results channel as each tool completes.
-func (c *Coordinator) RunAll(ctx context.Context, target string, scopeDef *scope.ScopeDefinition, opts Options) (*ToolRunSummary, <-chan *ToolResult) {
+func (c *Coordinator) RunAll(ctx context.Context, target string, scopeDef *scope.ScopeDefinition, opts Options) (summary *ToolRunSummary, results <-chan *ToolResult) {
 	resultCh := make(chan *ToolResult, len(c.tools))
-	summary := &ToolRunSummary{}
+	summary = &ToolRunSummary{}
 
 	// Attach scope to context for tool validation
 	toolCtx := WithScope(ctx, scopeDef)
@@ -186,9 +186,9 @@ func (c *Coordinator) RunAll(ctx context.Context, target string, scopeDef *scope
 }
 
 // RunSelected executes only the specified tools.
-func (c *Coordinator) RunSelected(ctx context.Context, toolNames []string, target string, scopeDef *scope.ScopeDefinition, opts Options) (*ToolRunSummary, <-chan *ToolResult) {
+func (c *Coordinator) RunSelected(ctx context.Context, toolNames []string, target string, scopeDef *scope.ScopeDefinition, opts Options) (summary *ToolRunSummary, results <-chan *ToolResult) {
 	resultCh := make(chan *ToolResult, len(toolNames))
-	summary := &ToolRunSummary{}
+	summary = &ToolRunSummary{}
 
 	toolCtx := WithScope(ctx, scopeDef)
 	start := time.Now()

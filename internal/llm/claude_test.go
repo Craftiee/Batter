@@ -25,7 +25,7 @@ func TestNewClaudeProvider_Timeout(t *testing.T) {
 			want: defaultClaudeTimeout,
 		},
 		{
-			name: "explicit timeout is honoured",
+			name: "explicit timeout is honored",
 			cfg:  ClaudeProviderConfig{APIKey: "test-key", Timeout: 90 * time.Second},
 			want: 90 * time.Second,
 		},

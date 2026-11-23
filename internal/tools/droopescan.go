@@ -16,7 +16,7 @@ import (
 // wpscan's role but for the rest of the CMS surface.
 //
 // Where wpscan ships rich vulnerability data via the wpscan.com
-// catalogue, droopescan focuses on *enumeration* — version
+// catalog, droopescan focuses on *enumeration* — version
 // fingerprinting, theme/plugin detection, sensitive-file
 // discovery. CVE matching is left to the classifier agent's
 // follow-up step against the NVD cache.
@@ -85,11 +85,11 @@ func (d *DroopescanTool) Run(ctx context.Context, target string, opts Options) (
 // version/interesting urls) are stored as maps with `is_finding`
 // markers.
 type droopescanReport struct {
-	Host    string                 `json:"host"`
-	CMS     string                 `json:"cms,omitempty"`
-	Version droopescanVersionInfo  `json:"version,omitempty"`
-	Plugins droopescanFindingGroup `json:"plugins,omitempty"`
-	Themes  droopescanFindingGroup `json:"themes,omitempty"`
+	Host        string                 `json:"host"`
+	CMS         string                 `json:"cms,omitempty"`
+	Version     droopescanVersionInfo  `json:"version,omitempty"`
+	Plugins     droopescanFindingGroup `json:"plugins,omitempty"`
+	Themes      droopescanFindingGroup `json:"themes,omitempty"`
 	Interesting droopescanFindingGroup `json:"interesting urls,omitempty"`
 }
 
@@ -128,11 +128,11 @@ func parseDroopescanJSON(output string) []map[string]any {
 
 	if doc.Version.Version != "" {
 		findings = append(findings, map[string]any{
-			"tool":      "droopescan",
-			"cms":       doc.CMS,
-			"title":     "CMS version identified",
-			"severity":  "info",
-			"value":     doc.Version.Version,
+			"tool":     "droopescan",
+			"cms":      doc.CMS,
+			"title":    "CMS version identified",
+			"severity": "info",
+			"value":    doc.Version.Version,
 		})
 	}
 	emit := func(category string, group droopescanFindingGroup) {

@@ -67,7 +67,7 @@ func (k *KubeHunterTool) Run(ctx context.Context, target string, opts Options) (
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	mode := opts.GetString("mode", "remote")
 	args := []string{
@@ -113,15 +113,15 @@ type kubeHunterReport struct {
 }
 
 type kubeHunterVuln struct {
-	Location       string `json:"location"`
-	VID            string `json:"vid"`
-	Category       string `json:"category"`
-	Severity       string `json:"severity"` // "low" | "medium" | "high"
-	Vulnerability  string `json:"vulnerability"`
-	Description    string `json:"description"`
-	Evidence       string `json:"evidence,omitempty"`
-	AvdReference   string `json:"avd_reference,omitempty"`
-	Hunter         string `json:"hunter,omitempty"`
+	Location      string `json:"location"`
+	VID           string `json:"vid"`
+	Category      string `json:"category"`
+	Severity      string `json:"severity"` // "low" | "medium" | "high"
+	Vulnerability string `json:"vulnerability"`
+	Description   string `json:"description"`
+	Evidence      string `json:"evidence,omitempty"`
+	AvdReference  string `json:"avd_reference,omitempty"`
+	Hunter        string `json:"hunter,omitempty"`
 }
 
 // parseKubeHunterJSON walks the vulnerabilities array and emits one
@@ -138,16 +138,16 @@ func parseKubeHunterJSON(body []byte) []map[string]any {
 	var findings []map[string]any
 	for _, v := range doc.Vulnerabilities {
 		findings = append(findings, map[string]any{
-			"tool":         "kube_hunter",
-			"vid":          v.VID,
-			"category":     v.Category,
-			"severity":     v.Severity,
-			"title":        v.Vulnerability,
-			"description":  v.Description,
-			"location":     v.Location,
-			"evidence":     v.Evidence,
+			"tool":          "kube_hunter",
+			"vid":           v.VID,
+			"category":      v.Category,
+			"severity":      v.Severity,
+			"title":         v.Vulnerability,
+			"description":   v.Description,
+			"location":      v.Location,
+			"evidence":      v.Evidence,
 			"avd_reference": v.AvdReference,
-			"hunter":       v.Hunter,
+			"hunter":        v.Hunter,
 		})
 	}
 	return findings

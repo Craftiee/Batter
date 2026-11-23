@@ -60,7 +60,7 @@ func (s *ScoutSuiteTool) Run(ctx context.Context, target string, opts Options) (
 	if err != nil {
 		return &ToolResult{ToolName: "scoutsuite", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	args := []string{
 		provider,

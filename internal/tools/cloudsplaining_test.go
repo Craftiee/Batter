@@ -40,11 +40,11 @@ func TestParseCloudsplainingJSON_AllCategoriesEmitted(t *testing.T) {
 		}
 	}
 	expected := map[string]string{
-		"privilege_escalation":         "high",
-		"data_exfiltration":            "high",
-		"resource_exposure":            "high",
-		"credentials_exposure":         "critical",
-		"infrastructure_modification":  "medium",
+		"privilege_escalation":        "high",
+		"data_exfiltration":           "high",
+		"resource_exposure":           "high",
+		"credentials_exposure":        "critical",
+		"infrastructure_modification": "medium",
 	}
 	for cat, want := range expected {
 		if got := severities[cat]; got != want {

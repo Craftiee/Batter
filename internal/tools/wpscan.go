@@ -66,7 +66,7 @@ func (w *WPScanTool) Run(ctx context.Context, target string, opts Options) (*Too
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	args := []string{
 		"--url", target,
@@ -107,30 +107,30 @@ func (w *WPScanTool) Run(ctx context.Context, target string, opts Options) (*Too
 // actionable findings. RawOutput preserves the full report for
 // agents that want richer detail.
 type wpScanReport struct {
-	Version       *wpScanVersion           `json:"version,omitempty"`
-	MainTheme     *wpScanThemeOrPlugin     `json:"main_theme,omitempty"`
+	Version       *wpScanVersion                 `json:"version,omitempty"`
+	MainTheme     *wpScanThemeOrPlugin           `json:"main_theme,omitempty"`
 	Plugins       map[string]wpScanThemeOrPlugin `json:"plugins,omitempty"`
 	Themes        map[string]wpScanThemeOrPlugin `json:"themes,omitempty"`
-	Users         map[string]any           `json:"users,omitempty"`
-	ConfigBackups map[string]any           `json:"config_backups,omitempty"`
+	Users         map[string]any                 `json:"users,omitempty"`
+	ConfigBackups map[string]any                 `json:"config_backups,omitempty"`
 }
 
 type wpScanVersion struct {
-	Number          string         `json:"number"`
-	Status          string         `json:"status"`
-	Vulnerabilities []wpScanVuln   `json:"vulnerabilities,omitempty"`
-}
-
-type wpScanThemeOrPlugin struct {
-	Slug            string       `json:"slug"`
-	Version         *wpScanVersion `json:"version,omitempty"`
-	LatestVersion   string       `json:"latest_version,omitempty"`
+	Number          string       `json:"number"`
+	Status          string       `json:"status"`
 	Vulnerabilities []wpScanVuln `json:"vulnerabilities,omitempty"`
 }
 
+type wpScanThemeOrPlugin struct {
+	Slug            string         `json:"slug"`
+	Version         *wpScanVersion `json:"version,omitempty"`
+	LatestVersion   string         `json:"latest_version,omitempty"`
+	Vulnerabilities []wpScanVuln   `json:"vulnerabilities,omitempty"`
+}
+
 type wpScanVuln struct {
-	Title      string   `json:"title"`
-	FixedIn    string   `json:"fixed_in,omitempty"`
+	Title      string `json:"title"`
+	FixedIn    string `json:"fixed_in,omitempty"`
 	References struct {
 		CVE []string `json:"cve,omitempty"`
 		URL []string `json:"url,omitempty"`
@@ -151,14 +151,14 @@ func parseWPScanJSON(body []byte) []map[string]any {
 
 	emit := func(component, slug, title string, refs []string, cves []string, fixedIn string) {
 		findings = append(findings, map[string]any{
-			"tool":      "wpscan",
-			"component": component, // "core", "theme", "plugin"
-			"slug":      slug,
-			"title":     title,
-			"severity":  "high", // wpscan reports are pre-filtered to known vulns
-			"cves":      cves,
+			"tool":       "wpscan",
+			"component":  component, // "core", "theme", "plugin"
+			"slug":       slug,
+			"title":      title,
+			"severity":   "high", // wpscan reports are pre-filtered to known vulns
+			"cves":       cves,
 			"references": refs,
-			"fixed_in":  fixedIn,
+			"fixed_in":   fixedIn,
 		})
 	}
 

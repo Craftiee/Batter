@@ -111,10 +111,10 @@ func parsePacuOutput(output, module string) []map[string]any {
 		return nil
 	}
 	return []map[string]any{{
-		"tool":      "pacu",
-		"module":    module,
-		"severity":  "info", // pacu enumerates; severity comes from what the LLM finds in the output
-		"raw":       output,
-		"category":  "aws_enumeration",
+		"tool":     "pacu",
+		"module":   module,
+		"severity": "info", // pacu enumerates; severity comes from what the LLM finds in the output
+		"raw":      output,
+		"category": "aws_enumeration",
 	}}
 }

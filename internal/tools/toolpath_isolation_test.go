@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// isolateToolpath neutralises every directory toolpath.Resolve searches that a
+// isolateToolpath neutralizes every directory toolpath.Resolve searches that a
 // test can control: the process PATH, and the HOME/GOBIN/GOPATH that seed
 // ~/go/bin, the managed toolbin, and `go env`. It does NOT remove the hardcoded
 // system prefixes (/opt/homebrew/bin, /usr/local/bin, /usr/bin) — those can't
@@ -18,9 +18,9 @@ func isolateToolpath(t *testing.T) {
 	t.Helper()
 	empty := t.TempDir()
 	t.Setenv("PATH", "")
-	t.Setenv("HOME", empty)      // ~/go/bin and the managed toolbin resolve under here
-	t.Setenv("GOBIN", "")        // no explicit go-install target
-	t.Setenv("GOPATH", empty)    // GOPATH/bin resolves to an empty dir
+	t.Setenv("HOME", empty)   // ~/go/bin and the managed toolbin resolve under here
+	t.Setenv("GOBIN", "")     // no explicit go-install target
+	t.Setenv("GOPATH", empty) // GOPATH/bin resolves to an empty dir
 	t.Setenv("USERPROFILE", empty)
 }
 

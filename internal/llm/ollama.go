@@ -120,7 +120,7 @@ func (o *OllamaProvider) Complete(ctx context.Context, req CompletionRequest) (*
 	if err != nil {
 		return nil, fmt.Errorf("ollama request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		respBody, _ := io.ReadAll(resp.Body)
@@ -149,13 +149,13 @@ func (o *OllamaProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
-	resp, err := o.httpClient.Do(httpReq)
+	resp, err := o.httpClient.Do(httpReq) //nolint:bodyclose // closed on the error-status path below and in the streaming goroutine's defer; bodyclose cannot track the goroutine
 	if err != nil {
 		return nil, fmt.Errorf("ollama stream request failed: %w", err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, fmt.Errorf("ollama returned status %d", resp.StatusCode)
 	}
 
@@ -163,7 +163,7 @@ func (o *OllamaProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 
 	go func() {
 		defer close(ch)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 
 		scanner := bufio.NewScanner(resp.Body)
 		for scanner.Scan() {
@@ -192,7 +192,7 @@ func (o *OllamaProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 }
 
 func (o *OllamaProvider) HealthCheck(ctx context.Context) error {
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", o.endpoint+"/api/tags", nil)
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", o.endpoint+"/api/tags", http.NoBody)
 	if err != nil {
 		return fmt.Errorf("creating health check request: %w", err)
 	}
@@ -201,7 +201,7 @@ func (o *OllamaProvider) HealthCheck(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("ollama is not reachable at %s: %w", o.endpoint, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("ollama returned status %d — is it running?", resp.StatusCode)
@@ -256,7 +256,7 @@ func (o *OllamaProvider) PullModel(ctx context.Context, name string) error {
 	if err != nil {
 		return fmt.Errorf("pulling model %s: %w", name, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		respBody, _ := io.ReadAll(resp.Body)
@@ -299,12 +299,8 @@ func (o *OllamaProvider) buildRequest(req CompletionRequest, stream bool) ollama
 	// Convert tools
 	for _, t := range req.Tools {
 		r.Tools = append(r.Tools, ollamaTool{
-			Type: "function",
-			Function: ollamaToolFunction{
-				Name:        t.Name,
-				Description: t.Description,
-				Parameters:  t.Parameters,
-			},
+			Type:     "function",
+			Function: ollamaToolFunction(t),
 		})
 	}
 

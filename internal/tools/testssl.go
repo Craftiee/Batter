@@ -72,12 +72,12 @@ func (t *TestSSLTool) Run(ctx context.Context, target string, opts Options) (*To
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
-	defer os.Remove(tmpPath)
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	args := []string{
 		"--jsonfile", tmpPath,
 		"--severity", opts.GetString("severity", "LOW"),
-		"--color", "0",  // suppress ANSI escapes in stdout
+		"--color", "0", // suppress ANSI escapes in stdout
 		"--warnings", "off",
 	}
 
@@ -90,7 +90,7 @@ func (t *TestSSLTool) Run(ctx context.Context, target string, opts Options) (*To
 	args = append(args, target)
 
 	// Pick the binary name dynamically — IsAvailable already accepts
-	// either form, so honour whichever we find.
+	// either form, so honor whichever we find.
 	bin := "testssl"
 	if !IsCommandAvailable("testssl") {
 		bin = "testssl.sh"
@@ -147,4 +147,3 @@ func parseTestSSLJSON(body []byte) []map[string]any {
 	}
 	return out
 }
-

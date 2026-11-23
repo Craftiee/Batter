@@ -17,7 +17,7 @@ import (
 // admin ("Pwn3d!") access.
 //
 // This is an INTERNAL-SCOPE tool: it authenticates against hosts and is
-// only appropriate for programs whose scope explicitly authorises
+// only appropriate for programs whose scope explicitly authorizes
 // internal network testing. Scope validation still gates the target.
 //
 // crackmapexec is EOL upstream; the project continued as NetExec with a
@@ -145,8 +145,7 @@ func parseCrackMapExecText(output string) []map[string]any {
 		name := fields[3]
 		msg := strings.Join(fields[4:], " ")
 
-		switch {
-		case strings.HasPrefix(msg, "[+]"):
+		if strings.HasPrefix(msg, "[+]") {
 			// Successful authentication. "(Pwn3d!)" means admin access.
 			sev := "medium"
 			category := "valid_credentials"

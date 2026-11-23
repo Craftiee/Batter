@@ -131,4 +131,3 @@ func parseJWTToolOutput(output string) []map[string]any {
 
 	return findings
 }
-

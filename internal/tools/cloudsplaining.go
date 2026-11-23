@@ -62,7 +62,7 @@ func (c *CloudsplainingTool) Run(ctx context.Context, target string, opts Option
 	if err != nil {
 		return &ToolResult{ToolName: "cloudsplaining", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	inputFile := target
 	if target == "download" {
@@ -119,13 +119,13 @@ type cloudsplainingReport struct {
 }
 
 type cloudsplainingPolicyResult struct {
-	PolicyName            string   `json:"PolicyName"`
-	PolicyType            string   `json:"PolicyType"` // "AWS" | "Customer"
-	PrivilegeEscalation   []map[string]any `json:"PrivilegeEscalation,omitempty"`
-	DataExfiltration      []string `json:"DataExfiltration,omitempty"`
-	ResourceExposure      []string `json:"ResourceExposure,omitempty"`
-	CredentialsExposure   []string `json:"CredentialsExposure,omitempty"`
-	InfrastructureModification []string `json:"InfrastructureModification,omitempty"`
+	PolicyName                 string           `json:"PolicyName"`
+	PolicyType                 string           `json:"PolicyType"` // "AWS" | "Customer"
+	PrivilegeEscalation        []map[string]any `json:"PrivilegeEscalation,omitempty"`
+	DataExfiltration           []string         `json:"DataExfiltration,omitempty"`
+	ResourceExposure           []string         `json:"ResourceExposure,omitempty"`
+	CredentialsExposure        []string         `json:"CredentialsExposure,omitempty"`
+	InfrastructureModification []string         `json:"InfrastructureModification,omitempty"`
 }
 
 // parseCloudsplainingJSON walks the per-policy results and emits one
@@ -142,10 +142,10 @@ func parseCloudsplainingJSON(body []byte) []map[string]any {
 			return
 		}
 		f := map[string]any{
-			"tool":        "cloudsplaining",
-			"policy":      policyName,
-			"category":    category,
-			"severity":    severity,
+			"tool":     "cloudsplaining",
+			"policy":   policyName,
+			"category": category,
+			"severity": severity,
 		}
 		if len(items) > 0 {
 			f["actions"] = items
@@ -164,4 +164,3 @@ func parseCloudsplainingJSON(body []byte) []map[string]any {
 	}
 	return findings
 }
-

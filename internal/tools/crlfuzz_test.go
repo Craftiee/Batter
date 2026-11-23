@@ -12,7 +12,7 @@ func TestCRLFuzzTool_IsAvailable(t *testing.T) { _ = NewCRLFuzzTool().IsAvailabl
 
 // TestParseCRLFuzzOutput_OneFindingPerLine — crlfuzz writes one
 // matched URL per line; each becomes a HIGH-severity finding
-// categorised as crlf_injection.
+// categorized as crlf_injection.
 func TestParseCRLFuzzOutput_OneFindingPerLine(t *testing.T) {
 	input := "https://target.example.com/page?q=%0aSet-Cookie:%20x\nhttps://target.example.com/redir?u=%0d%0aSet-Cookie:%20y\n"
 	findings := parseCRLFuzzOutput(input)

@@ -57,7 +57,7 @@ func PricingFor(model string) Pricing {
 	// --- OpenRouter slugs (gateway) ---
 	// OpenRouter's own model IDs, distinct from the same models' direct-vendor
 	// IDs above. Snapshot per each model's OpenRouter page; OpenRouter routes to
-	// the cheapest healthy backend, so realised cost is at or below these.
+	// the cheapest healthy backend, so realized cost is at or below these.
 	// Verify against https://openrouter.ai/<slug> when tiers rotate.
 	case "deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4-flash":
 		// DeepSeek V4.1 Flash — ~13B active params, 1M context, strong agentic

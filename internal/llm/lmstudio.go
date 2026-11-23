@@ -112,7 +112,7 @@ func (l *LMStudioProvider) Complete(ctx context.Context, req CompletionRequest) 
 	if err != nil {
 		return nil, fmt.Errorf("lmstudio request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		respBody, _ := io.ReadAll(resp.Body)
@@ -158,7 +158,7 @@ func (l *LMStudioProvider) Stream(ctx context.Context, req CompletionRequest) (<
 }
 
 func (l *LMStudioProvider) HealthCheck(ctx context.Context) error {
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", l.endpoint+"/v1/models", nil)
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", l.endpoint+"/v1/models", http.NoBody)
 	if err != nil {
 		return fmt.Errorf("creating health check request: %w", err)
 	}
@@ -167,7 +167,7 @@ func (l *LMStudioProvider) HealthCheck(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("LM Studio is not reachable at %s: %w", l.endpoint, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("LM Studio returned status %d — is the server running?", resp.StatusCode)

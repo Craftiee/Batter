@@ -31,7 +31,7 @@ import (
 // plus a summary object-count finding.
 //
 // This is an INTERNAL-SCOPE tool: it authenticates to a domain
-// controller and is only appropriate for programs authorising internal
+// controller and is only appropriate for programs authorizing internal
 // AD testing. Scope validation gates the target (domain / DC).
 //
 // Plan reference: 2.1.19 (P3) in IMPLEMENTATION_PLAN.md. Powers 5.15.8.
@@ -73,7 +73,7 @@ func (b *BloodHoundTool) Run(ctx context.Context, target string, opts Options) (
 	if err != nil {
 		return &ToolResult{ToolName: "bloodhound", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(outDir)
+	defer func() { _ = os.RemoveAll(outDir) }()
 	prefix := filepath.Join(outDir, "bh")
 
 	args := []string{

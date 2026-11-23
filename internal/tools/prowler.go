@@ -70,7 +70,7 @@ func (p *ProwlerTool) Run(ctx context.Context, target string, opts Options) (*To
 	if err != nil {
 		return &ToolResult{ToolName: "prowler", Target: target, Error: err}, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	provider := opts.GetString("provider", "aws")
 	args := []string{
@@ -129,9 +129,9 @@ func (p *ProwlerTool) Run(ctx context.Context, target string, opts Options) (*To
 // Schema Framework) output we care about. prowler emits one OCSF
 // "detection_finding" event per check; we surface only failed ones.
 type prowlerOCSF struct {
-	StatusCode  int    `json:"status_code"`   // 1=PASS, 2=FAIL, 3=MANUAL, 4=SKIPPED
+	StatusCode   int    `json:"status_code"`   // 1=PASS, 2=FAIL, 3=MANUAL, 4=SKIPPED
 	StatusDetail string `json:"status_detail"` // "FAIL" / "PASS" / ...
-	Severity     string `json:"severity"`     // "Critical" / "High" / ...
+	Severity     string `json:"severity"`      // "Critical" / "High" / ...
 	Message      string `json:"message"`
 	Resources    []struct {
 		UID    string `json:"uid"`
