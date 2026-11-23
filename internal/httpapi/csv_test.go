@@ -7,9 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/store"
-	"github.com/google/uuid"
 )
 
 func TestGetFindingsCSV(t *testing.T) {
@@ -21,11 +22,8 @@ func TestGetFindingsCSV(t *testing.T) {
 		})
 	})
 
-	resp, err := http.Get(srv.URL + "/api/v1/campaigns/" + id.String() + "/findings.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
+	resp := httpGet(t, srv.URL+"/api/v1/campaigns/"+id.String()+"/findings.csv")
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d want 200", resp.StatusCode)
 	}

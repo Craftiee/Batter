@@ -7,9 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/pipeline"
 	"github.com/Armur-Ai/Pentest-Swarm-AI/internal/store"
-	"github.com/google/uuid"
 )
 
 // newTestServer opens an in-memory store, lets the caller seed it, and returns a
@@ -26,19 +27,31 @@ func newTestServer(t *testing.T, seed func(context.Context, store.CampaignStore)
 	srv := httptest.NewServer(NewHandler(s))
 	t.Cleanup(func() {
 		srv.Close()
-		s.Close()
+		_ = s.Close()
 	})
 	return srv
+}
+
+// httpGet issues a context-aware GET and fails the test on a transport error.
+// The caller owns closing the returned body.
+func httpGet(t *testing.T, url string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+	if err != nil {
+		t.Fatalf("new request %s: %v", url, err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	return resp
 }
 
 // getJSON performs a GET and decodes the JSON body into v, returning the status.
 func getJSON(t *testing.T, url string, v any) int {
 	t.Helper()
-	resp, err := http.Get(url)
-	if err != nil {
-		t.Fatalf("GET %s: %v", url, err)
-	}
-	defer resp.Body.Close()
+	resp := httpGet(t, url)
+	defer func() { _ = resp.Body.Close() }()
 	if v != nil {
 		if err := json.NewDecoder(resp.Body).Decode(v); err != nil {
 			t.Fatalf("decode %s: %v", url, err)

@@ -21,14 +21,14 @@ func corsServer(t *testing.T, origins ...string) *httptest.Server {
 	srv := httptest.NewServer(Mount(s, logger, WithCORS(origins...)))
 	t.Cleanup(func() {
 		srv.Close()
-		s.Close()
+		_ = s.Close()
 	})
 	return srv
 }
 
 func doReq(t *testing.T, method, url, origin string) *http.Response {
 	t.Helper()
-	req, _ := http.NewRequestWithContext(context.Background(), method, url, nil)
+	req, _ := http.NewRequestWithContext(context.Background(), method, url, http.NoBody)
 	if origin != "" {
 		req.Header.Set("Origin", origin)
 	}
@@ -42,7 +42,7 @@ func doReq(t *testing.T, method, url, origin string) *http.Response {
 func TestCORSAllowedOrigin(t *testing.T) {
 	srv := corsServer(t, "https://ui.example.com")
 	resp := doReq(t, http.MethodGet, srv.URL+"/api/v1/health", "https://ui.example.com")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://ui.example.com" {
 		t.Errorf("ACAO = %q want the allowed origin", got)
 	}
@@ -54,7 +54,7 @@ func TestCORSAllowedOrigin(t *testing.T) {
 func TestCORSDisallowedOrigin(t *testing.T) {
 	srv := corsServer(t, "https://ui.example.com")
 	resp := doReq(t, http.MethodGet, srv.URL+"/api/v1/health", "https://evil.example.com")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "" {
 		t.Errorf("disallowed origin should get no ACAO, got %q", got)
 	}
@@ -63,7 +63,7 @@ func TestCORSDisallowedOrigin(t *testing.T) {
 func TestCORSPreflight(t *testing.T) {
 	srv := corsServer(t, "*")
 	resp := doReq(t, http.MethodOptions, srv.URL+"/api/v1/campaigns", "https://anything.example.com")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("preflight status = %d want 204", resp.StatusCode)
 	}
@@ -85,10 +85,10 @@ func TestMountWithoutCORS(t *testing.T) {
 	srv := httptest.NewServer(Mount(s, logger))
 	t.Cleanup(func() {
 		srv.Close()
-		s.Close()
+		_ = s.Close()
 	})
 	resp := doReq(t, http.MethodGet, srv.URL+"/api/v1/health", "https://ui.example.com")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "" {
 		t.Errorf("no CORS configured should emit no ACAO, got %q", got)
 	}
