@@ -135,14 +135,6 @@ type gemUsage struct {
 	TotalTokenCount      int `json:"totalTokenCount"`
 }
 
-type gemErrorResponse struct {
-	Error struct {
-		Code    int    `json:"code"`
-		Message string `json:"message"`
-		Status  string `json:"status"`
-	} `json:"error"`
-}
-
 // --- Complete ---
 
 func (g *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (*CompletionResponse, error) {
@@ -181,7 +173,7 @@ func (g *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (*
 		// Retry on 429 (rate-limit) and 5xx (server-side).
 		if httpResp.StatusCode == http.StatusTooManyRequests || httpResp.StatusCode >= 500 {
 			respBody, _ := io.ReadAll(httpResp.Body)
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			lastErr = fmt.Errorf("gemini returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
 			if attempt == g.maxRetries {
 				return nil, lastErr
@@ -194,16 +186,16 @@ func (g *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (*
 
 		if httpResp.StatusCode != http.StatusOK {
 			respBody, _ := io.ReadAll(httpResp.Body)
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			return nil, fmt.Errorf("gemini returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
 		}
 
 		var gemResp gemResponse
 		if err := json.NewDecoder(httpResp.Body).Decode(&gemResp); err != nil {
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			return nil, fmt.Errorf("decoding gemini response: %w", err)
 		}
-		httpResp.Body.Close()
+		_ = httpResp.Body.Close()
 		parsed = &gemResp
 		break
 	}
@@ -234,14 +226,14 @@ func (g *GeminiProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "text/event-stream")
 
-	httpResp, err := g.httpClient.Do(httpReq)
+	httpResp, err := g.httpClient.Do(httpReq) //nolint:bodyclose // closed on the error-status path below and in the streaming goroutine's defer; bodyclose cannot track the goroutine
 	if err != nil {
 		return nil, fmt.Errorf("gemini stream request failed: %w", err)
 	}
 
 	if httpResp.StatusCode != http.StatusOK {
 		respBody, _ := io.ReadAll(httpResp.Body)
-		httpResp.Body.Close()
+		_ = httpResp.Body.Close()
 		return nil, fmt.Errorf("gemini stream returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
 	}
 
@@ -249,7 +241,7 @@ func (g *GeminiProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 
 	go func() {
 		defer close(ch)
-		defer httpResp.Body.Close()
+		defer func() { _ = httpResp.Body.Close() }()
 
 		scanner := bufio.NewScanner(httpResp.Body)
 		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
@@ -297,7 +289,7 @@ func (g *GeminiProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 func (g *GeminiProvider) HealthCheck(ctx context.Context) error {
 	endpoint := fmt.Sprintf("%s/models?key=%s", g.endpoint, url.QueryEscape(g.apiKey))
 
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", endpoint, http.NoBody)
 	if err != nil {
 		return fmt.Errorf("creating gemini health check request: %w", err)
 	}
@@ -306,7 +298,7 @@ func (g *GeminiProvider) HealthCheck(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("gemini endpoint not reachable at %s: %w", g.endpoint, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	switch resp.StatusCode {
 	case http.StatusOK:
@@ -372,11 +364,7 @@ func (g *GeminiProvider) buildRequest(req CompletionRequest) gemRequest {
 	if g.supportsToolUse && len(req.Tools) > 0 {
 		decls := make([]gemFunctionDeclaration, 0, len(req.Tools))
 		for _, t := range req.Tools {
-			decls = append(decls, gemFunctionDeclaration{
-				Name:        t.Name,
-				Description: t.Description,
-				Parameters:  t.Parameters,
-			})
+			decls = append(decls, gemFunctionDeclaration(t))
 		}
 		r.Tools = []gemTool{{FunctionDeclarations: decls}}
 	}

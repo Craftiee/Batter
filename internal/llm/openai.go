@@ -139,13 +139,6 @@ type oaiStreamChunk struct {
 	} `json:"choices"`
 }
 
-type oaiErrorResponse struct {
-	Error struct {
-		Message string `json:"message"`
-		Type    string `json:"type"`
-	} `json:"error"`
-}
-
 // --- Complete ---
 
 func (o *OpenAIProvider) Complete(ctx context.Context, req CompletionRequest) (*CompletionResponse, error) {
@@ -184,7 +177,7 @@ func (o *OpenAIProvider) Complete(ctx context.Context, req CompletionRequest) (*
 		// Retry on 429 (rate-limit) and 5xx (server-side).
 		if httpResp.StatusCode == http.StatusTooManyRequests || httpResp.StatusCode >= 500 {
 			respBody, _ := io.ReadAll(httpResp.Body)
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			lastErr = fmt.Errorf("openai returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
 			if attempt == o.maxRetries {
 				return nil, lastErr
@@ -198,16 +191,16 @@ func (o *OpenAIProvider) Complete(ctx context.Context, req CompletionRequest) (*
 		// Permanent error — don't retry 4xx (other than 429).
 		if httpResp.StatusCode != http.StatusOK {
 			respBody, _ := io.ReadAll(httpResp.Body)
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			return nil, fmt.Errorf("openai returned status %d: %s%s", httpResp.StatusCode, truncate(string(respBody), 256), modelAccessHint(string(respBody)))
 		}
 
 		var oaiResp oaiChatResponse
 		if err := json.NewDecoder(httpResp.Body).Decode(&oaiResp); err != nil {
-			httpResp.Body.Close()
+			_ = httpResp.Body.Close()
 			return nil, fmt.Errorf("decoding openai response: %w", err)
 		}
-		httpResp.Body.Close()
+		_ = httpResp.Body.Close()
 		parsed = &oaiResp
 		break
 	}
@@ -238,14 +231,14 @@ func (o *OpenAIProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 		httpReq.Header.Set("Authorization", "Bearer "+o.apiKey)
 	}
 
-	httpResp, err := o.httpClient.Do(httpReq)
+	httpResp, err := o.httpClient.Do(httpReq) //nolint:bodyclose // closed on the error-status path below and in the streaming goroutine's defer; bodyclose cannot track the goroutine
 	if err != nil {
 		return nil, fmt.Errorf("openai stream request failed: %w", err)
 	}
 
 	if httpResp.StatusCode != http.StatusOK {
 		respBody, _ := io.ReadAll(httpResp.Body)
-		httpResp.Body.Close()
+		_ = httpResp.Body.Close()
 		return nil, fmt.Errorf("openai stream returned status %d: %s", httpResp.StatusCode, truncate(string(respBody), 256))
 	}
 
@@ -253,7 +246,7 @@ func (o *OpenAIProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 
 	go func() {
 		defer close(ch)
-		defer httpResp.Body.Close()
+		defer func() { _ = httpResp.Body.Close() }()
 
 		scanner := bufio.NewScanner(httpResp.Body)
 		// SSE lines can exceed bufio's default 64KB on long content;
@@ -299,7 +292,7 @@ func (o *OpenAIProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 // --- HealthCheck ---
 
 func (o *OpenAIProvider) HealthCheck(ctx context.Context) error {
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", o.endpoint+"/models", nil)
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", o.endpoint+"/models", http.NoBody)
 	if err != nil {
 		return fmt.Errorf("creating openai health check request: %w", err)
 	}
@@ -311,7 +304,7 @@ func (o *OpenAIProvider) HealthCheck(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("openai-compatible endpoint not reachable at %s: %w", o.endpoint, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
 		return fmt.Errorf("openai-compatible endpoint at %s returned 401 — check API key", o.endpoint)
@@ -365,12 +358,8 @@ func (o *OpenAIProvider) buildRequest(req CompletionRequest, stream bool) oaiCha
 	if o.supportsToolUse {
 		for _, t := range req.Tools {
 			r.Tools = append(r.Tools, oaiTool{
-				Type: "function",
-				Function: oaiToolFunction{
-					Name:        t.Name,
-					Description: t.Description,
-					Parameters:  t.Parameters,
-				},
+				Type:     "function",
+				Function: oaiToolFunction(t),
 			})
 		}
 	}

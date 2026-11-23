@@ -199,7 +199,7 @@ func (b *BedrockProvider) Stream(ctx context.Context, req CompletionRequest) (<-
 	ch := make(chan StreamChunk, 100)
 	go func() {
 		defer close(ch)
-		defer stream.Close()
+		defer func() { _ = stream.Close() }()
 		for event := range stream.Events() {
 			switch e := event.(type) {
 			case *brtypes.ConverseStreamOutputMemberContentBlockStart:
