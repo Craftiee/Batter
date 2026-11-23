@@ -117,12 +117,14 @@ func (s *Server) Start() (string, error) {
 // listenLoopback tries a few friendly fixed ports before falling back to any
 // free port, so the URL is stable across runs when possible.
 func listenLoopback() (net.Listener, error) {
+	var lc net.ListenConfig
+	ctx := context.Background()
 	for _, p := range []int{7777, 7778, 7799, 8899} {
-		if ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p)); err == nil {
+		if ln, err := lc.Listen(ctx, "tcp", fmt.Sprintf("127.0.0.1:%d", p)); err == nil {
 			return ln, nil
 		}
 	}
-	return net.Listen("tcp", "127.0.0.1:0")
+	return lc.Listen(ctx, "tcp", "127.0.0.1:0")
 }
 
 // URL returns the dashboard's base URL (valid after Start).
